@@ -875,18 +875,17 @@ bundle is replaced whole on every run, so a stale file from an earlier build can
 - **`agentic-readiness-implement`**: `references/` holds the state contract, the tool-choice procedures, the
   playbooks, the kickoff prompt and the shared prompt on how to talk to the user. It also holds the check files,
   the stack profiles, ADR 0003, `spec/command-surface.md` and the spec decisions, the schema docs, and the
-  sections of this page for the tools it carries. `scripts/` holds `progress.py`, `check_drift.py`,
-  `compare_reports.py` and `validate_report.py` with their private modules, the schema files, `catalogue.json`,
-  and an `engine.py` shim.
-  The engine is not copied. The shim loads `engine.py` from the `agentic-readiness-audit` skill installed in the
-  same skills folder, so both skills run one engine. A tool that needs the engine without it exits 1 and names the
-  missing skill.
+  sections of this page for the tools it carries, `engine.py` among them. `scripts/` holds `progress.py`,
+  `check_drift.py`, `compare_reports.py`, `check_regressions.py`, `check_gates.py`, `validate_report.py` and
+  `engine.py` with their private modules, the schema files and `catalogue.json`. It also holds its own copy of the
+  engine's `audit` package in `scripts/engine/audit/`, the same files as the audit bundle's. So the implement skill
+  runs alone, with no other skill installed.
 
   Each bundle carries one copy of each file. The schema files sit in `scripts/schema/` and the schema docs in
   `references/schema/`, which link to them. A schema that no carried tool reads and no carried file links stays
   out, such as `eval-expected.schema.json`. In both bundles, every carried Markdown file is rewritten in three ways:
-  - a `python3 audit/tools/<tool>.py` command becomes the path from the skill's own folder
-    (`python3 scripts/tools/<tool>.py`; in the implement bundle, the audit skill's path for `engine.py`);
+  - a `python3 audit/tools/<tool>.py` or `python3 implement/tools/<tool>.py` command becomes the path from the
+    skill's own folder, `python3 scripts/tools/<tool>.py`, for `engine.py` too;
   - a link to a carried file points at its place in the bundle;
   - any other relative link becomes plain text that names the framework path. No link leaves the bundle.
 

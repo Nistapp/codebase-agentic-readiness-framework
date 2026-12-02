@@ -46,8 +46,8 @@ Neither run had friction:
 
 - `dev/build_skills.py` builds it. The path was checked against Claude Code's own docs
   (`code.claude.com/docs/en/skills`).
-- The implement skill installs beside it, at `.claude/skills/agentic-readiness-implement/`. It needs the audit skill
-  there, because its `engine.py` loads the audit skill's engine. This was not yet run as an installed skill.
+- The implement skill installs at `.claude/skills/agentic-readiness-implement/`. It carries its own engine copy, so
+  it needs no other skill. This was not yet run as an installed skill.
 
 ## opencode
 

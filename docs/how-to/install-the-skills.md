@@ -96,9 +96,9 @@ flowchart TD
 Install the skills into one folder only. Cursor and opencode read both folders, so a second copy may list each skill
 twice. This is inferred from their docs, not tested.
 
-## Step 4: Unzip both bundles side by side
+## Step 4: Unzip the bundles
 
-Unzip both zips into the same skills folder. This example uses the `.claude/skills/` folder of a project:
+Unzip each zip into the skills folder you picked. This example uses the `.claude/skills/` folder of a project:
 
 ```bash
 mkdir -p /path/to/project/.claude/skills
@@ -114,10 +114,9 @@ For another folder, change the path only:
 | User, Claude Code | `~/.claude/skills` |
 | User, shared folder | `~/.agents/skills` |
 
-> [!IMPORTANT]
-> Keep both bundles in one folder, from the same release. The implement skill has no engine of its own. Its
-> `scripts/tools/engine.py` loads `../agentic-readiness-audit/scripts/tools/engine.py`, and its `SKILL.md` runs the
-> engine by that path. With the audit bundle in another folder, the implement skill stops at its first step.
+> [!NOTE]
+> Each skill works alone: each bundle carries its own copy of the audit engine. Install only the one you need, if
+> you like. When you install both, take them from one release (the same version), so they give consistent results.
 
 To upgrade, unzip a newer release over the old folders.
 
@@ -182,7 +181,7 @@ The agent runs each tool command from that folder.
 ## Step 6: Check the result
 
 Ask the agent which skills it has. Expect `agentic-readiness-audit` and `agentic-readiness-implement`. Then run
-the audit engine's self-description from the audit skill's folder:
+the audit engine's self-description from the folder of each skill:
 
 ```bash
 python3 scripts/tools/engine.py --describe
@@ -197,4 +196,3 @@ Expect exit 0 and one JSON envelope with `"ok": true`.
 | The skill does not start | Check that `<skills folder>/agentic-readiness-audit/SKILL.md` exists, and that your harness reads that folder (Step 3). |
 | A tool says Python is too old | Install Python 3.11 or newer and make sure `python3` runs it. |
 | A tool cannot find its file | Run the command from the skill's own folder, the one that holds its `SKILL.md`. |
-| The implement skill cannot find the engine | Install the audit bundle beside it, in the same folder, from the same release. |
