@@ -6,15 +6,20 @@
 # SHA-256 sums. Runs the same gates as CI first. Then it signs build provenance for the three files (actions/attest,
 # public Sigstore) and attaches the signed bundle, so a user can check that a file came from this workflow and tag:
 # `gh attestation verify <file> --repo <owner/repo> --source-ref refs/tags/<tag> --bundle <tag>.sigstore.json`.
+# After the files are attached, a second job, `publish`, builds the distribution tree (`build_skills.py --dist`) and
+# publishes it to the distribution repository with dev/publish_dist.py: one commit and the same tag (ADR 0013). It
+# skips with a notice while the secret DIST_DEPLOY_KEY is empty. A re-run for a published tag changes nothing.
 #
 # release-please.yml starts this workflow (workflow_dispatch, from the tag: `--ref vX.Y.Z`) after release-please has
 # made the tag and the release. The run must start from the tag it builds, because the provenance records the run's
 # ref and commit, not the checkout. A
 # tag pushed by the default GITHUB_TOKEN starts no workflow, so this workflow has no `push: tags` trigger. The
-# maintainer can also start it by hand for an existing tag; then it creates the release when there is none. No secret
-# beyond GITHUB_TOKEN. The job's permissions are `contents: write` (the release) and, for the provenance,
-# `id-token: write`, `attestations: write` and `artifact-metadata: write`. Actions are pinned by commit SHA. A session of an AI
-# agent never triggers this workflow. How releases work: RELEASE_PROCESS.md.
+# maintainer can also start it by hand for an existing tag; then it creates the release when there is none. The
+# `release` job uses no secret beyond GITHUB_TOKEN. The `publish` job uses one, DIST_DEPLOY_KEY: a deploy key that can
+# write to the distribution repository only. The `release` job's permissions are `contents: write` (the release) and,
+# for the provenance, `id-token: write`, `attestations: write` and `artifact-metadata: write`. The `publish` job's
+# permission is `contents: read`: it pushes with the deploy key, not with GITHUB_TOKEN. Actions are pinned by commit
+# SHA. A session of an AI agent never triggers this workflow. How releases work: RELEASE_PROCESS.md.
 name: Release
 
 on:
@@ -146,3 +151,45 @@ jobs:
             gh release create "$TAG" "$RELEASE_DIR"/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --verify-tag \
               --notes "See CHANGELOG.md. Verify a download with: sha256sum -c SHA256SUMS (provenance: docs/how-to/install-the-skills.md)"
           fi
+
+  # Publishes the distribution tree to the distribution repository, after the release files are attached. A job of
+  # its own, so the deploy key never reaches the build and signing steps of `release`. The tag's checks ran there.
+  publish:
+    name: publish ${{ inputs.tag }} to the distribution repository
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # check out the tag; the push uses the deploy key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Build the distribution tree
+        run: python3 dev/build_skills.py --dist "$RUNNER_TEMP/dist"
+      # With no secret, the distribution repository is not set up yet: skip with a notice, and the release succeeds.
+      # With the secret, a failed push fails the job. A re-run for the tag is safe: publish_dist.py changes nothing
+      # when the tag already holds the same tree. The remote is distribution.repository in dev/skill-bundles.json,
+      # publish_dist.py's default. The host key is GitHub's published ed25519 key, pinned here, never fetched in
+      # the run (RELEASE_PROCESS.md says how to check it).
+      - name: Publish the distribution tree
+        env:
+          DIST_DEPLOY_KEY: ${{ secrets.DIST_DEPLOY_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -z "$DIST_DEPLOY_KEY" ]]; then
+            echo "::notice::The distribution repository is not set up (the secret DIST_DEPLOY_KEY is empty), so nothing was published. See 'Set up the distribution repository' in RELEASE_PROCESS.md."
+            exit 0
+          fi
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/dist_deploy_key"
+          known_hosts="$RUNNER_TEMP/dist_known_hosts"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$DIST_DEPLOY_KEY" > "$key"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+          export GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$known_hosts' -o StrictHostKeyChecking=yes"
+          python3 dev/publish_dist.py --tree "$RUNNER_TEMP/dist" --tag "$TAG" --source-commit "$GITHUB_SHA"

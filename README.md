@@ -30,8 +30,8 @@ whole prepared repository, this one included. [The evidence](docs/start/evidence
   would give any coding agent.
 - **The licence:** the tools are AGPL-3.0, which covers the tools, not your repository. Reports on your
   repositories are yours. What the fix step generates or copies into your repository takes your repository's own
-  licence, never the AGPL. If you install from the release zips, keep the skills out of the repositories you
-  commit.
+  licence, never the AGPL. Install the skills as a plugin or for your user, and keep them out of the repositories
+  you commit.
 
 Details: [Security and data](docs/start/security-and-data.md) ·
 [Licence in plain words](docs/start/licence-in-plain-words.md)
@@ -105,9 +105,24 @@ Five of the nine are good engineering anyway, so much of the work pays off for y
 ## Try it
 
 One audit of a non-critical repository is a safe first step. You need
-[Claude Code](https://claude.com/claude-code), `git` and Python 3.11 or newer.
+[Claude Code](https://claude.com/claude-code) or another coding agent, `git` and Python 3.11 or newer.
 
-1. Clone the latest release (the `main` branch) and start Claude Code in it:
+1. Install the two skills with one command. For Claude Code, install the plugin:
+
+   ```bash
+   claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness
+   ```
+
+   For another agent, use the GitHub CLI or `npx skills`. Replace `claude-code` with your agent and `vX.Y.Z` with
+   the release tag. These two forms are inferred from the docs, not yet run:
+
+   ```bash
+   gh skill install Nistapp/agentic-readiness --all --pin vX.Y.Z --agent claude-code --scope user
+   npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a claude-code -y
+   ```
+
+   These commands work from the first release that publishes `Nistapp/agentic-readiness`. Until then, clone the
+   latest release (the `main` branch) and start Claude Code in it:
 
    ```bash
    git clone --branch main https://github.com/Nistapp/codebase-agentic-readiness-framework.git
@@ -115,24 +130,25 @@ One audit of a non-critical repository is a safe first step. You need
    claude
    ```
 
-   To pin a version, clone a tag from the Releases page instead of `main`.
+   Every other agent, pinning and removal: [Install the skills](docs/how-to/install-the-skills.md).
 
 2. Say: **"Audit /path/to/your/repo and write the output to /path/to/output"**.
 3. Read the report in `/path/to/output/`: a JSON file and a Markdown summary. Do not edit them.
-4. When you are ready to fix, start a fresh Claude Code session in the same folder. Say: **"Start implementing the
+4. When you are ready to fix, start a fresh session of your agent. Say: **"Start implementing the
    fixes on /path/to/your/repo based on /path/to/output/\<report\>.json"**. Keep the output folder until the run
    ends: your choices are saved there, not in your repository.
 
 A pilot plan with success criteria: [Run a pilot](docs/start/run-a-pilot.md).
 
 For security-minded teams: the release zips come with checksums and build provenance, which you can verify before
-you install. [Install the skills](docs/how-to/install-the-skills.md)
+you install, with no installer and no network.
+[Install the skills](docs/how-to/install-the-skills.md#install-from-the-release-zips-verified-and-offline)
 
 ## More
 
 | You want to | Read |
 | --- | --- |
-| Install the skills from the release zips, with no clone | [Install the skills](docs/how-to/install-the-skills.md) |
+| Install the skills with one command, or from the release zips | [Install the skills](docs/how-to/install-the-skills.md) |
 | Audit and fix a repository that holds several services | [Audit and implement a monorepo](docs/how-to/audit-and-implement-a-monorepo.md) |
 | Start a new repository that is agent-ready from the first commit | [Greenfield](greenfield/README.md) |
 | See every check and every fix | [Audit master list](docs/reference/audit-master.md), [Implement master list](docs/reference/implement-master.md) |
@@ -144,7 +160,8 @@ you install. [Install the skills](docs/how-to/install-the-skills.md)
 Linux is tested. On macOS, the tools were tested in CI until November 2026, and the Claude Code path is not yet
 checked by hand. Continuous macOS testing is planned
 ([issue #82](https://github.com/Nistapp/codebase-agentic-readiness-framework/issues/82)). Install Python 3.11 or
-newer there, for example with Homebrew. Windows is not tested; WSL may work.
+newer there, for example with Homebrew. Windows is not tested; WSL may work. Where `python3` is not a command, see
+[Run the tools where python3 is missing](docs/how-to/install-the-skills.md#run-the-tools-where-python3-is-missing).
 
 ## Contributing
 

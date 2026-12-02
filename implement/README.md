@@ -21,8 +21,8 @@ The skill is [`SKILL.md`](SKILL.md) (`agentic-readiness-implement`). Another age
 [Implement an audit report](../docs/how-to/implement-an-audit-report.md).
 
 To install the skill in another project, build the bundles with `python3 dev/build_skills.py` and copy
-`dev/dist/skills/agentic-readiness-implement/` beside `agentic-readiness-audit/`, from the same build. The implement
-skill runs the audit skill's engine.
+`dev/dist/skills/agentic-readiness-implement/` to `.claude/skills/agentic-readiness-implement/` in that project. The
+bundle carries its own engine copy, so it needs no other skill and no checkout of this repository.
 
 ## What is here
 

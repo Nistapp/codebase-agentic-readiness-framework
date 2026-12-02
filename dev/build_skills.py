@@ -5,7 +5,7 @@
 
 One command::
 
-    build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]
+    build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DIR]
 
 A bundle is what a harness installs and runs with no checkout of this repository: `skills-ref validate`
 (S4.5.2) and an install smoke-run (S4.5.3) both act on it, never on the source tree directly. Both are written
@@ -51,19 +51,19 @@ file there, not here.
   ``greenfield/templates/``, keeping their path below it and gaining the suffix :data:`TEMPLATE_SUFFIX`. They are
   data for a tool, not pages for the model: their links are written for the target's copy, so they are not
   rewritten, and the suffix keeps a link check of the bundle's Markdown away from them.
-- ``scripts/``: ``progress.py``, ``check_drift.py``, ``compare_reports.py`` and ``check_regressions.py`` (from
-  ``implement/tools/``), and
-  ``validate_report.py`` with the private modules they import (from ``audit/tools/``), side by side in
-  ``scripts/tools/``; ``_audit_tools_path.py``, which the implement tools import first and which does nothing in the
-  bundle (there is no ``../../audit/tools`` there); the schema files (:data:`IMPLEMENT_SCHEMA_FILES`, the one copy
-  the schema docs link to) and ``catalogue.json``; and an ``engine.py`` shim
-  (:data:`ENGINE_SHIM`). The engine itself is not copied: the shim loads ``engine.py`` from the
-  agentic-readiness-audit skill installed in the same skills folder, so the two skills share one engine copy
-  (``validate_report.py`` reads the engine's credential patterns, ``check_regressions.py`` its read declarations).
+- ``scripts/``: ``progress.py``, ``check_drift.py``, ``compare_reports.py``, ``check_regressions.py``,
+  ``check_gates.py`` and ``render_template.py`` (from ``implement/tools/``), and ``validate_report.py`` and
+  ``engine.py`` with the private modules they import (from ``audit/tools/``), side by side in ``scripts/tools/``;
+  ``_audit_tools_path.py``, which the implement tools import first and which does nothing in the bundle (there is
+  no ``../../audit/tools`` there); the schema files (:data:`IMPLEMENT_SCHEMA_FILES`, the one copy the schema docs
+  link to) and ``catalogue.json``; and its own copy of the engine's ``audit`` package in ``scripts/engine/audit/``,
+  the same as the audit bundle's (:func:`_write_engine`). So the skill runs alone: ``engine.py`` scans,
+  ``validate_report.py`` reads the engine's credential patterns and ``check_regressions.py`` its read declarations,
+  all from the skill's own folder.
 
 Both bundles resolve every link they keep. Every carried Markdown file is rewritten in two ways. A command ``python3 audit/tools/<tool>.py`` or
 ``python3 implement/tools/<tool>.py`` becomes the path from the skill's own folder
-(``python3 scripts/tools/<tool>.py``; in the implement bundle ``engine.py`` points at the audit skill beside it).
+(``python3 scripts/tools/<tool>.py``, ``engine.py`` included).
 A relative link to a
 carried file is rewritten to that file's place in the bundle; a link to anything else becomes plain text naming the
 framework path, so no link leaves the bundle.
@@ -79,9 +79,22 @@ permissions (``0o644`` for a file, ``0o755`` for a folder or an executable file)
 and no extra field, comment, owner or user ID. So nothing of the build host leaks in: not its file-system order, its
 mtimes, its umask or its user. Two builds of the same commit with the same Python and zlib give the same bytes.
 
+``--dist DIR`` also writes the distribution tree into ``DIR``, after the bundles are built, with or without
+``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness``. It holds ``README.md``,
+``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, the
+Agent Plugins 1.0 ``plugin.json``, the Gemini CLI ``gemini-extension.json``, the Cursor
+``.cursor-plugin/plugin.json``, and each bundle in ``skills/<bundle name>/``, file for file. ``dev/skill_dist.py``
+writes it (``skill_dist.write_dist``). Every manifest takes its values from the ``distribution`` key of
+``dev/skill-bundles.json`` (:data:`DISTRIBUTION`) and the release version. ``DIR`` is replaced whole, and two builds
+give the same bytes.
+
 Failure behaviour: a source file whose frontmatter ``name`` line or Tools CLI section is missing, or whose
 frontmatter already has a ``metadata`` key, is exit 1. So is ``--archive`` without ``--tag``, ``--tag`` without
-``--archive``, or a tag that is not one file-name part (letters, digits, ``.``, ``_`` and ``-``).
+``--archive``, or a tag that is not one file-name part (letters, digits, ``.``, ``_`` and ``-``). So is a ``--dist``
+folder that holds this repository or a bundle, lies inside a bundle, or is a file, and a non-empty ``--dist`` folder
+that is not an earlier tree (it has no ``.claude-plugin/plugin.json``). A ``distribution`` key with a
+missing or wrongly typed value stops the build with a tool error, like any other malformed value in
+``dev/skill-bundles.json`` (:func:`load_manifest`).
 """
 
 from __future__ import annotations
@@ -113,16 +126,20 @@ if str(AUDIT_TOOLS) not in sys.path:
     sys.path.insert(0, str(AUDIT_TOOLS))
 
 import _common  # noqa: E402
+import skill_dist  # noqa: E402
 
 INFO = _common.ToolInfo(
     name="build_skills",
     summary="Build the agentic-readiness-audit and agentic-readiness-implement skill bundles under dev/dist/skills/.",
-    synopsis=("build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]",),
+    synopsis=("build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DIR]",),
     writes=(
         "dev/dist/skills/agentic-readiness-audit/ and dev/dist/skills/agentic-readiness-implement/ (SKILL.md, LICENSE, "
         "references/, scripts/), each replaced whole on each run; "
         "--out-dir changes where skills/ itself goes; "
-        "--archive DIR --tag TAG also writes DIR/<bundle name>-<TAG>.zip for each bundle, byte-reproducible."
+        "--archive DIR --tag TAG also writes DIR/<bundle name>-<TAG>.zip for each bundle, byte-reproducible; "
+        "--dist DIR also writes the distribution tree (README.md, LICENSE, .claude-plugin/marketplace.json, "
+        ".claude-plugin/plugin.json, plugin.json, gemini-extension.json, .cursor-plugin/plugin.json, "
+        "skills/<bundle name>/) into DIR, replaced whole, byte-reproducible."
     ),
 )
 
@@ -152,15 +169,62 @@ def _reference_entries(bundle: dict[str, Any], where: str) -> list[dict[str, Any
     return entries
 
 
+#: The text values of the `distribution` key: the plugin metadata every generated manifest reads.
+DISTRIBUTION_TEXT_KEYS = (
+    "plugin_name",
+    "marketplace_name",
+    "display_name",
+    "description",
+    "owner",
+    "license",
+    "repository",
+    "source_repository",
+    "homepage",
+)
+#: Anthropic's directory shows at most this many characters of a plugin's description.
+DESCRIPTION_MAX = 200
+_OWNER_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+#: A plugin name every manifest accepts: Gemini CLI allows letters, digits and dashes; Cursor wants kebab-case.
+PLUGIN_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+
+
+def _check_distribution(value: object, name: str) -> None:
+    """Refuse a `distribution` key with a missing or wrongly typed value: each manifest of the tree reads it."""
+    if not isinstance(value, dict):
+        raise _common.ToolError(f"{name}: the 'distribution' key must be an object")
+    for key in DISTRIBUTION_TEXT_KEYS:
+        if not isinstance(value.get(key), str) or not value[key]:
+            raise _common.ToolError(f"{name}: distribution.{key} must be a non-empty string")
+    if not PLUGIN_NAME.match(value["plugin_name"]):
+        raise _common.ToolError(
+            f"{name}: distribution.plugin_name must be lowercase kebab-case (letters, digits, single dashes), "
+            f"not {value['plugin_name']!r}"
+        )
+    if len(value["description"]) > DESCRIPTION_MAX:
+        raise _common.ToolError(f"{name}: distribution.description is longer than {DESCRIPTION_MAX} characters")
+    for key in ("repository", "source_repository"):
+        if not _OWNER_NAME.match(value[key]):
+            raise _common.ToolError(f"{name}: distribution.{key} must be 'owner/name', not {value[key]!r}")
+    if not value["homepage"].startswith("https://"):
+        raise _common.ToolError(f"{name}: distribution.homepage must be an https:// URL")
+    keywords = value.get("keywords")
+    if not isinstance(keywords, list) or not keywords or not all(isinstance(k, str) and k for k in keywords):
+        raise _common.ToolError(f"{name}: distribution.keywords must be a non-empty list of non-empty strings")
+
+
 def load_manifest(path: Path = BUNDLES_FILE) -> dict[str, dict[str, Any]]:
-    """Read the shipped-file lists of the two bundles from `dev/skill-bundles.json` (stable, sorted JSON)."""
+    """Read the shipped-file lists of the two bundles and the plugin metadata from `dev/skill-bundles.json`
+    (stable, sorted JSON)."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise _common.ToolError(f"{path.name}: cannot read the bundle manifest: {exc}") from exc
+    if not isinstance(data, dict):
+        raise _common.ToolError(f"{path.name}: the bundle manifest must be a JSON object")
     for key in ("audit", "implement"):
         if not isinstance(data.get(key), dict) or not isinstance(data[key].get("name"), str):
             raise _common.ToolError(f"{path.name}: the '{key}' bundle needs a name")
+    _check_distribution(data.get("distribution"), path.name)
     manifest: dict[str, dict[str, Any]] = data
     return manifest
 
@@ -175,13 +239,13 @@ def _kinds(bundle: dict[str, Any], where: str) -> dict[str, str]:
 
 
 def _rewrites(bundle: dict[str, Any], where: str) -> tuple[tuple[str, str], ...]:
-    """The tool-command rewrites, in order. `{audit_bundle}` in a replacement is the audit bundle's name."""
+    """The tool-command rewrites, in order: each replaces its `from` text with its `to` text."""
     entries = bundle.get("command_rewrites")
     if not isinstance(entries, list) or not all(
         isinstance(e, dict) and isinstance(e.get("from"), str) and isinstance(e.get("to"), str) for e in entries
     ):
         raise _common.ToolError(f"{BUNDLES_FILE.name}: {where}.command_rewrites must be a list of from/to pairs")
-    return tuple((e["from"], e["to"].replace("{audit_bundle}", BUNDLE_NAME)) for e in entries)
+    return tuple((e["from"], e["to"]) for e in entries)
 
 
 def _sections(bundle: dict[str, Any], where: str) -> tuple[str, ...]:
@@ -196,6 +260,9 @@ _AUDIT = _MANIFEST["audit"]
 _IMPLEMENT = _MANIFEST["implement"]
 _AUDIT_KINDS = _kinds(_AUDIT, "audit")
 _IMPLEMENT_KINDS = _kinds(_IMPLEMENT, "implement")
+
+#: The plugin metadata (`distribution` in `dev/skill-bundles.json`): every manifest of the distribution tree reads it.
+DISTRIBUTION: dict[str, Any] = _MANIFEST["distribution"]
 
 BUNDLE_NAME = str(_AUDIT["name"])
 IMPLEMENT_BUNDLE_NAME = str(_IMPLEMENT["name"])
@@ -307,6 +374,11 @@ def _write_scripts(bundle_dir: Path) -> None:
     for name in SCHEMA_FILES:
         shutil.copy2(AUDIT_SCHEMA / name, schema_dir / name)
     shutil.copy2(AUDIT / "catalogue.json", scripts / "catalogue.json")
+    _write_engine(scripts)
+
+
+def _write_engine(scripts: Path) -> None:
+    """Copy the engine's `audit` package to `scripts/engine/audit/`, where `scripts/tools/engine.py` imports it."""
     _copy_tree(ENGINE / "audit", scripts / "engine" / "audit")
 
 
@@ -329,11 +401,11 @@ def build_bundle(out_dir: Path) -> Path:
 IMPLEMENT_OWN_TOOL_FILES = _string_list(_IMPLEMENT["own_tool_files"], "implement.own_tool_files")
 
 #: The shared modules the implement tools import (in `audit/tools/`): `progress`, `check_drift`, `compare_reports`,
-#: `check_regressions` and `check_gates` import `validate_report`, which imports `_summary` and `engine`; `engine` is
-#: the shim.
+#: `check_regressions` and `check_gates` import `validate_report`, which imports `_summary` and `engine`. `engine` is
+#: the real launcher; it imports only `_common`, and loads the engine package the bundle carries in `scripts/engine/`.
 IMPLEMENT_SHARED_TOOL_FILES = _string_list(_IMPLEMENT["shared_tool_files"], "implement.shared_tool_files")
 
-#: Every file in the implement bundle's `scripts/tools/` apart from the engine shim, in one flat folder.
+#: Every file in the implement bundle's `scripts/tools/`, in one flat folder.
 IMPLEMENT_TOOL_FILES = IMPLEMENT_OWN_TOOL_FILES + IMPLEMENT_SHARED_TOOL_FILES
 
 #: The files a playbook copies into a target (in `implement/playbooks/templates/`), carried beside the playbooks.
@@ -362,51 +434,8 @@ IMPLEMENT_SKILL_SOURCE_NAME = f"name: {_IMPLEMENT['source_name']}\n"
 IMPLEMENT_SKILL_BUNDLE_NAME = f"name: {IMPLEMENT_BUNDLE_NAME}\n"
 
 #: Tool commands in the source text are written for a framework checkout. In the bundle they run from the skill's
-#: own folder, where the audit and implement tools sit side by side in `scripts/tools/`; the engine is the audit
-#: skill's, installed beside this one. The engine rule comes first, so it wins over the general audit rule.
+#: own folder, where the audit and implement tools sit side by side in `scripts/tools/`, `engine.py` among them.
 COMMAND_REWRITES = _rewrites(_IMPLEMENT, "implement")
-
-#: Written as `scripts/tools/engine.py` in the implement bundle. It holds no engine code of its own.
-ENGINE_SHIM = f'''# SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 K. C. Ramakrishna
-
-"""Engine shim of the {IMPLEMENT_BUNDLE_NAME} skill, written by build_skills.py.
-
-The implement skill has no engine copy of its own: this module loads engine.py from the {BUNDLE_NAME}
-skill installed in the same skills folder, so both skills run one engine. validate_report.py imports it for the
-engine's credential patterns. Run the engine itself as ../{BUNDLE_NAME}/scripts/tools/engine.py.
-"""
-
-import importlib.util
-import sys
-from pathlib import Path
-
-import _common
-
-AUDIT_ENGINE = Path(__file__).resolve().parents[3] / "{BUNDLE_NAME}" / "scripts" / "tools" / "engine.py"
-MISSING = (
-    f"the {BUNDLE_NAME} skill is not installed beside {IMPLEMENT_BUNDLE_NAME}: {{AUDIT_ENGINE}} does not exist; "
-    "install both skills, from the same framework release, in the same skills folder"
-)
-
-if AUDIT_ENGINE.is_file():
-    _spec = importlib.util.spec_from_file_location("engine", AUDIT_ENGINE)
-    assert _spec is not None and _spec.loader is not None
-    _engine = importlib.util.module_from_spec(_spec)
-    sys.modules["engine"] = _engine
-    _spec.loader.exec_module(_engine)
-else:
-    _engine = None
-
-    def load_engine():
-        raise _common.UsageError(MISSING)
-
-
-if __name__ == "__main__":
-    if _engine is None:
-        sys.exit(f"engine: {{MISSING}}")
-    raise SystemExit(_common.run_tool(_engine.INFO, _engine.handler, sys.argv[1:]))
-'''
 
 _FENCE = re.compile(r"^\s*(```+|~~~+)")
 _LINK = re.compile(r"(?<!!)\[([^\]\n]*)\]\(([^)\s]+)\)")
@@ -567,9 +596,7 @@ def build_implement_bundle(out_dir: Path) -> Path:
                 text, "implement/SKILL.md", IMPLEMENT_SKILL_SOURCE_NAME, IMPLEMENT_SKILL_BUNDLE_NAME, release_version()
             )
         elif kind == "sections":
-            text = extract_sections(
-                text, TOOLS_CLI_SECTIONS, f"The engine's own section is in the {BUNDLE_NAME} skill."
-            )
+            text = extract_sections(text, TOOLS_CLI_SECTIONS)
         texts[dest] = (source, text)
     _write_rewritten(bundle_dir, texts, carried, COMMAND_REWRITES)
     templates_dir = bundle_dir / "references" / "playbooks" / "templates"
@@ -586,12 +613,12 @@ def build_implement_bundle(out_dir: Path) -> Path:
         shutil.copy2(IMPLEMENT_TOOLS / name, tools_dir / name)
     for name in IMPLEMENT_SHARED_TOOL_FILES:
         shutil.copy2(AUDIT_TOOLS / name, tools_dir / name)
-    (tools_dir / "engine.py").write_text(ENGINE_SHIM, encoding="utf-8")
     schema_dir = bundle_dir / "scripts" / "schema"
     schema_dir.mkdir()
     for name in IMPLEMENT_SCHEMA_FILES:
         shutil.copy2(AUDIT_SCHEMA / name, schema_dir / name)
     shutil.copy2(AUDIT / "catalogue.json", bundle_dir / "scripts" / "catalogue.json")
+    _write_engine(bundle_dir / "scripts")
     return bundle_dir
 
 
@@ -664,6 +691,11 @@ def build_parser() -> _common.ToolParser:
         help="also zip each bundle into DIR/<bundle name>-<TAG>.zip, byte-reproducibly (needs --tag)",
     )
     parser.add_argument("--tag", metavar="TAG", help="the release tag in the zip names, for example v0.4.0")
+    parser.add_argument(
+        "--dist",
+        metavar="DIR",
+        help="also write the distribution tree (skills/, manifests, README.md, LICENSE) into DIR, replaced whole",
+    )
     return parser
 
 
@@ -674,6 +706,9 @@ def handler(argv: Sequence[str]) -> _common.Result:
     if args.tag is not None and not _TAG.match(args.tag):
         raise _common.UsageError(f"--tag {args.tag!r} is not one file-name part (letters, digits, '.', '_', '-')")
     out_dir = Path(args.out_dir).expanduser().resolve()
+    dist_dir = None if args.dist is None else Path(args.dist).expanduser().resolve()
+    if dist_dir is not None:
+        skill_dist.check_dist_dir(dist_dir, (out_dir / BUNDLE_NAME, out_dir / IMPLEMENT_BUNDLE_NAME))
     bundle_dir = build_bundle(out_dir)
     implement_dir = build_implement_bundle(out_dir)
     bundles: list[dict[str, object]] = [
@@ -685,10 +720,18 @@ def handler(argv: Sequence[str]) -> _common.Result:
         for bundle, directory in zip(bundles, (bundle_dir, implement_dir), strict=True):
             bundle["archive"] = str(write_archive(directory, archive_dir / archive_name(directory.name, args.tag)))
         summary += f"; zipped both into {archive_dir}"
-    return _common.Result(
-        data={"bundle": str(bundle_dir), "files": bundles[0]["files"], "bundles": bundles},
-        summary=summary,
-    )
+    data: dict[str, object] = {"bundle": str(bundle_dir), "files": bundles[0]["files"], "bundles": bundles}
+    if dist_dir is not None:
+        files = skill_dist.write_dist(
+            dist_dir,
+            (bundle_dir, implement_dir),
+            release_version(),
+            metadata=DISTRIBUTION,
+            license_file=LICENSE_CODE,
+        )
+        data["dist"] = {"path": str(dist_dir), "files": len(files)}
+        summary += f"; wrote the distribution tree, {len(files)} files, to {dist_dir}"
+    return _common.Result(data=data, summary=summary)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 > **Audience:** Everyone
 > **Source of truth:** each tool's `--describe` output; generated [`tools/CATALOGUE.md`](../../audit/tools/CATALOGUE.md)
-> **Status:** Live for `engine.py`, `validate_report.py`, `report.py`, `render_report.py`, `facts.py`, `recipe_lint.py` (all ten rules, including the generated catalogue) `build_skills.py`, `progress.py` (all commands), `check_drift.py`, `compare_reports.py`, `check_regressions.py`, `check_gates.py`, and `render_template.py`.
+> **Status:** Live for `engine.py`, `validate_report.py`, `report.py`, `render_report.py`, `facts.py`, `recipe_lint.py` (all ten rules, including the generated catalogue) `build_skills.py`, `publish_dist.py` (it skips in `release.yml` until the distribution repository is set up), `progress.py` (all commands), `check_drift.py`, `compare_reports.py`, `check_regressions.py`, `check_gates.py`, and `render_template.py`.
 
 ---
 
@@ -17,6 +17,7 @@
 | [`facts.py`](#factspy) | Emits inventory, stack, instruction-file and component facts, no verdicts | Live |
 | [`recipe_lint.py`](#recipe_lintpy) | Checks recipe Markdown for broken links, bad SKILL.md frontmatter, oversize files, missing tools, unknown check, requirement or playbook IDs, a playbook without its Commits table, and a stale tool catalogue | Live |
 | [`build_skills.py`](#build_skillspy) | Builds the agentic-readiness-audit and agentic-readiness-implement skill bundles under `dist/skills/` | Live |
+| [`publish_dist.py`](#publish_distpy) | Publishes the distribution tree to the distribution repository: one commit and one tag per release | Live in `release.yml`; skips until the distribution repository is set up |
 | [`progress.py`](#progresspy) | Creates, shows and renders the implement recipe's per-repository state, in the workspace beside the audit report | Live |
 | [`check_drift.py`](#check_driftpy) | Lists the audit findings whose cited files changed between the audited commit and `HEAD` | Live |
 | [`compare_reports.py`](#compare_reportspy) | Compares two audit reports: which checks and findings moved, and which moves the readiness state explains | Live |
@@ -876,28 +877,37 @@ bundle is replaced whole on every run, so a stale file from an earlier build can
 - **`agentic-readiness-implement`**: `references/` holds the state contract, the tool-choice procedures, the
   playbooks, the kickoff prompt and the shared prompt on how to talk to the user. It also holds the check files,
   the stack profiles, ADR 0003, `spec/command-surface.md` and the spec decisions, the schema docs, and the
-  sections of this page for the tools it carries. `scripts/` holds `progress.py`, `check_drift.py`,
-  `compare_reports.py` and `validate_report.py` with their private modules, the schema files, `catalogue.json`,
-  and an `engine.py` shim. `scripts/templates/` holds the greenfield templates that a tool fills, such as
+  sections of this page for the tools it carries, `engine.py` among them. `scripts/` holds `progress.py`,
+  `check_drift.py`, `compare_reports.py`, `check_regressions.py`, `check_gates.py`, `render_template.py`,
+  `validate_report.py` and `engine.py` with their private modules, the schema files and `catalogue.json`.
+  `scripts/templates/` holds the greenfield templates that a tool fills, such as
   `docs/COMMUNICATION_RULES.md.tmpl`. Each is a byte copy with the suffix `.tmpl` added. Its links are written for
   the target's copy, so the build does not rewrite them.
-  The engine is not copied. The shim loads `engine.py` from the `agentic-readiness-audit` skill installed in the
-  same skills folder, so both skills run one engine. A tool that needs the engine without it exits 1 and names the
-  missing skill.
+  The bundle also holds its own copy of the engine's `audit` package in `scripts/engine/audit/`, the same files as
+  the audit bundle's. So the implement skill runs alone, with no other skill installed.
 
   Each bundle carries one copy of each file. The schema files sit in `scripts/schema/` and the schema docs in
   `references/schema/`, which link to them. A schema that no carried tool reads and no carried file links stays
   out, such as `eval-expected.schema.json`. In both bundles, every carried Markdown file is rewritten in three ways:
-  - a `python3 audit/tools/<tool>.py` command becomes the path from the skill's own folder
-    (`python3 scripts/tools/<tool>.py`; in the implement bundle, the audit skill's path for `engine.py`);
+  - a `python3 audit/tools/<tool>.py` or `python3 implement/tools/<tool>.py` command becomes the path from the
+    skill's own folder, `python3 scripts/tools/<tool>.py`, for `engine.py` too;
   - a link to a carried file points at its place in the bundle;
   - any other relative link becomes plain text that names the framework path. No link leaves the bundle.
 
-`make validate-skills` builds both bundles and validates each with
-[`skills-ref`](https://agentskills.io/specification#validation), the Agent Skills specification's own reference
-validator. It is the PyPI package `skills-ref`, with the CLI entry point `agentskills`. It is a dev-only tool, run
-through `uvx` with a pinned version, and never imported by the tools or the engine. An install smoke-run (S4.5.3)
-acts on the audit bundle.
+`make validate-skills` validates what users install: the distribution tree. It runs three steps in order:
+
+1. `python3 dev/build_skills.py --dist dev/dist/skill-dist` builds both bundles into `dev/dist/skills/` and the
+   distribution tree into `dev/dist/skill-dist/`.
+2. It validates both skills inside the tree, `skills/agentic-readiness-audit` and
+   `skills/agentic-readiness-implement`, with [`skills-ref`](https://agentskills.io/specification#validation). The
+   tree's skills equal the bundles file for file, so the bundles are not validated a second time.
+3. If the `claude` command exists, it runs `claude plugin validate --strict dev/dist/skill-dist` on the tree's
+   Claude Code manifests. A failure fails the target. Without `claude`, it prints one line that says the step was
+   skipped, and passes. CI and `release.yml` have no `claude`, so there the step always skips.
+
+`skills-ref` is the Agent Skills specification's own reference validator: the PyPI package `skills-ref`, with the
+CLI entry point `agentskills`. It is a dev-only tool, run through `uvx` with a pinned version, and never imported
+by the tools or the engine. An install smoke-run (S4.5.3) acts on the audit bundle.
 
 `--archive DIR --tag TAG` also zips each bundle into `DIR/<bundle name>-<TAG>.zip`, the files that `release.yml`
 attaches to a release. Each zip holds the bundle's folder at its root. The zips are byte-reproducible, like
@@ -911,10 +921,41 @@ attaches to a release. Each zip holds the bundle's folder at its root. The zips 
 
 Two builds of the same commit with the same Python and zlib give the same bytes, so the same `SHA256SUMS`.
 
+`--dist DIR` also writes the distribution tree into `DIR`, after the bundles are built, with or without `--archive`.
+The tree is the content of the distribution repository `Nistapp/agentic-readiness`, which the release workflow
+fills. [`skill_dist.py`](../../dev/skill_dist.py) writes it:
+
+```text
+README.md                           generated: the source, what each skill does, the install command per harness
+LICENSE                             the bytes of LICENSE-CODE
+.claude-plugin/marketplace.json     a marketplace of one plugin, whose source is "./"
+.claude-plugin/plugin.json          the plugin manifest; version = the release version
+plugin.json                         the Agent Plugins 1.0 manifest: GitHub Copilot CLI, Codex, Cursor
+gemini-extension.json               the Gemini CLI extension manifest
+.cursor-plugin/plugin.json          the Cursor plugin manifest
+skills/agentic-readiness-audit/     the audit bundle, file for file
+skills/agentic-readiness-implement/ the implement bundle, file for file
+```
+
+One data file drives every manifest. The `distribution` key of `skill-bundles.json` holds the plugin metadata once:
+the plugin and marketplace names, the description, the owner, the licence, the homepage, the keywords, and the source
+and distribution repositories. Each generated file reads its values there; the version comes from
+`.release-please-manifest.json`. A missing or wrongly typed value stops the build. So does a plugin name that is not
+lowercase kebab-case: Cursor requires that form, and Gemini CLI allows only letters, digits and dashes. Each
+generated manifest is an
+adapter in `skill_dist.ADAPTERS`: its path in the tree and a function that returns its text. To serve one more
+harness, add one function and one entry.
+
+`DIR` is replaced whole, so no stale file survives. An existing `DIR` must be empty or an earlier tree, one that
+holds `.claude-plugin/plugin.json`; any other folder is refused, so a mistyped path cannot wipe other work. Two
+builds of the same commit give the same bytes: no time, user or absolute path of the host reaches a file. A copied
+file keeps the bundle file's mode, and a generated file is `0644`. The tree holds no `.claude/skills/` folder, so it
+never carries the source repository's pointer skills.
+
 **Synopsis**
 
 ```text
-python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]
+python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DIR]
 ```
 
 **Inputs**
@@ -924,19 +965,85 @@ python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]
 | `--out-dir` | Where to build `skills/` itself (default: `dev/dist/skills`). The bundles always land at `<out-dir>/agentic-readiness-audit/` and `<out-dir>/agentic-readiness-implement/`. |
 | `--archive` | Also zip each bundle into this folder. Needs `--tag`. |
 | `--tag` | The release tag in the zip names, for example `v0.4.0`: `agentic-readiness-audit-v0.4.0.zip`. Needs `--archive`. Letters, digits, `.`, `_` and `-` only. |
+| `--dist` | Also write the distribution tree into this folder, replacing it whole. It may not hold this repository or a bundle, lie inside a bundle, or be a file. An existing folder must be empty or an earlier tree, one that holds `.claude-plugin/plugin.json`. |
 
 **Outputs**
 
 `data.bundles` lists both bundles, each with `name`, `bundle` (its path) and `files` (how many files it has).
 With `--archive`, each also has `archive`, the path of its zip.
 `data.bundle` and `data.files` repeat the audit bundle's path and count.
+With `--dist`, `data.dist` holds `path` (the tree's folder) and `files` (how many files the tree has).
 
 **Exit codes**
 
 | Code | When |
 |---|---|
 | `0` | The bundle was built. |
-| `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. |
+| `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. Or the `--dist` folder holds this repository or a bundle, lies inside a bundle, or is a file. Or it is not empty and holds no `.claude-plugin/plugin.json`. |
+
+## publish_dist.py
+
+Publishes the distribution tree that `build_skills.py --dist` writes to the distribution repository
+`Nistapp/agentic-readiness`: one commit and one annotated tag per release. The `publish` job of `release.yml` runs it
+([Set up the distribution repository](../../RELEASE_PROCESS.md#set-up-the-distribution-repository-one-time-the-maintainer)).
+The source is [`publish_dist.py`](../../dev/publish_dist.py). It is a dev tool. Unlike the skill tools, it uses the
+network, and its `--describe` says `"network": true`.
+
+It does these steps in order:
+
+1. It checks the inputs. The tree must hold `skills/` and `.claude-plugin/plugin.json`. The tag must have the form
+   `vX.Y.Z`, and the `version` in `plugin.json` must equal the tag without the `v`. So a tree is never published
+   under another tag.
+2. It clones the remote into a temporary folder. An empty remote, with no commit yet, is valid: the branch starts
+   there.
+3. If the tag already exists on the remote, it compares the tag's git tree with the new tree, modes included. The
+   same tree: it prints that the tag is already published and exits 0 with `published` false. Another tree: it
+   exits 2 and changes nothing. A published tag never moves.
+4. Otherwise it replaces the whole content of the branch with the tree. A file that the new tree lacks disappears.
+   A file keeps its executable bit. No ignore file drops a file of the tree (`git add --all --force`). It refuses a
+   symlink, a special file or a `.git` entry in the tree.
+5. It commits, also when nothing changed, so every tag has its own commit. The subject is `release: <tag>`. The
+   body names the source repository (`distribution.source_repository` in `skill-bundles.json`), the tag and
+   `--source-commit`. It also says how to rebuild the tree: `python3 dev/build_skills.py --dist DIR` at that tag.
+6. It makes the annotated tag and pushes the branch and the tag in one `git push --atomic`. With `--dry-run` it
+   does everything except the push.
+
+It runs `git` with argument lists, never through a shell. The author, committer and tagger are
+`github-actions[bot]`, set in the environment of each git call, so the tool needs no git config and works with an
+empty `HOME`. No hook and no signing setting of the host applies. The tool reads no secret: the workflow gives git
+its key through `GIT_SSH_COMMAND`. It never prints the remote's address or an environment value; a git error is
+shown with the remote replaced by `<remote>`.
+
+### Synopsis
+
+```text
+python3 dev/publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote URL] [--branch main] [--dry-run]
+```
+
+### Inputs
+
+| Argument | Meaning |
+|---|---|
+| `--tree` | The distribution tree, as `build_skills.py --dist DIR` writes it. |
+| `--tag` | The release tag, `vX.Y.Z`. It must match the tree's version. |
+| `--source-commit` | The commit of this repository that the tree was built from, in lowercase hexadecimal. The workflow passes `$GITHUB_SHA`. |
+| `--remote` | The git remote (default: `git@github.com:<distribution.repository>.git`, from `skill-bundles.json`, so the repository name is written once). The tests pass a local bare repository. |
+| `--branch` | The branch to publish to (default: `main`). |
+| `--dry-run` | Do everything except the push: clone, compare, commit and tag in the temporary folder only. |
+
+### Outputs
+
+`data.published` is true only when the push happened: false for a dry run and for a tag that is already published.
+`data.commit` is the release commit (for an already published tag, the tag's commit). `data.tag`, `data.branch` and
+`data.dry_run` repeat the inputs. `data.files` is how many files the tree has.
+
+### Exit codes
+
+| Code | When |
+|---|---|
+| `0` | The tree was published, the tag was already published with the same tree, or a dry run passed. |
+| `1` | A bad argument: no `skills/` or `.claude-plugin/plugin.json` in the tree, a tag not of the form `vX.Y.Z`, a malformed commit or branch name. Or a git command failed: the remote cannot be reached, is not a repository, or refuses the push. |
+| `2` | The tree's version does not match the tag. Or the tag is already published with another tree; `data.errors` lists the changed paths. Or the tree holds a symlink, a special file or a `.git` entry. |
 
 ## progress.py
 

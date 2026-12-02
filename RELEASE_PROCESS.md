@@ -275,7 +275,9 @@ After the next promotion, the release pull request uses that version.
 3. It runs `make check` and `make security`. A tag on a red commit publishes nothing.
 4. It runs `python3 audit/engine/build.py`. This builds the reproducible single-file engine, `audit.pyz`.
 5. It runs `make validate-skills`. This builds the `agentic-readiness-audit` and `agentic-readiness-implement` skill
-   bundles and validates both against the Agent Skills specification.
+   bundles and the distribution tree (`dev/dist/skill-dist/`). It validates both skills inside the tree against the
+   Agent Skills specification. The runner has no `claude` command, so the target skips `claude plugin validate`
+   with a notice and passes.
 6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips the two bundles. The zips are
    byte-reproducible: sorted entries, one fixed timestamp and fixed permissions. Then it writes `SHA256SUMS` for
    `audit.pyz` and the two zips.
@@ -283,6 +285,16 @@ After the next promotion, the release pull request uses that version.
    the attestation. The signed bundle is written to `vX.Y.Z.sigstore.json`.
 8. It attaches the five files to the GitHub release. If the tag has no release (a run started by hand), it creates
    one.
+9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
+   tree with `python3 dev/build_skills.py --dist <folder>`. Then `dev/publish_dist.py` replaces the whole content of
+   the distribution repository `Nistapp/agentic-readiness` with the tree. It makes one commit that names the source
+   repository, the tag and the source commit. It pushes the same tag
+   ([ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md)).
+   - Skip rule: while the secret `DIST_DEPLOY_KEY` is empty, the job prints a notice, publishes nothing and passes.
+     So the release succeeds before the
+     [distribution repository is set up](#set-up-the-distribution-repository-one-time-the-maintainer).
+   - With the secret, a failed push fails the job. The release files are attached by then.
+   - Only this job gets the secret. Its permission is `contents: read`; it pushes with the deploy key.
 
 Every action in both workflows is pinned by commit SHA. To check a download, run `sha256sum -c SHA256SUMS` in the
 folder that holds the files. To check where a file came from, follow
@@ -309,6 +321,97 @@ with no files.
    ```
 
 Do not change the files of a published release by hand.
+
+## Set up the distribution repository (one time, the maintainer)
+
+> **Status:** not done yet. Until these steps are done, the `publish` job of `release.yml` skips with a notice, and
+> the one-line install commands do not work.
+
+The release workflow publishes the skills to the distribution repository `Nistapp/agentic-readiness`. It pushes with
+a deploy key that can write to that repository only, stored as the Actions secret `DIST_DEPLOY_KEY` of this
+repository. The reasons are in
+[ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md). Only the maintainer does
+these steps; an AI agent never does.
+
+1. Create the public repository with no files. The workflow writes the first commit. Then add the topics that the
+   skill and extension listings look for (`agent-skills`, `gemini-cli-extension`):
+
+   ```bash
+   gh repo create Nistapp/agentic-readiness --public \
+     --description "Agentic Readiness skills: audit a codebase for AI coding agents, then close the findings."
+   gh repo edit Nistapp/agentic-readiness --add-topic agent-skills --add-topic gemini-cli-extension
+   ```
+
+2. Make a key pair in a new temporary folder, outside any repository:
+
+   ```bash
+   key_dir="$(mktemp -d)"
+   ssh-keygen -t ed25519 -N "" -C "agentic-readiness dist deploy key" -f "$key_dir/dist_deploy_key"
+   ```
+
+3. Add the public key to the distribution repository as a deploy key with write access:
+
+   ```bash
+   gh repo deploy-key add "$key_dir/dist_deploy_key.pub" --repo Nistapp/agentic-readiness \
+     --allow-write --title release-workflow
+   ```
+
+4. Store the private key as the Actions secret of this repository. Then delete both key files:
+
+   ```bash
+   gh secret set DIST_DEPLOY_KEY --repo Nistapp/codebase-agentic-readiness-framework < "$key_dir/dist_deploy_key"
+   rm -rf "$key_dir"
+   ```
+
+5. Protect the release tags of the distribution repository. `gh` has no command to create a ruleset, so use the
+   settings page <https://github.com/Nistapp/agentic-readiness/settings/rules>:
+   1. Choose **New ruleset**, then **New tag ruleset**. Name it `release tags`, and set **Enforcement status** to
+      **Active**.
+   2. Under **Target tags**, add the pattern `v*`.
+   3. Turn on **Restrict updates** and **Restrict deletions**. Leave **Restrict creations** off, so the deploy key
+      can create a new tag.
+   4. Leave the bypass list empty, and save.
+6. Check GitHub's SSH host key. `release.yml` pins GitHub's ed25519 host key in the `publish` job. The line there
+   was copied without a check, so check it before the first publish. Print the fingerprint of the pinned line:
+
+   ```bash
+   grep -o "github.com ssh-ed25519 [A-Za-z0-9+/=]*" .github/workflows/release.yml | ssh-keygen -lf -
+   ```
+
+   Compare the `SHA256:` value with the ed25519 fingerprint on
+   [GitHub's SSH key fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+   If they differ, do not publish: fix the line in `release.yml` first.
+7. After the next release, check the commit and the tag in the distribution repository. The commit message names
+   this repository, the tag and the source commit:
+
+   ```bash
+   git ls-remote https://github.com/Nistapp/agentic-readiness.git refs/heads/main "refs/tags/vX.Y.Z*"
+   gh api repos/Nistapp/agentic-readiness/commits/vX.Y.Z --jq .commit.message
+   ```
+
+   Then remove the status note at the top of this section.
+
+### Rotate the key
+
+Repeat steps 2 to 4: they make a new key, add it, and replace the secret. Then delete the old deploy key:
+
+```bash
+gh repo deploy-key list --repo Nistapp/agentic-readiness
+gh repo deploy-key delete <id of the old key> --repo Nistapp/agentic-readiness
+```
+
+### If the publish job fails
+
+Run the workflow again for the tag. It is safe: the release job attaches the same files again (`--clobber`), and
+`dev/publish_dist.py` changes nothing when the tag already holds the same tree.
+
+```bash
+gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z
+```
+
+`publish_dist.py` refuses to move a published tag. If the tag already holds another tree, the job fails with exit
+code 2 and lists the changed files. The tree is byte-reproducible, so that means the tree changed after the first
+publish. Find out why before you do anything else. Never delete or move the tag in the distribution repository.
 
 ## Hotfix
 

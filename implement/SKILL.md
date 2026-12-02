@@ -115,10 +115,9 @@ Goal: know that the tools run, that the report is usable, how far the repository
 and that a state file exists in the workspace. Change nothing in the target.
 
 1. **Tools.** Run `python3 implement/tools/progress.py --describe` and
-   `python3 audit/tools/engine.py --describe`. Expect exit 0 from both. From an installed skill,
-   `engine.py` comes from the `agentic-readiness-audit` skill, which must be installed in the same skills folder
-   as this one, from the same framework release (Stage 4 and Stage 5 run it, and `validate_report.py` reads its
-   credential patterns). If either call fails, stop and ask the owner to install it; do not work around it.
+   `python3 audit/tools/engine.py --describe`. Expect exit 0 from both. An installed skill carries its own engine
+   copy, which Stage 3 and Stage 4 run and `validate_report.py` reads. If either call fails, stop and ask the owner
+   to reinstall the skill; do not work around it.
 2. **Workspace.** The workspace is the folder that holds the final report's `.json` and `.md`. It is normally the
    audit run's output folder. `<report>` is that `.json`, and `<workspace>` is its folder. The workspace must be
    outside the target; `init` refuses one inside. Do not copy the report anywhere. Tell the owner to keep the

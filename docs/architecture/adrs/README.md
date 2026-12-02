@@ -20,6 +20,7 @@ The root router is [`docs/README.md`](../../README.md).
 | [0010](0010-the-scaffolder-lives-beside-its-templates.md) | The Greenfield Scaffolder Lives in This Repository, Beside Its Templates | `greenfield/bootstrap/bootstrap.py` reads the templates beside it, and the positive fixture runs in CI. |
 | [0011](0011-index-the-documents-with-a-standard-library-tool.md) | Index the Documents With Our Own Standard-Library Tool in `dev/` | `dev/docindex/` builds a deterministic index of files, sections, IDs and links, set by `dev/docindex.config.json`. |
 | [0012](0012-keep-the-consistency-map-as-json-in-dev.md) | Keep the Consistency Map as JSON Files in `dev/`, Checked by a Standard-Library Script | The folder `dev/consistency-map/` declares what each check reads, what each step moves and the rule that keeps them in step. |
+| [0013](0013-skills-ship-through-a-distribution-repository.md) | Skills Ship Through a Distribution Repository That Only the Release Workflow Writes | The release workflow publishes the built skills and generated manifests to `Nistapp/agentic-readiness`, tagged like the release; each skill stands alone. |
 
 ## Requirements: `spec/decisions/`
 
