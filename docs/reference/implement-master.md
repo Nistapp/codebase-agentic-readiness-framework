@@ -363,6 +363,7 @@ section, one commit at a time ([details](../../implement/playbooks/adapt-agents-
   go on after a changed verdict.
 - Do not copy the template's example text, a placeholder or a generic line into a created file, and do not create
   `AGENTS.md` beside a vendor file that holds real rules.
+- Do not write the long-form communication rules file by hand, reword its rendered text, or fill a slot by hand.
 - Do not reword the rest of `AGENTS.md` to meet the plain-language rules. Only the new AGT-12 section follows
   them, and no prose debt is recorded for the file.
 - Do not delete a vendor instruction file, or re-propose a finding the owner rejected, unasked.

@@ -65,7 +65,7 @@ before the first diff.
 | `agents_md.contradicted_rules` | `target-state` (default) or `describe-code` (Inputs 5) |
 | `extra.agt-12` | The owner asked by name for the "How to write for people" section with no `AGT-12` finding; the change then has no finding for the re-audit to confirm, so say so in the pull request, under "What changed" |
 | `agents_md.reader` | The reader persona the owner confirmed for the AGT-12 section (Inputs 7) |
-| `agents_md.comm_long_form` | `no` (default) or `yes`: also write a long-form communication rules file (Inputs 7) |
+| `agents_md.comm_long_form` | `yes` (default, never asked): write the long-form communication rules file. `no` only when the owner asks to leave it out (Inputs 7) |
 | `docs.language` | The language the docs are written in; `en` (default) or another (Inputs 7) |
 | `agents_md.release_tags` | What an agent may do with tags and releases; feeds the AGT-09 sentence (Inputs 6) |
 | `ci.pr_by_agent` | Whether the AGT-09 sentence allows pushing a branch and opening a pull request ([ADR 0003](../docs/architecture/adrs/0003-push-and-pr-policy.md)) |
@@ -122,7 +122,7 @@ engine. The questions are about text. Ask them per finding, before the diff for 
      tracked on purpose), the line states that decision; it does not change the files.
 6. **Release boundary (AGT-09).** Default: one sentence built from facts (Steps 6). The owner reviews the sentence;
    never ask the owner to write it from scratch.
-7. **Communication rules (AGT-12).** Three questions, asked together in one numbered block with lettered options
+7. **Communication rules (AGT-12).** Two questions, asked together in one numbered block with lettered options
    ([decision requests](../../audit/prompts/talking-to-the-user.md#decision-requests)):
    1. **The reader** (`agents_md.reader`). Draft the persona from the stack profile and the code, for example "a new
       engineer who knows Java and Gradle, but not this repository or its terms". a. the draft (default); b. the
@@ -130,9 +130,11 @@ engine. The questions are about text. Ask them per finding, before the diff for 
    2. **The docs language** (`docs.language`). a. English, `en` (default); b. another language: the owner supplies
       the rules in that language, and the item is `partial` (see Continue on error), because the check reads
       English words.
-   3. **The long form** (`agents_md.comm_long_form`): a separate rules file. It starts from the greenfield template
-      [`COMMUNICATION_RULES.md`](../../greenfield/templates/docs/COMMUNICATION_RULES.md). a. no (default): the style
-      guide holds the docs rules ([`establish-docs-contract`](establish-docs-contract.md)); b. yes.
+
+   The long-form communication rules file is written with no question (Steps 11). Leave it out only when the owner
+   asks for that. Record the request with `pref set agents_md.comm_long_form no`, the owner's words as `--reason`
+   and `--by owner` (State updates). The style guide then holds the full docs rules
+   ([`establish-docs-contract`](establish-docs-contract.md) Steps 3).
 8. **Owner-only values.** None is needed for this playbook. If a step seems to need one (a reviewer name, a
    contact), ask in the order `SKILL.md` Stage 2, step 6 gives (supply it, draft one for review, or skip).
 9. **No instruction file yet** (`agents_md.create`). Asked in [Stage 1](../SKILL.md#stage-1-triage), step 5,
@@ -276,13 +278,45 @@ engine. The questions are about text. Ask them per finding, before the diff for 
     The check reads the section and the linked file together. It needs six elements: the reader, a status or done
     report, what was not done, evidence labels, the decision request and the default. An existing section that
     already covers some of them gets only the missing rules.
-    With `agents_md.comm_long_form=yes`, start the long-form file from the greenfield template
-    [`docs/COMMUNICATION_RULES.md`](../../greenfield/templates/docs/COMMUNICATION_RULES.md). Adapt it to the target.
-    Put it under `docs/`, with a name and place that follow the repository's convention. Set its reader to the
-    persona the owner confirmed. Link it from the section, and keep `communicat` in the file name: AGT-12 reads a
-    linked file whose name contains it. Then run the engine's AGT-12. With `docs.plain_language_home=style_guide`,
-    the same commit swaps the style guide's "Plain language" and "Diagrams" sections for the link lines of
-    [`establish-docs-contract`](establish-docs-contract.md) Steps 3, and sets the preference to `communication`.
+
+    **The long-form file.** Write it unless the owner opted out (`agents_md.comm_long_form=no`). Never write it by
+    hand. The render tool fills the greenfield template
+    [`docs/COMMUNICATION_RULES.md`](../../greenfield/templates/docs/COMMUNICATION_RULES.md) with the target's values.
+    It fills the framework version of the source stamp itself. Give each slot a value:
+
+    | Slot | Value | Where it comes from |
+    |---|---|---|
+    | `reader_persona` | The persona, as confirmed | `agents_md.reader` (Inputs 7) |
+    | `check_command` | The `check` verb as the target spells it, with no backticks | The command block of Step 2; the `test` verb when no `check` exists |
+    | `glossary_links` | A Markdown link to the glossary, relative to the file's folder: from `docs/`, a glossary at `docs/glossary.md` is `glossary.md` | The target's glossary. With none, the plain phrase `the page that first uses each term` |
+    | `example_codes` | Two codes in code spans, such as `` `OPS-12` or `RFC-3` `` | The target's own tracker keys, from its issues, commits or ADRs. With none, `` `ENG-142` or `ADR-0001` `` |
+    | `example_code_names` | The same two codes with names, such as `"OPS-12 slow login" and "RFC-3 queue design"` | The same source. With none, `"ENG-142 login timeout" and "ADR-0001 initial architecture"` |
+    | `mermaid_check` | The command that validates a Mermaid block | The target's command, if it has one. Else `render it with the Mermaid CLI, or a Mermaid validator` |
+    | `scratch_folder` | The scratch directory, such as `artefacts/` | The scratch line of Step 4 |
+
+    1. Render into the workspace, never into the target:
+
+       ```bash
+       python3 implement/tools/render_template.py communication-rules \
+         --set reader_persona="<agents_md.reader>" --set check_command="<check verb>" \
+         --set glossary_links="<link or phrase>" --set example_codes="<two codes>" \
+         --set example_code_names="<two named codes>" --set mermaid_check="<command or phrase>" \
+         --set scratch_folder="<scratch directory>" \
+         --out <workspace>/<label>-communication-rules.md --target <target>
+       ```
+
+       Exit 2 names each slot with no value. Give the value and render again; never fill a slot by hand.
+    2. Copy the rendered file into the worktree under `docs/`. Follow the target's naming convention, and keep
+       `communicat` in the name: AGT-12 reads a linked file whose name holds it. The default is
+       `docs/COMMUNICATION_RULES.md`.
+    3. Do not reword the rendered text. Change only a relative link that the file's place breaks. The template links
+       `../AGENTS.md` and `STYLE_GUIDE.md` from `docs/`, and the glossary link you gave.
+    4. Link the file from the section (rule 5.1 of the template). Then run the engine's AGT-12.
+
+    A target that already has a communication rules file keeps its text. It gets only the rules it lacks, each taken
+    word for word from the rendered file. With `docs.plain_language_home=style_guide`, the same commit swaps the
+    style guide's "Plain language" and "Diagrams" sections for the link lines of
+    [`establish-docs-contract`](establish-docs-contract.md) Steps 3. It also sets that preference to `communication`.
 12. **Budget.** Count the lines. Over 400: link instead of inlining (move a long section to `docs/` with a link) and
     record the overage as debt. Never shorten by reflowing or deleting the owner's rules. Move only a section that
     no root-only check reads. These stay in the root `AGENTS.md`, because the checks read them there and nowhere else:
@@ -464,7 +498,7 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | 15 | Stale lines corrected | `AGT-11` | hand |
 | 16 | Component `AGENTS.md` (only when the owner asks) | `AGT-02` | hand |
 | 17 | "How to write for people" section | `AGT-12` | hand |
-| 18 | Long-form communication rules file and its link (only with `agents_md.comm_long_form=yes`) | `AGT-12` | hand |
+| 18 | Long-form communication rules file, rendered and copied, and its link (unless the owner opted out with `agents_md.comm_long_form=no`) | `AGT-12` | hand |
 | 19 | Long section moved to `docs/` (only when over the 400-line budget) | - | hand |
 | 20 | One top-level section renumbered in nested style (only with `agents_md.numbering=nested` on an existing file; one per section) | - | hand |
 | 21 | `CONVENTIONS.md` written from the template, one section per commit (only when no conventions exist) | `AGT-13` | hand |
@@ -500,6 +534,10 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
   `--debt "what=boundary rules missing,count=N"`, where N is the rules short of two.
 - **A non-English docs language (AGT-12):** `partial` with `--debt "what=communication rules the check cannot
   read (<language>),count=1"`.
+- **The render tool exits 2 (Steps 11):** a slot has no value. Find the value where the Steps 11 table says, and
+  render again. A value the target cannot give takes the neutral value in that table. Never fill a slot by hand.
+- **The render tool exits 1:** fix the argument. An `--out` path inside the target is refused: render into the
+  workspace and copy the file.
 - `progress.py` refuses `partial` without a `--debt` entry. Every `partial` above names one.
 
 ## Verification
@@ -517,6 +555,7 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | AGT-10 | `grep -n -i 'read .* first' AGENTS.md` | No unconfigured deferral; `PASS` |
 | AGT-11 | The rule-line tally in the state note | At least 80% specific, every specific line verified; else `partial` with the count |
 | AGT-12 | `grep -n -i -A6 'write for' AGENTS.md`; the engine's AGT-12 | The section names the confirmed persona and the other five elements (a status or done report, what was not done, evidence labels, the decision request, the default); `PASS` (`partial` for a non-English docs language) |
+| AGT-12 long form | `ls docs/*ommunicat*`; `grep -n -E '<[a-z]+(_[a-z]+)+>' <the file>`; the engine's AGT-12 | The file exists and the section links it, unless the owner opted out; the `grep` prints nothing (no slot left); the six elements pass: `PASS` |
 | AGT-13 | The engine's AGT-13; `grep -n -i 'TBD\|TODO' CONVENTIONS.md` | Naming, layering, errors and logging, testing and the config link are covered, with no stub word; `PASS`, or `partial` with the missing items named |
 | EXEC-06 | The engine's EXEC-06 | Every fenced command resolves; `PASS` |
 | TST-04 | `grep -n -A2 'single test' AGENTS.md` | A fenced single-test command for the runner; `PASS` |
@@ -540,6 +579,7 @@ numbering. A conventions commit (Step 16) reverts alone too.
   go on after a changed verdict.
 - Do not copy the template's example text, a placeholder or a generic line into a created file, and do not create
   `AGENTS.md` beside a vendor file that holds real rules.
+- Do not write the long-form communication rules file by hand, reword its rendered text, or fill a slot by hand.
 - Do not reword the rest of `AGENTS.md` to meet the plain-language rules. Only the new AGT-12 section follows
   them, and no prose debt is recorded for the file.
 - Do not delete a vendor instruction file, or re-propose a finding the owner rejected, unasked.
@@ -575,8 +615,12 @@ python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace
 python3 implement/tools/progress.py pref set agents_md.reader "a new engineer who knows Java and Gradle" \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
-  --commit <sha> --verification-command "grep -n -i -A6 'write for' AGENTS.md" \
-  --verification-result "section names the reader, reports and decisions; AGT-12 PASS"
+  --commit <sha> --commit <sha of the long-form file> \
+  --verification-command "grep -n -E '<[a-z]+(_[a-z]+)+>' docs/COMMUNICATION_RULES.md; engine AGT-12" \
+  --verification-result "section names the reader, reports and decisions; long form has no slot; AGT-12 PASS"
+# Only when the owner asked to leave the long-form file out:
+python3 implement/tools/progress.py pref set agents_md.comm_long_form no \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --commit <sha> --debt "what=files that break the <rule> rule,count=<N>" --note "rule kept as target state"
 python3 implement/tools/progress.py pref set agents_md.conventions create \

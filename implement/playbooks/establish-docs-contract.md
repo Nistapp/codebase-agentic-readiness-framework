@@ -151,8 +151,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
 
    **Plain language and diagrams (DOC-05).** Add two sections to the style guide, headed "Plain language" and
    "Diagrams". Each rule has one home, and at a target that home is the long-form communication rules file. The
-   AGENTS.md theme (T7, [`adapt-agents-md`](adapt-agents-md.md) Steps 11) writes that file, and T7 runs after this
-   theme. So pick the form of the two sections from what exists when this step runs:
+   AGENTS.md theme (T7, [`adapt-agents-md`](adapt-agents-md.md) Steps 11) writes that file by default, and T7 runs
+   after this theme. So pick the form of the two sections from what exists when this step runs:
    - **Link lines.** A communication rules file already exists under `docs/` (its name holds `communicat`), and it
      has a plain-language section and a diagram section. Write each heading with one or two lines that link to the
      matching section of that file. Keep the docs-only facts beside the link: the prose check command, if one
@@ -166,6 +166,7 @@ They stay here so a repository that has one has a procedure, and so the re-audit
      [diagram rules](../../greenfield/templates/docs/COMMUNICATION_RULES.md#3-diagrams). Keep the limits `DOC-05`
      measures: 25 words, 20 in a step, the same vague words. Record `pref set docs.plain_language_home style_guide`.
      When T7 later writes the long-form file, it replaces these two sections with link lines in the same commit.
+     That is the default; the full rules stay only when the owner opted out.
      A link is never written before its file exists, so no run ends with a dangling link.
 
    Rules:
