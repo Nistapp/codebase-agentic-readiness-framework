@@ -1,5 +1,5 @@
 {
-  "about": "A job of dev/build_templates.py. The portable parts of the source, with the map applied, become the target template. Each slot replaces a string that is true only in this repository; the greenfield scaffolder fills it. Each drop removes a string a target has no use for.",
+  "about": "A job of dev/build_templates.py. The portable parts of the source, with the map applied, become the target template. Each slot replaces a string that is true only in this repository; the greenfield scaffolder fills it. Each drop removes a string a target has no use for. The append lines close the template: the source stamp, whose framework version a tool fills, and the Local rules section a target owner fills.",
   "source": "docs/COMMUNICATION_RULES.md",
   "target": "greenfield/templates/docs/COMMUNICATION_RULES.md",
   "write": "whole",
@@ -46,5 +46,12 @@
       "local": "| The recipes' messages to their users | [`audit/prompts/talking-to-the-user.md`](../audit/prompts/talking-to-the-user.md), the recipe copy of sections 1, 2, 4 and 5 |\n",
       "reason": "A target has no recipes."
     }
+  ],
+  "append": [
+    "<!-- Source: the communication rules of the Codebase Agentic Readiness Framework, version <framework_version>. -->",
+    "",
+    "## Local rules",
+    "",
+    "This repository's own rules go here, and a later refresh from the framework keeps this section."
   ]
 }

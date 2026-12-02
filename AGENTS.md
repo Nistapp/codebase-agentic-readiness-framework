@@ -148,7 +148,8 @@ strictest.
 ## How to write for people
 
 Full rules: [`docs/COMMUNICATION_RULES.md`](docs/COMMUNICATION_RULES.md). They apply to chat replies, plans,
-reports, commit messages, pull request descriptions and docs.
+reports, commit messages, pull request descriptions and docs. Read them before you write a report, a plan, a pull
+request description or a docs page.
 
 - Write for a new engineer who knows Git, Python and Markdown, but not this repository or its terms. A page for a
   decision maker follows the reader ladder and its extra rules (sections 1.1 and 2.1 of the rules).

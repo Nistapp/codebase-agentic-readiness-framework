@@ -185,6 +185,7 @@ def bundle_files(config: Mapping[str, Any]) -> dict[str, list[str]]:
         *(_relative(module, module.AUDIT_TOOLS / name) for name in module.IMPLEMENT_SHARED_TOOL_FILES),
         *(_relative(module, module.AUDIT_SCHEMA / name) for name in module.IMPLEMENT_SCHEMA_FILES),
         *(_relative(module, module.IMPLEMENT_TEMPLATES / name) for name in module.IMPLEMENT_TEMPLATE_FILES),
+        *(_relative(module, module.GREENFIELD_TEMPLATES / name) for name in module.IMPLEMENT_GREENFIELD_FILES),
         *shared,
     ]
     return {

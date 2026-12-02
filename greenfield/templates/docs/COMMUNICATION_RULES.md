@@ -136,3 +136,9 @@ When you ask several questions, number them and letter the options. Then the rea
 | Chat replies, plans, reports | Sections 1 to 5 |
 | Commit messages and pull request descriptions | Sections 1 and 2; Conventional Commits from [`AGENTS.md`](../AGENTS.md) |
 | Documentation pages | Sections 1 to 3, plus [`docs/STYLE_GUIDE.md`](STYLE_GUIDE.md) |
+
+<!-- Source: the communication rules of the Codebase Agentic Readiness Framework, version <framework_version>. -->
+
+## Local rules
+
+This repository's own rules go here, and a later refresh from the framework keeps this section.

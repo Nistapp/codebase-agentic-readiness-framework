@@ -103,6 +103,22 @@ MANDATORY_FILES = (
 
 EXECUTABLE_FILES = (".husky/pre-commit", ".husky/commit-msg")
 
+# The framework release this script and its templates belong to: the root entry of the release manifest, which
+# release-please writes (never edit it by hand). It fills the source stamp at the end of docs/COMMUNICATION_RULES.md.
+RELEASE_MANIFEST = Path(__file__).resolve().parents[2] / ".release-please-manifest.json"
+RELEASE_VERSION_RE = re.compile(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?")
+UNKNOWN_VERSION = "unknown"
+
+
+def framework_version(manifest: Path = RELEASE_MANIFEST) -> str:
+    """The framework release from `manifest`, or "unknown" when this copy of the script sits outside a checkout."""
+    try:
+        version = json.loads(manifest.read_text(encoding="utf-8")).get(".")
+    except (OSError, ValueError, AttributeError):
+        return UNKNOWN_VERSION
+    return version if isinstance(version, str) and RELEASE_VERSION_RE.fullmatch(version) else UNKNOWN_VERSION
+
+
 # The slots of the generated communication rules (docs/COMMUNICATION_RULES.md), filled with this scaffold's fixed
 # stack. dev/build_templates.py writes that template from the framework's own page; its map,
 # dev/portable/communication-rules.json, names each slot. A slot added there needs a value here.
@@ -114,6 +130,7 @@ COMMUNICATION_SLOTS = {
     "<example_code_names>": '"ENG-142 login timeout" and "ADR-0001 initial architecture"',
     "<mermaid_check>": "render it with the Mermaid CLI, or a Mermaid validator",
     "<scratch_folder>": "artefacts/",
+    "<framework_version>": framework_version(),
 }
 
 # The slots of the generated regions of the style guide (docs/STYLE_GUIDE.md, sections 3.1 and 4.1), filled with

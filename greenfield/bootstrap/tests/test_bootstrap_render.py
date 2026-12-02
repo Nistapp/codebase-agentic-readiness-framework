@@ -111,6 +111,7 @@ class SubstitutionTests(unittest.TestCase):
                 "<example_code_names>": '"ENG-142 login timeout" and "ADR-0001 initial architecture"',
                 "<mermaid_check>": "render it with the Mermaid CLI, or a Mermaid validator",
                 "<scratch_folder>": "artefacts/",
+                "<framework_version>": bootstrap.framework_version(),
                 "<example_ordered_steps>": "Deploy, release",
                 "<example_flows>": "Request to handler; input to error type",
                 "<example_edge_case>": "Why a default is safe",
@@ -118,6 +119,21 @@ class SubstitutionTests(unittest.TestCase):
                 "<page_kinds_section>": "section 4",
             },
         )
+
+    def test_the_framework_version_is_the_release_manifest_entry(self) -> None:
+        manifest = json.loads(bootstrap.RELEASE_MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(bootstrap.framework_version(), manifest["."])
+        self.assertRegex(bootstrap.framework_version(), r"^\d+\.\d+\.\d+")
+
+    def test_the_framework_version_is_unknown_without_a_usable_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / ".release-please-manifest.json"
+            self.assertEqual(bootstrap.framework_version(manifest), "unknown")
+            for text in ("{not json", "[]", '{".": 4}', '{".": "v1"}', '{"other": "1.0.0"}'):
+                manifest.write_text(text, encoding="utf-8")
+                self.assertEqual(bootstrap.framework_version(manifest), "unknown", text)
+            manifest.write_text('{".": "1.2.3"}', encoding="utf-8")
+            self.assertEqual(bootstrap.framework_version(manifest), "1.2.3")
 
     def test_every_slot_of_the_style_guide_regions_has_a_value(self) -> None:
         # dev/build_templates.py writes the generated regions; a slot added to its map needs a scaffold value here.
