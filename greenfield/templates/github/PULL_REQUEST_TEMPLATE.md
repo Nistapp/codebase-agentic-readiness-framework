@@ -1,6 +1,14 @@
-## Summary
+## What changed
 
-<!-- What does this PR do? Link to the issue if applicable. -->
+<!-- The files, commits or pages, and why. Link to the issue if there is one. -->
+
+## How it was checked
+
+<!-- The command and its result, for example "`npm run check`: passed". -->
+
+## What was not done
+
+<!-- Skipped steps and known gaps, said plainly. Write "Nothing" if nothing was left out. -->
 
 ## Type of Change
 

@@ -50,6 +50,7 @@
     ],
     "id": "add-repo-hygiene/row-3",
     "intent": "HYG-03 reads a pull_request_template file at the repository level.",
+    "note": "Only when the repository has none: the three done-report headings (What changed, How it was checked, What was not done), then a short checklist. An existing template is never changed.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 3,

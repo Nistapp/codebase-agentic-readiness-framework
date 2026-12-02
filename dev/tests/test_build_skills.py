@@ -315,6 +315,17 @@ class ImplementBundleTests(unittest.TestCase):
             copied = self.bundle / "references" / "playbooks" / "templates" / name
             self.assertEqual(copied.read_bytes(), (bs.IMPLEMENT_TEMPLATES / name).read_bytes(), name)
 
+    def test_bundle_carries_the_greenfield_templates_the_render_tool_fills(self) -> None:
+        self.assertIn("docs/COMMUNICATION_RULES.md", bs.IMPLEMENT_GREENFIELD_FILES)
+        for name in bs.IMPLEMENT_GREENFIELD_FILES:
+            copied = self.bundle / "scripts" / "templates" / f"{name}{bs.TEMPLATE_SUFFIX}"
+            # Byte for byte: the template's links are for the target's copy, so the bundle never rewrites them.
+            self.assertEqual(copied.read_bytes(), (bs.GREENFIELD_TEMPLATES / name).read_bytes(), name)
+        files = {p.relative_to(self.bundle).as_posix() for p in self.bundle.rglob("*") if p.is_file()}
+        templates = {f for f in files if f.startswith("scripts/templates/")}
+        expected = {f"scripts/templates/{name}{bs.TEMPLATE_SUFFIX}" for name in bs.IMPLEMENT_GREENFIELD_FILES}
+        self.assertEqual(templates, expected)
+
     def test_bundle_carries_the_code_licence(self) -> None:
         self.assertEqual((self.bundle / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
 
@@ -582,6 +593,7 @@ class ManifestTests(unittest.TestCase):
         shipped |= {f"implement/tools/{n}" for n in implement["own_tool_files"]}
         shipped |= {f"audit/schema/{n}" for n in audit["schema_files"] + implement["schema_files"]}
         shipped |= {f"implement/playbooks/templates/{n}" for n in implement["template_files"]}
+        shipped |= {f"greenfield/templates/{n}" for n in implement["greenfield_template_files"]}
         for bundle in (audit, implement):
             shipped |= {e["source"] for e in bundle["references"]}
         return shipped

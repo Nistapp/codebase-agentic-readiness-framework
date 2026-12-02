@@ -124,6 +124,9 @@
         "to": "python3 scripts/tools/"
       }
     ],
+    "greenfield_template_files": [
+      "docs/COMMUNICATION_RULES.md"
+    ],
     "name": "agentic-readiness-implement",
     "own_tool_files": [
       "progress.py",
@@ -141,6 +144,7 @@
       "compare_reports.py",
       "check_regressions.py",
       "check_gates.py",
+      "render_template.py",
       "_audit_tools_path.py"
     ],
     "references": [
@@ -235,7 +239,8 @@
           "check_drift.py",
           "compare_reports.py",
           "check_regressions.py",
-          "check_gates.py"
+          "check_gates.py",
+          "render_template.py"
         ],
         "source": "docs/reference/tools-cli.md"
       }

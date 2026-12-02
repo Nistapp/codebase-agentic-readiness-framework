@@ -487,10 +487,11 @@ Goal: a second audit shows what the run changed, and the owner sees every skip, 
 | `engine.py` | Stage 3, step 3; Stage 4, step 1 | Exit 0; a report under `--out-dir`, outside the target | Exit 1: fix the argument. Exit 3: the engine failed; verify with the playbook's own commands and say so |
 | `check_regressions.py` | Stage 4, step 1 | Exit 0; `data.status` `clean` or `lost`; `data.stops`, `data.moves`, `data.evidence_changes` | Exit 1: fix the argument. Exit 2: refused, the reports differ in their settings; say the lost-pass check did not run |
 | `compare_reports.py` | Stage 5, step 4 | Exit 0; moved checks and findings, each labelled from the state | Exit 1: a missing file. Exit 2: a report or the state is invalid. Compare by hand from the two Markdown reports and say so |
+| `render_template.py` | [`adapt-agents-md`](playbooks/adapt-agents-md.md), Steps 11 | Exit 0; the rendered file at `--out`, in the workspace | Exit 1: fix the argument; it never writes inside the target. Exit 2: a slot has no value; give each slot it names |
 
 `progress.py` is the only writer of the state; the [state contract](state.md#files-and-paths) gives its rules and
 the [tools reference](../docs/reference/tools-cli.md#progresspy) every option. `check_drift.py`, `compare_reports.py`
-and `check_regressions.py` are described in the same [tools reference](../docs/reference/tools-cli.md#check_driftpy).
+`check_regressions.py` and `render_template.py` are described in the same [tools reference](../docs/reference/tools-cli.md#check_driftpy).
 
 Not tools of this skill: formatters, linters, coverage and hooks. Those belong to the target repository and
 are chosen per repository by the owner.

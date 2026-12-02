@@ -142,11 +142,15 @@ the policy files, and for nothing else:
    `.github/CODEOWNERS` on GitHub, `.gitlab/CODEOWNERS` on GitLab. An existing file at the root or under `docs/`
    stays where it is. Keep every existing path rule.
    Verify each path in a rule exists (`test -e`); an owner rule for a path that is gone is a note, not a deletion.
-4. **PR template and issue templates (HYG-03, HYG-04).** `.github/pull_request_template.md`: a short checklist drawn
-   from the repository's gate and rules (the verification command, docs updated with code, the title rule, no secret
-   added), not the full generic template. `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md` (or the
-   YAML form equivalents; the check reads the directory, not the format). Name the real commands. Do not add a
-   `config.yml` that disables blank issues unless the owner asks.
+4. **PR template and issue templates (HYG-03, HYG-04).** Write `.github/pull_request_template.md` only when the
+   repository has none. It opens with the done-report headings: "What changed", "How it was checked" and "What was
+   not done". The greenfield
+   [pull request template](../../greenfield/templates/github/PULL_REQUEST_TEMPLATE.md) shows them. Then add a short
+   checklist from the repository's gate and rules. It names the verification command, docs updated with code, the
+   title rule and no secret added. Do not copy the full generic template. Never change an existing template.
+   Add `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md`, or their YAML forms. The check reads the
+   directory, not the format. Name the real commands. Do not add a `config.yml` that disables blank issues unless
+   the owner asks.
 5. **CONTRIBUTING and SECURITY (HYG-05, HYG-06).** CONTRIBUTING: where the setup is (link, do not restate), the gate
    command, the branch and PR flow as the repository actually runs it (squash into the integration branch, who merges),
    the title rule, and where `AGENTS.md` fits. Write it as a diff when a generic one exists. SECURITY: as Inputs 3.
@@ -425,7 +429,7 @@ One commit per file or concern. A check that already passes makes no commit.
 |---|---|---|
 | [`HYG-01`](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | `wc -m README.md`; read the first lines; grep for the marker words | Root file, 200+ characters of body, no marker, not a bare title; `PASS` |
 | HYG-02 | `ls .github/CODEOWNERS` (or `.gitlab/`); `test -e` on each path in a rule | File present; routing-only header when no approval is required; `PASS` |
-| HYG-03 | `ls .github/pull_request_template*` | Present; `PASS` |
+| HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md` | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; `PASS` |
 | HYG-04 | `ls .github/ISSUE_TEMPLATE/` | At least one file; `PASS` |
 | HYG-05 | `ls CONTRIBUTING*` at the root or `docs/` | Present, and its commands resolve; `PASS` |
 | HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |

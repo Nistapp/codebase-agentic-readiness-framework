@@ -46,14 +46,20 @@ file there, not here.
   schema docs, and the parts of the Tools CLI reference that cover the carried tools (:data:`TOOLS_CLI_SECTIONS`).
   The playbook templates (:data:`IMPLEMENT_TEMPLATE_FILES`) sit beside the playbooks in ``references/playbooks/templates/``, so a playbook
   step can copy one into the target.
-- ``scripts/``: ``progress.py``, ``check_drift.py``, ``compare_reports.py``, ``check_regressions.py`` and
-  ``check_gates.py`` (from ``implement/tools/``), and ``validate_report.py`` and ``engine.py`` with the private
-  modules they import (from ``audit/tools/``), side by side in ``scripts/tools/``; ``_audit_tools_path.py``, which
-  the implement tools import first and which does nothing in the bundle (there is no ``../../audit/tools`` there);
-  the schema files (:data:`IMPLEMENT_SCHEMA_FILES`, the one copy the schema docs link to) and ``catalogue.json``;
-  and its own copy of the engine's ``audit`` package in ``scripts/engine/audit/``, the same as the audit bundle's
-  (:func:`_write_engine`). So the skill runs alone: ``engine.py`` scans, ``validate_report.py`` reads the engine's
-  credential patterns and ``check_regressions.py`` its read declarations, all from the skill's own folder.
+- ``scripts/templates/``: the greenfield templates that ``render_template.py`` fills
+  (:data:`IMPLEMENT_GREENFIELD_FILES`, such as ``docs/COMMUNICATION_RULES.md``), copied byte for byte from
+  ``greenfield/templates/``, keeping their path below it and gaining the suffix :data:`TEMPLATE_SUFFIX`. They are
+  data for a tool, not pages for the model: their links are written for the target's copy, so they are not
+  rewritten, and the suffix keeps a link check of the bundle's Markdown away from them.
+- ``scripts/``: ``progress.py``, ``check_drift.py``, ``compare_reports.py``, ``check_regressions.py``,
+  ``check_gates.py`` and ``render_template.py`` (from ``implement/tools/``), and ``validate_report.py`` and
+  ``engine.py`` with the private modules they import (from ``audit/tools/``), side by side in ``scripts/tools/``;
+  ``_audit_tools_path.py``, which the implement tools import first and which does nothing in the bundle (there is
+  no ``../../audit/tools`` there); the schema files (:data:`IMPLEMENT_SCHEMA_FILES`, the one copy the schema docs
+  link to) and ``catalogue.json``; and its own copy of the engine's ``audit`` package in ``scripts/engine/audit/``,
+  the same as the audit bundle's (:func:`_write_engine`). So the skill runs alone: ``engine.py`` scans,
+  ``validate_report.py`` reads the engine's credential patterns and ``check_regressions.py`` its read declarations,
+  all from the skill's own folder.
 
 Both bundles resolve every link they keep. Every carried Markdown file is rewritten in two ways. A command ``python3 audit/tools/<tool>.py`` or
 ``python3 implement/tools/<tool>.py`` becomes the path from the skill's own folder
@@ -111,6 +117,7 @@ ENGINE = AUDIT / "engine"
 IMPLEMENT = REPO / "implement"
 IMPLEMENT_TOOLS = IMPLEMENT / "tools"
 IMPLEMENT_TEMPLATES = IMPLEMENT / "playbooks" / "templates"
+GREENFIELD_TEMPLATES = REPO / "greenfield" / "templates"
 LICENSE_CODE = REPO / "LICENSE-CODE"
 MANIFEST = REPO / ".release-please-manifest.json"
 
@@ -404,6 +411,14 @@ IMPLEMENT_TOOL_FILES = IMPLEMENT_OWN_TOOL_FILES + IMPLEMENT_SHARED_TOOL_FILES
 #: The files a playbook copies into a target (in `implement/playbooks/templates/`), carried beside the playbooks.
 IMPLEMENT_TEMPLATE_FILES = _string_list(_IMPLEMENT["template_files"], "implement.template_files")
 
+#: The greenfield templates `render_template.py` fills (relative to `greenfield/templates/`), carried byte for byte in
+#: `scripts/templates/` with :data:`TEMPLATE_SUFFIX` added, where the tool finds them in the bundle; in a checkout it
+#: reads `greenfield/templates/`.
+IMPLEMENT_GREENFIELD_FILES = _string_list(
+    _IMPLEMENT["greenfield_template_files"], "implement.greenfield_template_files"
+)
+TEMPLATE_SUFFIX = ".tmpl"
+
 #: Read at a fixed path next to the tools (`validate_report.RECIPES`, `progress.STATE_SCHEMA`), in `scripts/schema/`
 #: only; `catalogue.schema.json` is there because `SCHEMA.md` links it.
 IMPLEMENT_SCHEMA_FILES = _string_list(_IMPLEMENT["schema_files"], "implement.schema_files")
@@ -473,6 +488,8 @@ def _carried_other() -> dict[Path, str]:
         carried[(AUDIT_SCHEMA / name).resolve()] = f"scripts/schema/{name}"
     for name in IMPLEMENT_TEMPLATE_FILES:
         carried[(IMPLEMENT_TEMPLATES / name).resolve()] = f"references/playbooks/templates/{name}"
+    for name in IMPLEMENT_GREENFIELD_FILES:
+        carried[(GREENFIELD_TEMPLATES / name).resolve()] = f"scripts/templates/{name}{TEMPLATE_SUFFIX}"
     carried[(AUDIT / "catalogue.json").resolve()] = "scripts/catalogue.json"
     carried[LICENSE_CODE.resolve()] = "LICENSE"
     return carried
@@ -586,6 +603,10 @@ def build_implement_bundle(out_dir: Path) -> Path:
     templates_dir.mkdir(parents=True, exist_ok=True)
     for name in IMPLEMENT_TEMPLATE_FILES:
         shutil.copy2(IMPLEMENT_TEMPLATES / name, templates_dir / name)
+    for name in IMPLEMENT_GREENFIELD_FILES:
+        copy = bundle_dir / "scripts" / "templates" / f"{name}{TEMPLATE_SUFFIX}"
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(GREENFIELD_TEMPLATES / name, copy)
     tools_dir = bundle_dir / "scripts" / "tools"
     tools_dir.mkdir(parents=True)
     for name in IMPLEMENT_OWN_TOOL_FILES:
