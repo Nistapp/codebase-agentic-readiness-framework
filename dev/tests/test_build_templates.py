@@ -149,6 +149,29 @@ class ParseJob(unittest.TestCase):
         with self.assertRaisesRegex(build_templates.SourceError, r"drops\[0\]: `reason` must be"):
             build_templates.parse_job("rules.json", job_data(drops=[{"local": "x"}]))
 
+    def test_append_is_optional(self) -> None:
+        self.assertEqual(build_templates.parse_job("rules.json", job_data()).append, ())
+
+    def test_append_keeps_its_lines_in_order(self) -> None:
+        job = build_templates.parse_job(
+            "rules.json", job_data(append=["<!-- v <framework_version> -->", "", "## Local"])
+        )
+        self.assertEqual(job.append, ("<!-- v <framework_version> -->", "", "## Local"))
+
+    def test_append_must_be_a_list_of_one_line_strings(self) -> None:
+        for value, message in (
+            ("## Local", "`append` must be a list"),
+            ([3], r"append\[0\] must be a string of one line"),
+            (["a\nb"], r"append\[0\] must be a string of one line"),
+            (["", " "], "`append` holds only blank lines"),
+        ):
+            with self.subTest(value=value), self.assertRaisesRegex(build_templates.SourceError, message):
+                build_templates.parse_job("rules.json", job_data(append=value))
+
+    def test_append_refuses_a_token_that_is_not_a_slot(self) -> None:
+        with self.assertRaisesRegex(build_templates.SourceError, r"append\[0\]: <framework-version> must look like"):
+            build_templates.parse_job("rules.json", job_data(append=["version <framework-version>"]))
+
 
 class Main(unittest.TestCase):
     def setUp(self) -> None:
@@ -163,6 +186,12 @@ class Main(unittest.TestCase):
         self.assertIn("wrote templates/RULES.md", out)
         self.assertEqual((self.root / "templates/RULES.md").read_text(encoding="utf-8"), EXPECTED)
         self.assertEqual(space.run("--check"), (0, "", ""))
+
+    def test_append_closes_the_template_after_one_blank_line(self) -> None:
+        space = Workspace(self.root, append=["<!-- Source: version <framework_version>. -->", "", "## Local rules"])
+        self.assertEqual(space.run("--write")[0], 0)
+        expected = EXPECTED + "\n<!-- Source: version <framework_version>. -->\n\n## Local rules\n"
+        self.assertEqual((self.root / "templates/RULES.md").read_text(encoding="utf-8"), expected)
 
     def test_stale_template_fails_the_check(self) -> None:
         space = Workspace(self.root, target=EXPECTED.replace("Shared", "Old"))
@@ -223,6 +252,16 @@ class RepositoryJobs(unittest.TestCase):
                 for entry in job.replacements:
                     if entry.replace_with:
                         self.assertIn(entry.replace_with, text)
+                if job.append:
+                    self.assertTrue(text.endswith("\n".join(job.append) + "\n"))
+
+    def test_the_communication_rules_end_with_the_stamp_and_the_local_rules(self) -> None:
+        job = next(job for job in build_templates.load_jobs(REPO) if job.name == "communication-rules.json")
+        text = build_templates.render(job, REPO)
+        self.assertIn("\n<!-- Source: the communication rules of the Codebase Agentic Readiness Framework, ", text)
+        self.assertIn(" version <framework_version>. -->\n\n## Local rules\n\n", text)
+        last_heading = [line for line in text.splitlines() if line.startswith("## ")][-1]
+        self.assertEqual(last_heading, "## Local rules")
 
 
 if __name__ == "__main__":

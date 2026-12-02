@@ -15,6 +15,10 @@ template and a map. The generator takes the parts of the source between ``<!-- p
   ``greenfield/bootstrap/bootstrap.py``, with its fixed stack values.
 - ``drops``: each entry removes a ``local`` string (such as a table row that only makes sense here), and says why.
 
+- ``append`` (optional): lines of fixed text that close the template, after one blank line. A line may hold a slot
+  token, such as the framework version in the source stamp. Use it for text a target needs and the source page has
+  no place for, such as the "Local rules" section a target owner fills.
+
 A slot token is an angle-bracket name with at least one underscore, such as ``<glossary_links>``. A hyphen-only
 name such as ``<glossary-links>`` is a valid HTML tag name, so the Markdown lint reads it as inline HTML.
 
@@ -45,7 +49,7 @@ START = "<!-- portable:start -->"
 END = "<!-- portable:end -->"
 WRITE_MODES = ("whole",)
 SLOT_TOKEN = re.compile(r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>")
-JOB_KEYS = frozenset({"about", "source", "target", "write", "slots", "drops"})
+JOB_KEYS = frozenset({"about", "source", "target", "write", "slots", "drops", "append"})
 SLOT_KEYS = frozenset({"local", "slot"})
 DROP_KEYS = frozenset({"local", "reason"})
 
@@ -71,6 +75,7 @@ class Job:
     target: Path
     write: str
     replacements: tuple[Replacement, ...]
+    append: tuple[str, ...] = ()
 
 
 # --- Reading the jobs -----------------------------------------------------------------------------------------
@@ -125,7 +130,22 @@ def parse_job(name: str, data: Any) -> Job:
         target=Path(_text_field(job, "target", name)),
         write=write,
         replacements=tuple(replacements),
+        append=_appended_lines(job, name),
     )
+
+
+def _appended_lines(job: dict[str, Any], name: str) -> tuple[str, ...]:
+    """The job's optional ``append`` lines: a list of strings, each one line, with at least one that is not blank."""
+    lines = _entries(job, "append", name)
+    for index, line in enumerate(lines):
+        if not isinstance(line, str) or "\n" in line:
+            raise SourceError(f"{name}: append[{index}] must be a string of one line")
+        for token in re.findall(r"<[^<>\s]+>", line):
+            if not SLOT_TOKEN.fullmatch(token) and not token.startswith("<!"):
+                raise SourceError(f"{name}: append[{index}]: {token} must look like <word_word> to be a slot")
+    if lines and not any(line.strip() for line in lines):
+        raise SourceError(f"{name}: `append` holds only blank lines")
+    return tuple(lines)
 
 
 def load_jobs(root: Path) -> list[Job]:
@@ -194,7 +214,10 @@ def render(job: Job, root: Path) -> str:
     leftover = sorted({token for token in SLOT_TOKEN.findall(portable)})
     if leftover:
         raise SourceError(f"{job.source}: the portable text already holds the slot token {leftover[0]}")
-    return apply_map(portable, job.replacements, str(job.source))
+    text = apply_map(portable, job.replacements, str(job.source))
+    if job.append:
+        text += "\n" + "\n".join(job.append) + "\n"
+    return text
 
 
 def render_all(root: Path) -> dict[Path, str]:

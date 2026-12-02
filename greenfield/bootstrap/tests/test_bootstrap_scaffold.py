@@ -78,6 +78,19 @@ class LibraryScaffoldTests(unittest.TestCase):
         self.assertIn("Terms are defined in [`docs/architecture/glossary.md`](architecture/glossary.md).", rules)
         self.assertIn("Temporary notes and plans go in `artefacts/`.", rules)
         self.assertIn("Validate every block you add: render it with the Mermaid CLI, or a Mermaid validator.", rules)
+
+    def test_the_communication_rules_end_with_the_stamp_and_the_local_rules(self) -> None:
+        rules = (self.target / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        version = json.loads(bootstrap.RELEASE_MANIFEST.read_text(encoding="utf-8"))["."]
+        stamp = (
+            f"<!-- Source: the communication rules of the Codebase Agentic Readiness Framework, version {version}. -->"
+        )
+        tail = (
+            f"{stamp}\n\n## Local rules\n\n"
+            "This repository's own rules go here, and a later refresh from the framework keeps this section.\n"
+        )
+        self.assertTrue(rules.endswith("\n\n" + tail), rules[-400:])
+        self.assertEqual(rules.count("## Local rules"), 1)
         self.assertNotRegex(rules, r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>")
         self.assertTrue((self.target / "docs" / "architecture" / "glossary.md").is_file())
 
