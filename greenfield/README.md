@@ -27,7 +27,7 @@ places in an existing repository takes that repository's licence
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md                  # Bug report template
 │   │   └── feature_request.md             # Feature request template
-│   ├── PULL_REQUEST_TEMPLATE.md           # PR template
+│   ├── PULL_REQUEST_TEMPLATE.md           # PR template: the done-report headings and a checklist
 │   └── workflows/
 │       ├── ci.yml                         # Lint + Test + Build + Audit
 │       ├── enforce-dev-base.yml           # Block non-dev PRs to main

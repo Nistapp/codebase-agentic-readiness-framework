@@ -34,7 +34,7 @@
     "check": "HYG-03",
     "home": {
       "path": "implement/playbooks/add-repo-hygiene.md",
-      "quote": "| HYG-03 | `ls .github/pull_request_template*` | Present; `PASS` |",
+      "quote": "a new template starts with \"What changed\", \"How it was checked\" and \"What was not done\"",
       "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
     },
     "move": "add-repo-hygiene/row-3",
