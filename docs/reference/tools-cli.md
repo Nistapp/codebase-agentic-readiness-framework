@@ -2,7 +2,7 @@
 
 > **Audience:** Everyone
 > **Source of truth:** each tool's `--describe` output; generated [`tools/CATALOGUE.md`](../../audit/tools/CATALOGUE.md)
-> **Status:** Live for `engine.py`, `validate_report.py`, `report.py`, `render_report.py`, `facts.py`, `recipe_lint.py` (all ten rules, including the generated catalogue) `build_skills.py`, `progress.py` (all commands), `check_drift.py`, `compare_reports.py`, `check_regressions.py`, and `check_gates.py`.
+> **Status:** Live for `engine.py`, `validate_report.py`, `report.py`, `render_report.py`, `facts.py`, `recipe_lint.py` (all ten rules, including the generated catalogue) `build_skills.py`, `publish_dist.py` (it skips in `release.yml` until the distribution repository is set up), `progress.py` (all commands), `check_drift.py`, `compare_reports.py`, `check_regressions.py`, and `check_gates.py`.
 
 ---
 
@@ -17,6 +17,7 @@
 | [`facts.py`](#factspy) | Emits inventory, stack, instruction-file and component facts, no verdicts | Live |
 | [`recipe_lint.py`](#recipe_lintpy) | Checks recipe Markdown for broken links, bad SKILL.md frontmatter, oversize files, missing tools, unknown check, requirement or playbook IDs, a playbook without its Commits table, and a stale tool catalogue | Live |
 | [`build_skills.py`](#build_skillspy) | Builds the agentic-readiness-audit and agentic-readiness-implement skill bundles under `dist/skills/` | Live |
+| [`publish_dist.py`](#publish_distpy) | Publishes the distribution tree to the distribution repository: one commit and one tag per release | Live in `release.yml`; skips until the distribution repository is set up |
 | [`progress.py`](#progresspy) | Creates, shows and renders the implement recipe's per-repository state, in the workspace beside the audit report | Live |
 | [`check_drift.py`](#check_driftpy) | Lists the audit findings whose cited files changed between the audited commit and `HEAD` | Live |
 | [`compare_reports.py`](#compare_reportspy) | Compares two audit reports: which checks and findings moved, and which moves the readiness state explains | Live |
@@ -968,6 +969,69 @@ With `--dist`, `data.dist` holds `path` (the tree's folder) and `files` (how man
 |---|---|
 | `0` | The bundle was built. |
 | `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. Or the `--dist` folder holds this repository or a bundle, lies inside a bundle, or is a file. |
+
+## publish_dist.py
+
+Publishes the distribution tree that `build_skills.py --dist` writes to the distribution repository
+`Nistapp/agentic-readiness`: one commit and one annotated tag per release. The `publish` job of `release.yml` runs it
+([Set up the distribution repository](../../RELEASE_PROCESS.md#set-up-the-distribution-repository-one-time-the-maintainer)).
+The source is [`publish_dist.py`](../../dev/publish_dist.py). It is a dev tool. Unlike the skill tools, it uses the
+network, and its `--describe` says `"network": true`.
+
+It does these steps in order:
+
+1. It checks the inputs. The tree must hold `skills/` and `.claude-plugin/plugin.json`. The tag must have the form
+   `vX.Y.Z`, and the `version` in `plugin.json` must equal the tag without the `v`. So a tree is never published
+   under another tag.
+2. It clones the remote into a temporary folder. An empty remote, with no commit yet, is valid: the branch starts
+   there.
+3. If the tag already exists on the remote, it compares the tag's git tree with the new tree, modes included. The
+   same tree: it prints that the tag is already published and exits 0 with `published` false. Another tree: it
+   exits 2 and changes nothing. A published tag never moves.
+4. Otherwise it replaces the whole content of the branch with the tree. A file that the new tree lacks disappears.
+   A file keeps its executable bit. It refuses a symlink, a special file or a `.git` entry in the tree.
+5. It commits, also when nothing changed, so every tag has its own commit. The subject is `release: <tag>`. The
+   body names the source repository (`distribution.source_repository` in `skill-bundles.json`), the tag and
+   `--source-commit`. It also says how to rebuild the tree: `python3 dev/build_skills.py --dist DIR` at that tag.
+6. It makes the annotated tag and pushes the branch and the tag in one `git push --atomic`. With `--dry-run` it
+   does everything except the push.
+
+It runs `git` with argument lists, never through a shell. The author, committer and tagger are
+`github-actions[bot]`, set in the environment of each git call, so the tool needs no git config and works with an
+empty `HOME`. No hook and no signing setting of the host applies. The tool reads no secret: the workflow gives git
+its key through `GIT_SSH_COMMAND`. It never prints the remote's address or an environment value; a git error is
+shown with the remote replaced by `<remote>`.
+
+**Synopsis**
+
+```text
+python3 dev/publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote URL] [--branch main] [--dry-run]
+```
+
+**Inputs**
+
+| Argument | Meaning |
+|---|---|
+| `--tree` | The distribution tree, as `build_skills.py --dist DIR` writes it. |
+| `--tag` | The release tag, `vX.Y.Z`. It must match the tree's version. |
+| `--source-commit` | The commit of this repository that the tree was built from, in lowercase hexadecimal. The workflow passes `$GITHUB_SHA`. |
+| `--remote` | The git remote (default: `git@github.com:<distribution.repository>.git`, from `skill-bundles.json`, so the repository name is written once). The tests pass a local bare repository. |
+| `--branch` | The branch to publish to (default: `main`). |
+| `--dry-run` | Do everything except the push: clone, compare, commit and tag in the temporary folder only. |
+
+**Outputs**
+
+`data.published` is true only when the push happened: false for a dry run and for a tag that is already published.
+`data.commit` is the release commit (for an already published tag, the tag's commit). `data.tag`, `data.branch` and
+`data.dry_run` repeat the inputs. `data.files` is how many files the tree has.
+
+**Exit codes**
+
+| Code | When |
+|---|---|
+| `0` | The tree was published, the tag was already published with the same tree, or a dry run passed. |
+| `1` | A bad argument: no `skills/` or `.claude-plugin/plugin.json` in the tree, a tag not of the form `vX.Y.Z`, a malformed commit or branch name. Or a git command failed: the remote cannot be reached, is not a repository, or refuses the push. |
+| `2` | The tree's version does not match the tag. Or the tag is already published with another tree; `data.errors` lists the changed paths. Or the tree holds a symlink, a special file or a `.git` entry. |
 
 ## progress.py
 
