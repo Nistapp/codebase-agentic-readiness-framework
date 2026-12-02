@@ -71,6 +71,16 @@ class LibraryScaffoldTests(unittest.TestCase):
         self.assertIn("ada@example.com", security)
         self.assertNotIn("<your-email>", security)
 
+    def test_the_communication_rules_carry_the_scaffold_stack(self) -> None:
+        rules = (self.target / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        self.assertIn("write for **a new engineer who knows TypeScript and Node, but not this repository", rules)
+        self.assertIn('Write steps in the imperative: "Run `npm run check`"', rules)
+        self.assertIn("Terms are defined in [`docs/architecture/glossary.md`](architecture/glossary.md).", rules)
+        self.assertIn("Temporary notes and plans go in `artefacts/`.", rules)
+        self.assertIn("Validate every block you add: render it with the Mermaid CLI, or a Mermaid validator.", rules)
+        self.assertNotRegex(rules, r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>")
+        self.assertTrue((self.target / "docs" / "architecture" / "glossary.md").is_file())
+
     def test_the_hooks_are_executable(self) -> None:
         for rel in bootstrap.EXECUTABLE_FILES:
             with self.subTest(rel=rel):

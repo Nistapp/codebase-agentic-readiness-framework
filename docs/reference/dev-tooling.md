@@ -20,6 +20,7 @@ runs it, where CI runs it, and where its version is pinned. The rules for the ga
 | `dev/recipe_paths.py` | A repository path in backticks that names nothing, in a recipe page (`audit/SKILL.md`, `audit/checks/`, `audit/stacks/`, `audit/prompts/`, `implement/SKILL.md`, `implement/playbooks/`, `implement/prompts/`) or an `AGENTS.md`. A recipe page talks about the audited repository, so there only a path into `audit/`, `implement/`, `greenfield/` or `dev/` counts. A glob, a placeholder or a git-ignored path is skipped | `make recipe-paths` | `static` | This repository |
 | `dev/adr_lint.py` | An ADR with a lifecycle field, a lifecycle footer or a retired-ADR marker, a missing template section, or no row in the [ADR index](../architecture/adrs/README.md) (and, for an engine ADR, the engine's index); an index row to a missing ADR; a page that names an ADR number or path no folder holds. In a git work tree it reads only the pages git lists (tracked, or untracked and not ignored) | `make adr-lint` | `static` | This repository |
 | `dev/build_masters.py` | An [audit master list](audit-master.md) or [implement master list](implement-master.md) that no longer matches the catalogue, the check files or the playbooks | `make masters-check`; `make update-masters` rewrites both pages | `static` | This repository |
+| `dev/build_templates.py` | A target template, such as `greenfield/templates/docs/COMMUNICATION_RULES.md`, that no longer matches the portable parts of its source page; a portable marker that is missing or unbalanced; a mapped string the source no longer holds. Each job is a JSON file in `dev/portable/`. Never edit a generated template by hand | `make templates-check`; `make update-templates` rewrites the templates | `static` | This repository |
 | `dev/eval/generate_fixture_expected.py` | An eval-expected file (`dev/eval/expected/fixtures/`) that no longer matches a fresh engine run on its fixture | `make eval-expected-check`; the script without `--check` rewrites the files | `static` | This repository |
 | actionlint | Workflow mistakes: syntax, expressions, action inputs, shellcheck on `run:` blocks | `make workflow-lint` | `static` | `dev/tools/actionlint/go.mod` |
 | zizmor | Workflow and Dependabot security: injection, broad permissions, unpinned actions, cooldown. Runs at the pedantic persona, so a permission without a comment or a missing concurrency limit fails too | `make workflow-lint` | `static` | `dev/tools/pyproject.toml` |
@@ -47,8 +48,9 @@ runs it, where CI runs it, and where its version is pinned. The rules for the ga
 | Go | Builds and runs actionlint and osv-scanner through `go tool` | — | `check`, `security` | the `go` line of each Go tool module |
 
 `make check` runs `format:check`, `typecheck`, `test`, the engine's rule check, `crosscheck`, `recipe-lint`,
-`recipe-paths`, `adr-lint`, `masters-check`, `eval-expected-check`, `workflow-lint` and `spell`, in sequence. CI's `CI Gate`
-passes only when the `check`, `security`, `coverage`, `self-audit`, `docs` and `commits` jobs pass ([Branch protection](branch-protection.md#the-required-checks)).
+`recipe-paths`, `adr-lint`, `masters-check`, `templates-check`, `eval-expected-check`, `workflow-lint` and `spell`,
+in sequence. CI's `CI Gate` passes only when the `check`, `security`, `coverage`, `self-audit`, `docs` and `commits`
+jobs pass ([Branch protection](branch-protection.md#the-required-checks)).
 `make gate` runs every gate that CI Gate needs in one command: `check`, `security`, `docs-lint`, `commit-lint`,
 `self-audit` and `coverage`. The first five run at once and `coverage` runs after them, because the engine suite
 builds `audit/engine/dist/audit.pyz` in place and the tests of `check` and of `coverage` would race on it. Each gate

@@ -33,12 +33,13 @@ make test           # the engine's, the audit tools', the implement tools', the 
                     # checks' suites (on Linux at once, the slow three in LOCAL_SHARDS=4 shards each;
                     # TEST_JOBS= runs them one by one and whole)
 make check          # THE gate: format:check, typecheck, test, the engine's --verify-rules, the schema
-                    # cross-check, recipe-lint, recipe-paths, adr-lint, masters-check, eval-expected-check,
-                    # workflow-lint (actionlint, zizmor, check-jsonschema), spell (typos)
+                    # cross-check, recipe-lint, recipe-paths, adr-lint, masters-check, templates-check,
+                    # eval-expected-check, workflow-lint (actionlint, zizmor, check-jsonschema), spell (typos)
 make security       # secrets scan, then the dependency audit (osv-scanner; needs Go and the network)
 make commit-lint    # Conventional Commits subjects on this branch (RANGE=origin/dev..HEAD); CI runs it on each PR
 make gate           # check, security, docs-lint, commit-lint, self-audit, then coverage: every gate CI needs
 make update-masters # regenerate docs/reference/audit-master.md and implement-master.md (check runs masters-check)
+make update-templates # regenerate the target templates from their source pages (check runs templates-check)
 make golden GOLDEN_ARGS="record --out DIR"   # then "compare DIR": prove a change altered no output (not in check)
 ```
 
@@ -113,6 +114,10 @@ No vendor-specific instruction file exists beside it.
 - The audit and implement master lists (`docs/reference/audit-master.md`, `docs/reference/implement-master.md`) are
   generated from `audit/catalogue.json`, `audit/checks/` and `implement/playbooks/`. After you change one of those,
   run `make update-masters` and commit the pages in the same change. Never edit the pages by hand.
+- The communication rules template in `greenfield/templates/docs/` is generated from the parts of
+  `docs/COMMUNICATION_RULES.md` between the `portable` markers, by the jobs in `dev/portable/`. After you change
+  that page or a job, run `make update-templates` and commit the template in the same change. Never edit a
+  generated template by hand.
 - After a deliberate change to a fixture or test that holds a key-shaped string, run `make update-secrets-baseline`
   and review the diff.
 - Never weaken a gate to get green: no `.skip`, no rule turned off, no assertion relaxed. If you cannot pass a gate,
