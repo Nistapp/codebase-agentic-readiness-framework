@@ -263,7 +263,9 @@ engine. The questions are about text. Ask them per finding, before the diff for 
     section `agents_md.pointer_section` names; without that preference, place it before the prohibitions section.
     Start from the template in the greenfield
     [`AGENTS.md` § 5](../../greenfield/templates/AGENTS.md#5-how-to-write-for-people). It holds a scope line (5.1,
-    with the link to the long form) and six numbered rules (5.2 to 5.7):
+    with the link to the long form and the trigger line) and six numbered rules (5.2 to 5.7). The trigger line is:
+    "Read the communication rules before you write a report, a plan, a pull request description or a docs page."
+    Name the long-form file in it when the owner kept the file. The rules are:
     - the reader: the persona the owner confirmed (Inputs 7);
     - bottom line first;
     - plain language: short sentences (at most 25 words; 20 in a step), active voice, one term per meaning;
