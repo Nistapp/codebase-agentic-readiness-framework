@@ -413,7 +413,7 @@
     ],
     "id": "adapt-agents-md/row-18",
     "intent": "The long-form communication rules; the file name keeps communicat so AGT-12 reads it as a linked file.",
-    "note": "The name and place follow the target's convention under docs/; a link line goes into the AGT-12 section of AGENTS.md.",
+    "note": "The name and place follow the target's convention under docs/; a link line goes into the AGT-12 section of AGENTS.md. When docs.plain_language_home is style_guide, the same commit swaps the style guide's Plain language and Diagrams sections for link lines.",
     "origin": {
       "path": "implement/playbooks/adapt-agents-md.md",
       "row": 18,
@@ -421,7 +421,8 @@
     },
     "to": [
       "docs/COMMUNICATION_RULES.md",
-      "AGENTS.md"
+      "AGENTS.md",
+      "docs/STYLE_GUIDE.md"
     ],
     "touches": [
       "AGT-12",

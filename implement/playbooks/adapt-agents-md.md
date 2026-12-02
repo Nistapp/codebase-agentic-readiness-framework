@@ -276,7 +276,9 @@ engine. The questions are about text. Ask them per finding, before the diff for 
     [`docs/COMMUNICATION_RULES.md`](../../greenfield/templates/docs/COMMUNICATION_RULES.md). Adapt it to the target.
     Put it under `docs/`, with a name and place that follow the repository's convention. Set its reader to the
     persona the owner confirmed. Link it from the section, and keep `communicat` in the file name: AGT-12 reads a
-    linked file whose name contains it. Then run the engine's AGT-12.
+    linked file whose name contains it. Then run the engine's AGT-12. With `docs.plain_language_home=style_guide`,
+    the same commit swaps the style guide's "Plain language" and "Diagrams" sections for the link lines of
+    [`establish-docs-contract`](establish-docs-contract.md) Steps 3, and sets the preference to `communication`.
 12. **Budget.** Count the lines. Over 400: link instead of inlining (move a long section to `docs/` with a link) and
     record the overage as debt. Never shorten by reflowing or deleting the owner's rules. Move only a section that
     no root-only check reads. These stay in the root `AGENTS.md`, because the checks read them there and nowhere else:
