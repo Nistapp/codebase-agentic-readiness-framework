@@ -90,6 +90,23 @@
     "implement/playbooks/templates",
     "implement/tools"
   ],
+  "distribution": {
+    "description": "Audit how ready a codebase is for AI coding agents, then close the findings step by step, with the agentic-readiness-audit and agentic-readiness-implement skills.",
+    "display_name": "Agentic Readiness",
+    "homepage": "https://github.com/Nistapp/codebase-agentic-readiness-framework",
+    "keywords": [
+      "agent-skills",
+      "agentic-readiness",
+      "audit",
+      "ai-coding-agents"
+    ],
+    "license": "AGPL-3.0-or-later",
+    "marketplace_name": "nistapp",
+    "owner": "Nistapp",
+    "plugin_name": "agentic-readiness",
+    "repository": "Nistapp/agentic-readiness",
+    "source_repository": "Nistapp/codebase-agentic-readiness-framework"
+  },
   "excluded": [
     "audit/prompts/kickoff.md",
     "audit/schema/eval-expected.schema.json",

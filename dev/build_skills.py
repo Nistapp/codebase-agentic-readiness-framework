@@ -145,15 +145,55 @@ def _reference_entries(bundle: dict[str, Any], where: str) -> list[dict[str, Any
     return entries
 
 
+#: The text values of the `distribution` key: the plugin metadata every generated manifest reads.
+DISTRIBUTION_TEXT_KEYS = (
+    "plugin_name",
+    "marketplace_name",
+    "display_name",
+    "description",
+    "owner",
+    "license",
+    "repository",
+    "source_repository",
+    "homepage",
+)
+#: Anthropic's directory shows at most this many characters of a plugin's description.
+DESCRIPTION_MAX = 200
+_OWNER_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+
+def _check_distribution(value: object, name: str) -> None:
+    """Refuse a `distribution` key with a missing or wrongly typed value: each manifest of the tree reads it."""
+    if not isinstance(value, dict):
+        raise _common.ToolError(f"{name}: the 'distribution' key must be an object")
+    for key in DISTRIBUTION_TEXT_KEYS:
+        if not isinstance(value.get(key), str) or not value[key]:
+            raise _common.ToolError(f"{name}: distribution.{key} must be a non-empty string")
+    if len(value["description"]) > DESCRIPTION_MAX:
+        raise _common.ToolError(f"{name}: distribution.description is longer than {DESCRIPTION_MAX} characters")
+    for key in ("repository", "source_repository"):
+        if not _OWNER_NAME.match(value[key]):
+            raise _common.ToolError(f"{name}: distribution.{key} must be 'owner/name', not {value[key]!r}")
+    if not value["homepage"].startswith("https://"):
+        raise _common.ToolError(f"{name}: distribution.homepage must be an https:// URL")
+    keywords = value.get("keywords")
+    if not isinstance(keywords, list) or not keywords or not all(isinstance(k, str) and k for k in keywords):
+        raise _common.ToolError(f"{name}: distribution.keywords must be a non-empty list of non-empty strings")
+
+
 def load_manifest(path: Path = BUNDLES_FILE) -> dict[str, dict[str, Any]]:
-    """Read the shipped-file lists of the two bundles from `dev/skill-bundles.json` (stable, sorted JSON)."""
+    """Read the shipped-file lists of the two bundles and the plugin metadata from `dev/skill-bundles.json`
+    (stable, sorted JSON)."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise _common.ToolError(f"{path.name}: cannot read the bundle manifest: {exc}") from exc
+    if not isinstance(data, dict):
+        raise _common.ToolError(f"{path.name}: the bundle manifest must be a JSON object")
     for key in ("audit", "implement"):
         if not isinstance(data.get(key), dict) or not isinstance(data[key].get("name"), str):
             raise _common.ToolError(f"{path.name}: the '{key}' bundle needs a name")
+    _check_distribution(data.get("distribution"), path.name)
     manifest: dict[str, dict[str, Any]] = data
     return manifest
 

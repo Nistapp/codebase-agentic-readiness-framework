@@ -639,6 +639,59 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(_common.ToolError):
             bs._string_list(["a", 1], "audit.tool_files")
 
+    def _with_distribution(self, change: dict[str, Any] | None = None, drop: str | None = None) -> str:
+        """The real manifest as text, its `distribution` key changed by `change` and without the key `drop`."""
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        data["distribution"].update(change or {})
+        if drop is not None:
+            data["distribution"].pop(drop)
+        return json.dumps(data)
+
+    def test_the_manifest_holds_the_plugin_metadata_once(self) -> None:
+        distribution = bs.load_manifest()["distribution"]
+        self.assertEqual(sorted(distribution), sorted((*bs.DISTRIBUTION_TEXT_KEYS, "keywords")))
+        self.assertEqual(distribution["plugin_name"], "agentic-readiness")
+        self.assertEqual(distribution["marketplace_name"], "nistapp")
+        self.assertEqual(distribution["repository"], "Nistapp/agentic-readiness")
+        self.assertEqual(distribution["license"], "AGPL-3.0-or-later")
+        self.assertEqual(distribution["homepage"], f"https://github.com/{distribution['source_repository']}")
+        self.assertLessEqual(len(distribution["description"]), bs.DESCRIPTION_MAX)
+
+    def test_the_source_repository_is_the_one_the_install_page_names(self) -> None:
+        page = (bs.REPO / "docs" / "how-to" / "install-the-skills.md").read_text(encoding="utf-8")
+        source = bs.load_manifest()["distribution"]["source_repository"]
+        self.assertIn(f"--repo {source}", page)
+
+    def test_the_real_metadata_loads(self) -> None:
+        self.assertIn("distribution", self._load(self._with_distribution()))
+
+    def test_a_manifest_without_distribution_is_refused(self) -> None:
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        data.pop("distribution")
+        with self.assertRaises(_common.ToolError):
+            self._load(json.dumps(data))
+
+    def test_a_missing_distribution_value_is_refused(self) -> None:
+        for key in (*bs.DISTRIBUTION_TEXT_KEYS, "keywords"):
+            with self.subTest(key=key), self.assertRaises(_common.ToolError):
+                self._load(self._with_distribution(drop=key))
+
+    def test_a_wrongly_typed_distribution_value_is_refused(self) -> None:
+        bad: list[dict[str, Any]] = [{key: 1} for key in bs.DISTRIBUTION_TEXT_KEYS]
+        bad += [{key: ""} for key in bs.DISTRIBUTION_TEXT_KEYS]
+        bad += [{"keywords": "audit"}, {"keywords": []}, {"keywords": ["audit", 2]}, {"keywords": [""]}]
+        bad += [{"description": "x" * (bs.DESCRIPTION_MAX + 1)}]
+        bad += [{"repository": "agentic-readiness"}, {"source_repository": "a/b/c"}, {"homepage": "github.com/x"}]
+        for change in bad:
+            with self.subTest(change=change), self.assertRaises(_common.ToolError):
+                self._load(self._with_distribution(change))
+
+    def test_a_distribution_that_is_not_an_object_is_refused(self) -> None:
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        data["distribution"] = ["agentic-readiness"]
+        with self.assertRaises(_common.ToolError):
+            self._load(json.dumps(data))
+
 
 if __name__ == "__main__":
     unittest.main()
