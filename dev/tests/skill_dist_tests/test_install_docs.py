@@ -19,7 +19,7 @@ import re
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 BUNDLES = REPO / "dev" / "skill-bundles.json"
 PAGES = (REPO / "README.md", REPO / "docs" / "how-to" / "install-the-skills.md")
 INSTALL_PAGE = PAGES[1]

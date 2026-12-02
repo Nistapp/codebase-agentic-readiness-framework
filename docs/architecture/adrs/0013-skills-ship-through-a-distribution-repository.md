@@ -44,8 +44,9 @@ or a plugin cache path. A skill cannot count on its sibling being beside it.
    zips keep the signed provenance and stay the verified, offline install path
    ([`install-the-skills.md`](../../how-to/install-the-skills.md)).
 8. **Pointer skills stay in the source repository.** The two skills in `.claude/skills/` serve a clone of this
-   repository. They never reach the distribution tree; [`test_skill_dist.py`](../../../dev/tests/test_skill_dist.py)
-   proves it. Point a git installer at the distribution repository, never at this one.
+   repository. They never reach the distribution tree;
+   [`test_skill_dist.py`](../../../dev/tests/skill_dist_tests/test_skill_dist.py) proves it. Point a git installer
+   at the distribution repository, never at this one.
 
 The diagram shows what each release produces and where the installers read from.
 
