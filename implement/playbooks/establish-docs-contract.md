@@ -15,7 +15,7 @@ not moved.
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
 | DOC-01 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-01--docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
-| DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds a one-page `docs/STYLE_GUIDE.md` with the form rules and one line in the instruction file that names it. An existing guide gets the form rules only by the owner's choice (Steps 9) |
+| DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text and gets the form rules only by the owner's choice (Steps 9) |
 | DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
 | DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
@@ -76,9 +76,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    > rather than implementing it. See the owner-facing comparison in the track research note
    > (`node-vs-java-docs-lint`, not part of the recipe). An owner who asks "why not Java" gets this answer; the
    > docs job stays separate from the build, so the build toolchain is unchanged.
-2. **Style guide source.** Default: adapt the greenfield
-   [`docs/STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) (Diátaxis) to one page. The alternative
-   (the owner's own house rules) is allowed only when those rules are not private to a different repository.
+2. **Style guide source.** Default: the full greenfield
+   [`docs/STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) (Diátaxis), with its placeholders filled
+   and the sections that do not apply removed (Steps 3). The alternative (the owner's own house rules) is allowed
+   only when those rules are not private to a different repository.
    Either way, the guide gains the "Plain language" and "Diagrams" sections (Steps 3) when DOC-05 is in the theme.
    A new guide also carries the form rules and the README landing-page rule (Steps 3). A guide that already exists
    gets them only by the owner's answer to Inputs 8.
@@ -142,11 +143,30 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    listed in one line as "frozen first-audit report, not current"; it is not moved, edited or restructured. Use
    flat `docs/` plus `docs/architecture/` and `docs/architecture/adrs/`; do not impose a Diátaxis folder tree on a
    handful of files.
-3. **Style guide (DOC-02).** Write `docs/STYLE_GUIDE.md`, one page: where permanent knowledge lives and where
-   scratch lives, heading and table rules, line length (match the lint config), Mermaid in fenced blocks and
-   validated before saving, relative links, "no values from env files, credentials or keystores", "cite code by
-   path", "decisions go in `docs/architecture/adrs/`". Link to the lint config instead of restating its rules. Add
-   the instruction-file line (Inputs 5) once the pages it names exist; [Commits](#commits) row 8 orders it. The
+3. **Style guide (DOC-02).** A new `docs/STYLE_GUIDE.md` starts from the full greenfield
+   [`STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) template. Never cut it down to one page, and
+   never reword a rule. A guide that already exists keeps its text (the rules below, and step 9).
+   1. Copy the template whole. Delete each `<!-- generated:start <name> -->` and `<!-- generated:end <name> -->`
+      line and the blank line after it. They mark text the framework generates; they mean nothing at the target.
+   2. Fill each placeholder. The slots of § 3.1 and § 4.1 take the target's own examples: `<example_ordered_steps>`,
+      `<example_flows>`, `<example_edge_case>` and `<example_warning>`. `<page_kinds_section>` names the section
+      that lists the kinds of page, `section 4` in the template.
+   3. A path, a folder or a command that names the scaffold's layout becomes the target's. Examples: the
+      `orchestrator.ts` link of § 1 and `npm run docs:prose` of § 8. That fills a placeholder; it rewords no rule.
+   4. Remove only what names a tool, a folder or a file the target does not have. Remove it whole: a section, a
+      numbered item or a table row. Examples:
+      - the `codebase-memory-mcp` items of § 5, when no code index is registered;
+      - the `docs/api/` row of § 4, when nothing generates reference pages;
+      - a § 10 row for a missing `CONVENTIONS.md`.
+   5. Never remove § 3.1 Form follows content, § 4.1 A README is a landing page or § 6 ADRs. The `DOC-05`
+      paragraph below says what § 8 Plain Language and § 9 Diagrams hold. Without `DOC-05` in the theme, keep them
+      only when the communication rules file exists. A link is never written before its file exists.
+   6. Add a rule the target needs and the template lacks under the matching section. An example is the line
+      length of the lint config. Link to the lint config instead of restating its rules.
+   7. Name each removal and its reason in the pull request, under "What changed". For example: "§ 5.1 item 1
+      removed: no code index is registered".
+
+   Add the instruction-file line (Inputs 5) once the pages it names exist; [Commits](#commits) row 8 orders it. The
    check reads the literal string `STYLE_GUIDE.md`.
 
    **Plain language and diagrams (DOC-05).** Add two sections to the style guide, headed "Plain language" and
@@ -182,13 +202,12 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    - Every page this theme writes follows the rules: the index, the style guide, the ADR policy page, the ADRs and
      the architecture page. Re-run the engine before the theme closes: `DOC-05` cites no line on those pages.
 
-   **Form rules and the README landing page (a new style guide).** A guide that this step writes also carries two more
-   greenfield sections:
+   **Form rules and the README landing page (a new style guide).** A guide that this step writes carries them in
    [§ 3.1 Form follows content](../../greenfield/templates/docs/STYLE_GUIDE.md#31-form-follows-content) and
-   [§ 4.1 A README is a landing page](../../greenfield/templates/docs/STYLE_GUIDE.md#41-a-readme-is-a-landing-page).
-   Adapt them to the target's heading style and docs layout. Keep the rule that the setup command and the
-   single-test command stay in a root file, because `EXEC-03` and `TST-04` read them there. A guide that already
-   exists gets these sections only through step 9.
+   [§ 4.1 A README is a landing page](../../greenfield/templates/docs/STYLE_GUIDE.md#41-a-readme-is-a-landing-page),
+   word for word. The framework generates both from its own style guide, so a rewording drifts from it. The rule
+   that the setup command and the single-test command stay in a root file stays too: `EXEC-03` and `TST-04` read
+   them there. A guide that already exists gets these sections only through step 9.
 4. **ADRs (DOC-04).** Create `docs/architecture/adrs/` with four parts:
    - `README.md`, the index: a table of number, title and a one-line summary, linking every file by its path.
    - `0000-template.md`, copied from the greenfield
@@ -375,7 +394,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | Docs index, `docs/README.md` (only when missing) | `DOC-01` | hand |
-| 2 | Style guide, `docs/STYLE_GUIDE.md` | `DOC-02` | hand |
+| 2 | Style guide, `docs/STYLE_GUIDE.md`, from the full greenfield template: placeholders filled, removed sections named in the pull request | `DOC-02` | hand |
 | 3 | Plain language and Diagrams sections in the style guide: link lines or the full rules (only for DOC-05) | `DOC-05` | hand |
 | 4 | Form rules section appended to an existing style guide (only with `docs.style_guide_update=yes`) | `DOC-02` | hand |
 | 5 | Decision log: `docs/architecture/adrs/` index, template, ADR policy page, first records | `DOC-04` | hand |
@@ -431,6 +450,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 |---|---|---|
 | DOC-01 | `git ls-files 'docs/*.md' 'docs/**/*.md'` | At least one file; `docs/README.md` links every page; no second docs home |
 | DOC-02 | `test -f docs/STYLE_GUIDE.md` and `grep -n STYLE_GUIDE.md <instruction file>` | File exists; the instruction file names it |
+| DOC-02 new guide | `grep -n -E '<[a-z]+(_[a-z0-9]+)+>\|generated:' docs/STYLE_GUIDE.md`; compare its headings with the template's | No leftover slot and no region marker. Every template heading is present, or its removal is named in the pull request with a reason |
 | DOC-02 form rules | `grep -n -i 'form follows content\|landing page' docs/STYLE_GUIDE.md`; for an existing guide, `git diff --numstat <base> -- docs/STYLE_GUIDE.md` | New guide, or `yes`: both rules present, and an existing guide shows 0 deleted lines. `no`: 0 deleted lines, no added line holds either rule, and the preference recorded. Row 3 may still add lines to an existing guide |
 | README split | After each section commit: `python3 implement/tools/compare_reports.py <before report> <after report>`; `git show --stat` | Only with `docs.split_readme=yes`. "Checks that moved" says `None.`. The commit adds one page and its `docs/README.md` row, and leaves a link table in the README. `EXEC-03` and `TST-04` still find their commands in a root file. `no`: no diff, and the preference recorded |
 | DOC-05 | `grep -n -i 'plain language\|diagram' docs/STYLE_GUIDE.md`; the engine's DOC-05 | Both sections present; no cited line on a page this theme wrote; `PASS`, or `partial` with the counts as debt |

@@ -22,15 +22,27 @@ template and a map. The generator takes the parts of the source between ``<!-- p
 A slot token is an angle-bracket name with at least one underscore, such as ``<glossary_links>``. A hyphen-only
 name such as ``<glossary-links>`` is a valid HTML tag name, so the Markdown lint reads it as inline HTML.
 
-A job's ``write`` says how the target is written. ``whole`` writes the whole file. Another way, such as writing
-only into generated regions of a hand-kept template, is a later extension; today it fails as an unknown value.
+A job's ``write`` says how the target is written. ``whole`` writes the whole file from every portable part, in
+order. ``regions`` writes only into the generated regions of a hand-kept target and leaves the rest alone:
+
+- A source part may carry a name: ``<!-- portable:start form-rules -->``. A name is lower-case words joined by
+  hyphens, and a source uses each name once. The end marker may repeat the name.
+- The target holds each region between ``<!-- generated:start <name> -->`` and ``<!-- generated:end <name> -->``,
+  each marker on its own line. The generator replaces the text between them with a blank line, the region text and
+  a blank line.
+- The job's ``regions`` list names each region, the source ``parts`` that feed it (joined by one blank line), and
+  an optional ``renumber`` map, such as ``{"5.1": "3.1"}``, that turns the source's item numbers ``5.1.N`` into the
+  target's ``3.1.N``. The ``slots`` and ``drops`` apply across the regions; each ``local`` string must occur in one.
+
+A regions job fails when a region marker is missing or unbalanced in the target, when a named part is missing in
+the source, and when a name is used twice.
 
 The template is never edited by hand: edit the source and run ``make update-templates``. ``make check`` runs
 ``--check``, so a source change that leaves a template stale fails the gate, in CI too. The template carries no
 "generated" notice, because a target owner edits their own copy.
 
-Exit 1 when a template is stale. Exit 2 when a job or its source is malformed: a missing or unbalanced marker, a
-mapped string the source no longer holds, a bad slot token. Messages go to stderr. Standard library only.
+Exit 1 when a template is stale. Exit 2 when a job, its source or a regions target is malformed: a missing or
+unbalanced marker, a mapped string the source no longer holds, a bad slot token, a name used twice. Messages go to stderr. Standard library only.
 """
 
 from __future__ import annotations
@@ -47,11 +59,16 @@ ROOT = Path(__file__).resolve().parent.parent
 JOBS_DIR = Path("dev/portable")
 START = "<!-- portable:start -->"
 END = "<!-- portable:end -->"
-WRITE_MODES = ("whole",)
+WRITE_MODES = ("whole", "regions")
 SLOT_TOKEN = re.compile(r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>")
-JOB_KEYS = frozenset({"about", "source", "target", "write", "slots", "drops", "append"})
+JOB_KEYS = frozenset({"about", "source", "target", "write", "slots", "drops", "append", "regions"})
 SLOT_KEYS = frozenset({"local", "slot"})
 DROP_KEYS = frozenset({"local", "reason"})
+REGION_KEYS = frozenset({"region", "parts", "renumber"})
+PART_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+PORTABLE_MARKER = re.compile(rf"<!-- portable:(start|end)(?: ({PART_NAME}))? -->")
+GENERATED_MARKER = re.compile(rf"<!-- generated:(start|end) ({PART_NAME}) -->")
+SECTION_NUMBER = re.compile(r"\d+(?:\.\d+)*")
 
 
 class SourceError(Exception):
@@ -67,6 +84,23 @@ class Replacement:
 
 
 @dataclass(frozen=True)
+class Region:
+    """One generated region of a ``regions`` job: its name, the source parts that feed it, and its renumbering."""
+
+    name: str
+    parts: tuple[str, ...]
+    renumber: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class Part:
+    """One portable part of a source page; ``name`` is ``None`` for an unnamed part."""
+
+    name: str | None
+    text: str
+
+
+@dataclass(frozen=True)
 class Job:
     """One source page, one target template and the map between them."""
 
@@ -76,6 +110,7 @@ class Job:
     write: str
     replacements: tuple[Replacement, ...]
     append: tuple[str, ...] = ()
+    regions: tuple[Region, ...] = ()
 
 
 # --- Reading the jobs -----------------------------------------------------------------------------------------
@@ -131,6 +166,7 @@ def parse_job(name: str, data: Any) -> Job:
         write=write,
         replacements=tuple(replacements),
         append=_appended_lines(job, name),
+        regions=parse_regions(name, job, write),
     )
 
 
@@ -146,6 +182,48 @@ def _appended_lines(job: dict[str, Any], name: str) -> tuple[str, ...]:
     if lines and not any(line.strip() for line in lines):
         raise SourceError(f"{name}: `append` holds only blank lines")
     return tuple(lines)
+
+
+def _region_name(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(PART_NAME, value):
+        raise SourceError(f"{where}: {value!r} must be lower-case words joined by hyphens, such as form-rules")
+    return value
+
+
+def _renumber(value: Any, where: str) -> tuple[tuple[str, str], ...]:
+    if not isinstance(value, dict) or not value:
+        raise SourceError(f'{where}: `renumber` must be a non-empty object, such as {{"5.1": "3.1"}}')
+    pairs = []
+    for old, new in value.items():
+        if not SECTION_NUMBER.fullmatch(old) or not isinstance(new, str) or not SECTION_NUMBER.fullmatch(new):
+            raise SourceError(f"{where}: `renumber` maps a section number to a section number, not {old!r}: {new!r}")
+        pairs.append((old, new))
+    return tuple(pairs)
+
+
+def parse_regions(name: str, job: dict[str, Any], write: str) -> tuple[Region, ...]:
+    """The ``regions`` list of a ``regions`` job; any other job must not have one."""
+    if write != "regions":
+        if "regions" in job:
+            raise SourceError(f"{name}: `regions` needs `write` to be 'regions', not {write!r}")
+        return ()
+    raw_regions = _entries(job, "regions", name)
+    if not raw_regions:
+        raise SourceError(f"{name}: a regions job needs a non-empty `regions` list")
+    regions: list[Region] = []
+    for index, raw in enumerate(raw_regions):
+        where = f"{name}: regions[{index}]"
+        entry = _object(raw, REGION_KEYS, where)
+        region = _region_name(entry.get("region"), f"{where}: `region`")
+        if any(seen.name == region for seen in regions):
+            raise SourceError(f"{where}: the region name {region!r} is used twice")
+        parts = entry.get("parts")
+        if not isinstance(parts, list) or not parts:
+            raise SourceError(f"{where}: `parts` must be a non-empty list of part names")
+        names = tuple(_region_name(part, f"{where}: `parts`") for part in parts)
+        renumber = _renumber(entry["renumber"], where) if "renumber" in entry else ()
+        regions.append(Region(region, names, renumber))
+    return tuple(regions)
 
 
 def load_jobs(root: Path) -> list[Job]:
@@ -167,32 +245,55 @@ def load_jobs(root: Path) -> list[Job]:
 # --- Building a template --------------------------------------------------------------------------------------
 
 
-def extract_portable(text: str, source: str) -> str:
-    """The parts of ``text`` between the portable markers, joined by one blank line, ending in one newline."""
-    parts: list[str] = []
-    start_line = 0
+def portable_parts(text: str, source: str) -> list[Part]:
+    """Every part of ``text`` between the portable markers, in order, each without its outer blank lines."""
+    parts: list[Part] = []
+    open_line = 0
+    open_name: str | None = None
+    named: dict[str, int] = {}
     lines = text.splitlines(keepends=True)
     for number, line in enumerate(lines, 1):
-        marker = line.strip()
-        if marker == START:
-            if start_line:
-                raise SourceError(f"{source}:{number}: {START} inside the region opened on line {start_line}")
-            start_line = number
-        elif marker == END:
-            if not start_line:
-                raise SourceError(f"{source}:{number}: {END} with no open region")
-            region = "".join(lines[start_line : number - 1]).strip("\n")
-            if not region.strip():
-                raise SourceError(f"{source}:{start_line}: the portable region is empty")
-            parts.append(region)
-            start_line = 0
-        elif START in line or END in line:
-            raise SourceError(f"{source}:{number}: a portable marker must stand alone on its line")
-    if start_line:
-        raise SourceError(f"{source}:{start_line}: {START} is never closed")
+        marker = PORTABLE_MARKER.fullmatch(line.strip())
+        if marker is None:
+            if "<!-- portable:" in line:
+                raise SourceError(
+                    f"{source}:{number}: a portable marker must stand alone on its line, as "
+                    f"{START} or <!-- portable:start <name> -->"
+                )
+            continue
+        kind, name = marker.group(1), marker.group(2)
+        if kind == "start":
+            if open_line:
+                raise SourceError(f"{source}:{number}: {START} inside the region opened on line {open_line}")
+            if name is not None:
+                if name in named:
+                    raise SourceError(
+                        f"{source}:{number}: the portable part name {name!r} is used twice (first on line {named[name]})"
+                    )
+                named[name] = number
+            open_line, open_name = number, name
+            continue
+        if not open_line:
+            raise SourceError(f"{source}:{number}: {END} with no open region")
+        if name is not None and name != open_name:
+            raise SourceError(
+                f"{source}:{number}: the end marker names {name!r}; line {open_line} opened {open_name!r}"
+            )
+        region = "".join(lines[open_line : number - 1]).strip("\n")
+        if not region.strip():
+            raise SourceError(f"{source}:{open_line}: the portable region is empty")
+        parts.append(Part(open_name, region))
+        open_line, open_name = 0, None
+    if open_line:
+        raise SourceError(f"{source}:{open_line}: {START} is never closed")
     if not parts:
         raise SourceError(f"{source}: no {START} marker")
-    return "\n\n".join(parts) + "\n"
+    return parts
+
+
+def extract_portable(text: str, source: str) -> str:
+    """Every portable part of ``text``, named or not, joined by one blank line, ending in one newline."""
+    return "\n\n".join(part.text for part in portable_parts(text, source)) + "\n"
 
 
 def apply_map(text: str, replacements: Sequence[Replacement], source: str) -> str:
@@ -209,6 +310,8 @@ def apply_map(text: str, replacements: Sequence[Replacement], source: str) -> st
 
 def render(job: Job, root: Path) -> str:
     """The template text that ``job`` gives."""
+    if job.write == "regions":
+        return render_regions(job, root)
     source_text = (root / job.source).read_text(encoding="utf-8")
     portable = extract_portable(source_text, str(job.source))
     leftover = sorted({token for token in SLOT_TOKEN.findall(portable)})
@@ -218,6 +321,110 @@ def render(job: Job, root: Path) -> str:
     if job.append:
         text += "\n" + "\n".join(job.append) + "\n"
     return text
+
+
+# --- Writing generated regions (write: regions) -----------------------------------------------------------
+
+
+def renumber(text: str, pairs: Sequence[tuple[str, str]], where: str) -> str:
+    """``text`` with each item number ``old.N`` turned into ``new.N``; a pair that matches nothing is an error."""
+    for old, new in pairs:
+        pattern = re.compile(rf"(?<![\d.]){re.escape(old)}\.(?=\d)")
+        text, count = pattern.subn(f"{new}.", text)
+        if not count:
+            raise SourceError(f"{where}: `renumber` {old!r} matches no item number {old}.N in the region text")
+    return text
+
+
+def region_texts(job: Job, source_text: str) -> dict[str, str]:
+    """The text of each region of ``job``: its named source parts, with the map and the renumbering applied."""
+    source = str(job.source)
+    named = {part.name: part.text for part in portable_parts(source_text, source) if part.name is not None}
+    texts: dict[str, str] = {}
+    for region in job.regions:
+        missing = [part for part in region.parts if part not in named]
+        if missing:
+            raise SourceError(
+                f"{source}: no portable part named {missing[0]!r} (region {region.name!r} of {job.name}); "
+                f"mark it with <!-- portable:start {missing[0]} -->"
+            )
+        text = "\n\n".join(named[part] for part in region.parts) + "\n"
+        leftover = sorted(set(SLOT_TOKEN.findall(text)))
+        if leftover:
+            raise SourceError(f"{source}: the portable text already holds the slot token {leftover[0]}")
+        texts[region.name] = text
+    for entry in job.replacements:
+        if not any(entry.local in text for text in texts.values()):
+            raise SourceError(
+                f"{source}: the mapped string {entry.local!r} is not in the text of any region; "
+                "update the map in dev/portable/ to match the source"
+            )
+        texts = {name: text.replace(entry.local, entry.replace_with) for name, text in texts.items()}
+    where = f"{job.name}: region"
+    return {
+        region.name: renumber(texts[region.name], region.renumber, f"{where} {region.name!r}") for region in job.regions
+    }
+
+
+def _region_spans(lines: Sequence[str], target: str) -> dict[str, tuple[int, int]]:
+    """The line indexes of each generated region's start and end marker in ``lines``."""
+    spans: dict[str, tuple[int, int]] = {}
+    open_index = -1
+    open_name = ""
+    for index, line in enumerate(lines):
+        marker = GENERATED_MARKER.fullmatch(line.strip())
+        if marker is None:
+            if "<!-- generated:" in line:
+                raise SourceError(
+                    f"{target}:{index + 1}: a generated-region marker must stand alone on its line, as "
+                    "<!-- generated:start <name> -->"
+                )
+            continue
+        kind, name = marker.group(1), marker.group(2)
+        if kind == "start":
+            if open_index >= 0:
+                raise SourceError(
+                    f"{target}:{index + 1}: a region starts inside the one opened on line {open_index + 1}"
+                )
+            if name in spans:
+                raise SourceError(f"{target}:{index + 1}: the region name {name!r} is used twice")
+            open_index, open_name = index, name
+        elif open_index < 0 or name != open_name:
+            raise SourceError(f"{target}:{index + 1}: <!-- generated:end {name} --> has no open region of that name")
+        else:
+            spans[name] = (open_index, index)
+            open_index = -1
+    if open_index >= 0:
+        raise SourceError(f"{target}:{open_index + 1}: the region {open_name!r} is never closed")
+    return spans
+
+
+def fill_regions(text: str, texts: dict[str, str], target: str) -> str:
+    """``text`` with the body of each generated region replaced by its new text; the rest stays as it is."""
+    lines = text.splitlines(keepends=True)
+    spans = _region_spans(lines, target)
+    for name in texts:
+        if name not in spans:
+            raise SourceError(f"{target}: no <!-- generated:start {name} --> marker for the region {name!r}")
+    for name in spans:
+        if name not in texts:
+            raise SourceError(f"{target}: the region {name!r} has no entry in the job's `regions`")
+    out: list[str] = []
+    cursor = 0
+    for name, (start, end) in sorted(spans.items(), key=lambda item: item[1]):
+        out.extend(lines[cursor : start + 1])
+        out.extend(["\n", texts[name], "\n"])
+        cursor = end
+    out.extend(lines[cursor:])
+    return "".join(out)
+
+
+def render_regions(job: Job, root: Path) -> str:
+    """The target text of a ``regions`` job: the hand-kept target with each generated region rewritten."""
+    if not (root / job.target).is_file():
+        raise SourceError(f"{job.name}: the target {job.target} of a regions job must exist; it is kept by hand")
+    texts = region_texts(job, (root / job.source).read_text(encoding="utf-8"))
+    return fill_regions((root / job.target).read_text(encoding="utf-8"), texts, str(job.target))
 
 
 def render_all(root: Path) -> dict[Path, str]:

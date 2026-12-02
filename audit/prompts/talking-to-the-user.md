@@ -20,7 +20,7 @@ Write for a new engineer who knows Git and their own stack, but not this framewo
 4. **Active voice.** Say who does what: "The engine found 3 blockers", not "3 blockers were found".
 5. **One word, one meaning.** Use the report's terms every time. Do not change words for variety.
 6. **No vague or padded words:** `simply`, `just`, `obviously`, `clearly`, `basically`, `easily`, `utilize`,
-   `leverage`, `in order to`, `and/or`, `etc.`. Name the real items instead of `etc.`.
+   `utilise`, `leverage`, `in order to`, `and/or`, `etc.`. Name the real items instead of `etc.`.
 7. **Exact facts.** Give the path, the command, the check ID and the number: "3 of 11 checks", not "some".
 8. **Code names in code spans:** file names, commands, check IDs, keys and verdicts.
 9. **Name every code.** The reader does not know what `T7`, `IDX` or `F-020` means. Put the name next to the

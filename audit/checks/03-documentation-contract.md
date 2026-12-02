@@ -7,8 +7,8 @@
 > from a stale scratch note.
 
 The implement recipe's playbook [`establish-docs-contract`](../../implement/playbooks/establish-docs-contract.md)
-resolves the first four checks; its steps for `DOC-05` are planned. Each check's **Remediation** below says
-what to create; the playbook says how, in order.
+resolves all five checks. Its `DOC-05` steps run on a confirmed finding, or when the owner asks for them by name.
+Each check's **Remediation** below says what to create; the playbook says how, in order.
 
 ---
 
@@ -185,7 +185,7 @@ Severity         COSMETIC
 Engine           `DOC-05`. Measures the prose of every Markdown page under `docs/` with the three rules
                  of the framework's own prose check. A sentence over 25 words is long (over 20 in a
                  numbered step). These words are vague: `simply`, `just`, `obviously`, `clearly`,
-                 `basically`, `easily`, `utilize`, `leverage`, `in order to`, `and/or`, `etc`. An
+                 `basically`, `easily`, `utilize`, `utilise`, `leverage`, `in order to`, `and/or`, `etc`. An
                  explanation or tutorial page needs a Mermaid block (`docs/explanation/`,
                  `docs/tutorials/`, not an index). The engine skips code, tables, headings, HTML comments
                  and a `<!-- prose-check off -->` region. Pass levels: at most 10% long sentences, at most
