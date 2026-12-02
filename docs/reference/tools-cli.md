@@ -995,7 +995,8 @@ It does these steps in order:
    same tree: it prints that the tag is already published and exits 0 with `published` false. Another tree: it
    exits 2 and changes nothing. A published tag never moves.
 4. Otherwise it replaces the whole content of the branch with the tree. A file that the new tree lacks disappears.
-   A file keeps its executable bit. It refuses a symlink, a special file or a `.git` entry in the tree.
+   A file keeps its executable bit. No ignore file drops a file of the tree (`git add --all --force`). It refuses a
+   symlink, a special file or a `.git` entry in the tree.
 5. It commits, also when nothing changed, so every tag has its own commit. The subject is `release: <tag>`. The
    body names the source repository (`distribution.source_repository` in `skill-bundles.json`), the tag and
    `--source-commit`. It also says how to rebuild the tree: `python3 dev/build_skills.py --dist DIR` at that tag.

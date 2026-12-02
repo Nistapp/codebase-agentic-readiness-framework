@@ -116,6 +116,19 @@ class PublishDistTests(unittest.TestCase):
         self.assertEqual(self.remote_tree("v1.0.0"), self.expected(tree))
         self.assertEqual(self.remote_tree("v1.0.0")["skills/demo/scripts/run.py"][0], "100755")
 
+    def test_an_ignore_file_in_the_tree_drops_no_file(self) -> None:
+        files = {
+            **FILES,
+            ".gitignore": ("*.log\nbuild/\n", False),
+            "skills/demo/notes.log": ("kept\n", False),
+            "skills/demo/build/out.txt": ("kept\n", False),
+        }
+        tree = make_tree(self.tmp / "tree", "1.0.0", files)
+        code, envelope, _ = self.publish(tree, "v1.0.0")
+        self.assertEqual(code, 0, envelope)
+        self.assertEqual(envelope["data"]["files"], len(files) + 1)
+        self.assertEqual(self.remote_tree("v1.0.0"), self.expected(tree))
+
     def test_a_second_publish_removes_a_dropped_file_and_keeps_the_first_tag(self) -> None:
         first = make_tree(self.tmp / "first", "1.0.0")
         self.assertEqual(self.publish(first, "v1.0.0")[0], 0)

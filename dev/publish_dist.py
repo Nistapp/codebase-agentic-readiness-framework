@@ -273,7 +273,8 @@ def handler(argv: Sequence[str]) -> _common.Result:
             git(["update-ref", f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"], cwd=work, remote=remote)
         git(["symbolic-ref", "HEAD", f"refs/heads/{branch}"], cwd=work, remote=remote)
         copy_tree(tree, files, work)
-        git(["add", "--all"], cwd=work, remote=remote)
+        # --force: no ignore file (the tree's own, info/exclude or a global one) may drop a file of the tree.
+        git(["add", "--all", "--force"], cwd=work, remote=remote)
         new_tree = git(["write-tree"], cwd=work, remote=remote).strip()
         if tag_exists:
             old_tree = git(["rev-parse", f"{tag_ref}^{{tree}}"], cwd=work, remote=remote).strip()
