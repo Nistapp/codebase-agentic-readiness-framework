@@ -945,7 +945,8 @@ harness, add one function and one entry.
 `DIR` is replaced whole, so no stale file survives. An existing `DIR` must be empty or an earlier tree, one that
 holds `.claude-plugin/plugin.json`; any other folder is refused, so a mistyped path cannot wipe other work. Two
 builds of the same commit give the same bytes: no time, user or absolute path of the host reaches a file. A copied
-file keeps the bundle file's mode, and a generated file is `0644`. The tree holds no `.claude/skills/` folder, so it never carries the source repository's pointer skills.
+file keeps the bundle file's mode, and a generated file is `0644`. The tree holds no `.claude/skills/` folder, so it
+never carries the source repository's pointer skills.
 
 **Synopsis**
 
@@ -1009,13 +1010,13 @@ empty `HOME`. No hook and no signing setting of the host applies. The tool reads
 its key through `GIT_SSH_COMMAND`. It never prints the remote's address or an environment value; a git error is
 shown with the remote replaced by `<remote>`.
 
-**Synopsis**
+### Synopsis
 
 ```text
 python3 dev/publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote URL] [--branch main] [--dry-run]
 ```
 
-**Inputs**
+### Inputs
 
 | Argument | Meaning |
 |---|---|
@@ -1026,13 +1027,13 @@ python3 dev/publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote U
 | `--branch` | The branch to publish to (default: `main`). |
 | `--dry-run` | Do everything except the push: clone, compare, commit and tag in the temporary folder only. |
 
-**Outputs**
+### Outputs
 
 `data.published` is true only when the push happened: false for a dry run and for a tag that is already published.
 `data.commit` is the release commit (for an already published tag, the tag's commit). `data.tag`, `data.branch` and
 `data.dry_run` repeat the inputs. `data.files` is how many files the tree has.
 
-**Exit codes**
+### Exit codes
 
 | Code | When |
 |---|---|
