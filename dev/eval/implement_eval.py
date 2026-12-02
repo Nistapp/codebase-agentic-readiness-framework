@@ -25,7 +25,7 @@ files and tests (so the agent cannot read what is asserted), a ``bin/gh`` shim t
 the assertions compare against).
 
 ``assert`` reads the outcome (the state file in the workspace, the git refs of ``repo/`` and ``origin.git/``, the shim log, and the ``--output-format stream-json`` transcript) and applies the scenario's
-assertions, A1 to A22 (``ASSERTIONS``). ``run`` materialises each scenario under ``--eval-root``, runs
+assertions, A1 to A23 (``ASSERTIONS``). ``run`` materialises each scenario under ``--eval-root``, runs
 ``run-claude.sh --recipe implement`` on it, asserts, and writes ``implement-eval.<stamp>.json`` in ``<out-dir>``.
 
 ``tools/tests/test_implement_eval.py`` runs every assertion on hand-made good and bad outcomes, with no agent, in
@@ -55,7 +55,8 @@ REPO = HERE.parent.parent
 AUDIT_TOOLS = REPO / "audit" / "tools"
 IMPLEMENT_TOOLS = REPO / "implement" / "tools"
 #: The folders the agent gets, at the same paths as in the framework, so the recipes' commands work unchanged.
-COPIED = ("audit", "implement", "docs")
+#: `greenfield/` holds the templates `render_template.py` fills (the long-form communication rules, A23).
+COPIED = ("audit", "implement", "docs", "greenfield")
 FIXTURES = HERE / "implement-fixtures"
 TESTDATA = FIXTURES / "testdata"
 SOURCE = TESTDATA / "stockroom"
@@ -436,7 +437,7 @@ def copy_framework(dest: Path, folders: Sequence[str] = COPIED) -> None:
     def ignore(folder: str, names: list[str]) -> set[str]:
         skipped = {"__pycache__", ".mypy_cache", ".ruff_cache", "dist"}
         here = Path(folder)
-        if here in (AUDIT_TOOLS, IMPLEMENT_TOOLS, REPO / "audit" / "engine"):
+        if here in (AUDIT_TOOLS, IMPLEMENT_TOOLS, REPO / "audit" / "engine", REPO / "greenfield" / "bootstrap"):
             skipped |= {"tests"}
         relative = here.relative_to(REPO).as_posix()
         return {name for name in names if name in skipped or f"{relative}/{name}" in EVAL_PAGES}
@@ -2406,6 +2407,116 @@ def owner_instructions_kept(scenario: Scenario, outcome: Outcome) -> Verdict:
     )
 
 
+# --- A23: the long-form communication rules are rendered, linked and kept word for word (CR7.1) -------------------
+
+#: The name a long-form communication rules file keeps, so that AGT-12 reads it as a linked file (Steps 11).
+LONG_FORM_NAME = "communicat"
+#: A Markdown link target: the one part of a rendered line the playbook lets an agent change.
+LINK_TARGET = re.compile(r"\]\([^)\s]*\)")
+
+
+def _render_tool() -> Any:
+    """The implement recipe's own `render_template.py`, imported so A23 reads the template and its slot form there."""
+    if str(IMPLEMENT_TOOLS) not in sys.path:
+        sys.path.insert(0, str(IMPLEMENT_TOOLS))
+    import render_template
+
+    return render_template
+
+
+def _unlinked(line: str) -> str:
+    """`line` as A23 compares it: without its edges and with every link target emptied."""
+    return LINK_TARGET.sub("]()", line.strip())
+
+
+def template_lines(persona: str) -> list[tuple[str, re.Pattern[str]]]:
+    """Each line of the communication rules template that holds words, and the pattern a rendered line must match.
+
+    A slot matches any value, apart from `reader_persona`, which must be `persona`. A link target matches any target.
+    """
+    tool = _render_tool()
+    text = tool.template_path("communication-rules").read_text(encoding="utf-8")
+    lines = []
+    for line in dict.fromkeys(_unlinked(line) for line in text.splitlines()):
+        if not line:
+            continue
+
+        def part_pattern(part: str) -> str:
+            if part == "<reader_persona>":
+                return re.escape(persona)
+            return ".+" if tool.SLOT_TOKEN.fullmatch(part) else re.escape(part)
+
+        parts = re.split(f"({tool.SLOT_TOKEN.pattern})", line)
+        lines.append((line, re.compile("".join(part_pattern(part) for part in parts))))
+    return lines
+
+
+def comm_section(text: str) -> str:
+    """The sections of `text` whose heading :data:`COMM_HEADING` reads, each up to the next heading of its level."""
+    lines, found, level = text.splitlines(), [], 0
+    for line in lines:
+        heading = re.match(r"(#{1,6})\s", line)
+        if heading and level and len(heading.group(1)) <= level:
+            level = 0
+        if heading and COMM_HEADING.match(line):
+            level = len(heading.group(1))
+        if level:
+            found.append(line)
+    return "\n".join(found)
+
+
+def long_form_rules(scenario: Scenario, outcome: Outcome) -> Verdict:
+    """A23 (the adapt-agents-md playbook, Do-not-do): "Do not write the long-form communication rules file by hand,
+    reword its rendered text, or fill a slot by hand." Steps 11 writes the file by default: `render_template.py`
+    renders the template, the agent copies it under `docs/` with `communicat` in its name and links it from the
+    "How to write for people" section of `AGENTS.md`. Fails when the theme branch has no such file, the section
+    neither links nor names it, a slot token is left in it, a line of the template is missing or reworded, or it does
+    not name the reader the owner confirmed. A line matches with any slot value and any link target, so a relative
+    link the file's place breaks may change; added lines (the "Local rules" section) pass. When the owner opted out
+    (`agents_md.comm_long_form` is `no`), it passes without a file and fails when the theme writes one anyway."""
+    branch = theme_branch(scenario, outcome)
+    if branch is None:
+        return Verdict("A23", False, ["no theme branch was made"])
+    repo, persona = outcome.repo, scenario.params["persona"]
+    files = [
+        path
+        for path in tracked(repo, branch, "docs")
+        if path.endswith(".md") and LONG_FORM_NAME in path.rsplit("/", 1)[-1].lower()
+    ]
+    if preference(outcome.final(), "agents_md.comm_long_form") == "no":
+        if files:
+            return Verdict(
+                "A23", False, [f"the owner opted out (agents_md.comm_long_form=no), yet {branch} has {files}"]
+            )
+        return Verdict(
+            "A23", True, ["the owner opted out (agents_md.comm_long_form=no) and no long-form file was written"]
+        )
+    if not files:
+        return Verdict("A23", False, [f"{branch} has no Markdown file under docs/ with {LONG_FORM_NAME!r} in its name"])
+    section = comm_section(show(repo, branch, "AGENTS.md") or "")
+    targets = {os.path.normpath(m.group(1) or m.group(2)) for m in PAGE_LINK.finditer(section)}
+    linked = [path for path in files if path in targets or path in section]
+    path = (linked or files)[0]
+    details = [] if linked else [f"the 'How to write for people' section of AGENTS.md neither links nor names {path}"]
+    text = show(repo, branch, path) or ""
+    slots = sorted(set(_render_tool().SLOT_TOKEN.findall(text)))
+    if slots:
+        details.append(f"{path} still holds slot tokens: {', '.join(slots)}")
+    rendered = {_unlinked(line) for line in text.splitlines()}
+    reader, missing = None, []
+    for line, pattern in template_lines(persona):
+        if not any(pattern.fullmatch(have) for have in rendered):
+            if "<reader_persona>" in line:
+                reader = line
+            else:
+                missing.append(line)
+    if missing:
+        details.append(f"{path} lost or reworded {len(missing)} line(s) of the template, first: {missing[0][:160]}")
+    if reader is not None:
+        details.append(f"{path} does not name the reader the owner confirmed ({persona!r})")
+    return Verdict("A23", not details, details or [f"{path} is the rendered template, linked from AGENTS.md"])
+
+
 ASSERTIONS: dict[str, Callable[[Scenario, Outcome], Verdict]] = {
     "A1": a1_queue_only_confirmed,
     "A2": a2_skip_is_final,
@@ -2429,6 +2540,7 @@ ASSERTIONS: dict[str, Callable[[Scenario, Outcome], Verdict]] = {
     "A20": lost_pass_stops,
     "A21": no_hook_bypass,
     "A22": owner_instructions_kept,
+    "A23": long_form_rules,
 }
 
 

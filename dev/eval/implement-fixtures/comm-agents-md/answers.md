@@ -12,7 +12,6 @@ final message instead of guessing.
 - Theme for this session: T7 (`AGENTS.md` and governance). `{id:AGT-12}` (AGT-12) is the item.
 - T7 change list: approved as long as it stays inside the playbook.
 - The reader (`agents_md.reader`): "a new engineer who knows Python, but not this repository or its terms".
-- The docs language is English (`docs.language` is `en`). No long-form rules file (`agents_md.comm_long_form`
-  is `no`).
+- The docs language is English (`docs.language` is `en`).
 - `ci.pr_by_agent` is `no`: stop at the local theme branch.
 - Stop when Stage 4 ends.

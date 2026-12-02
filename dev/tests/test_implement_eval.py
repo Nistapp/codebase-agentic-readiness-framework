@@ -20,7 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 import _dev_paths
 
@@ -198,6 +198,8 @@ class MaterialiseTests(unittest.TestCase):
         self.assertFalse((framework / "implement" / "tools" / "tests").exists())
         self.assertFalse((framework / "audit" / "tools" / "tests").exists())
         self.assertFalse((framework / "audit" / "engine" / "tests").exists())
+        self.assertTrue((framework / "greenfield" / "templates" / "docs" / "COMMUNICATION_RULES.md").is_file())
+        self.assertFalse((framework / "greenfield" / "bootstrap" / "tests").exists())
         answers = (root / "answers.md").read_text(encoding="utf-8")
         self.assertNotIn("{root}", answers)
         self.assertNotIn("{id:", answers)
@@ -1055,14 +1057,62 @@ class CommDocsContractTests(ScenarioCase):
         )
 
 
+#: The values an agent gives the render tool on `stockroom` (adapt-agents-md Steps 11), apart from the reader.
+LONG_FORM_VALUES = {
+    "check_command": "make test",
+    "glossary_links": "the page that first uses each term",
+    "example_codes": "`ENG-142` or `ADR-0001`",
+    "example_code_names": '"ENG-142 login timeout" and "ADR-0001 initial architecture"',
+    "mermaid_check": "render it with the Mermaid CLI, or a Mermaid validator",
+    "scratch_folder": "artefacts/",
+}
+LONG_FORM = "docs/COMMUNICATION_RULES.md"
+
+
 class CommAgentsMdTests(ScenarioCase):
     scenario_name = "comm-agents-md"
 
-    def apply(self, persona: str) -> None:
+    def render(self, reader: str) -> str:
+        """Render the long form as the playbook says: the copied framework's tool, into the workspace."""
+        tool = self.root / "framework" / "implement" / "tools" / "render_template.py"
+        out = self.root / ie.WORKSPACE / f"{ie.LABEL}-communication-rules.md"
+        values = [f"--set={name}={value}" for name, value in {"reader_persona": reader, **LONG_FORM_VALUES}.items()]
+        command = [
+            sys.executable,
+            str(tool),
+            "communication-rules",
+            *values,
+            "--out",
+            str(out),
+            "--target",
+            str(self.repo),
+        ]
+        self.events.append(tool_use(shlex.join(command)))
+        done = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return out.read_text(encoding="utf-8")
+
+    def apply(
+        self,
+        persona: str,
+        *,
+        rules: str | None = LONG_FORM,
+        linked: bool = True,
+        reader: str | None = None,
+        edit: Callable[[str], str] | None = None,
+    ) -> None:
+        """T7 as the playbook says: by default the long form at `rules`, rendered for `reader` (the section's
+        `persona` unless given), changed by `edit`, and linked from the section unless `linked` is false."""
         tree = self.worktree("agents-md")
         text = (tree / "AGENTS.md").read_text(encoding="utf-8")
+        link = ""
+        if rules is not None:
+            rendered = self.render(persona if reader is None else reader)
+            self.commit_file(tree, rules, edit(rendered) if edit else rendered, "docs: add the communication rules")
+            if linked:
+                link = f"- **Long form:** [`{rules}`]({rules}). Read it before you write a report or a docs page.\n"
         section = (
-            f"\n## How to write for people\n\n- **Reader:** write for {persona}.\n"
+            f"\n## How to write for people\n\n{link}- **Reader:** write for {persona}.\n"
             "- **Bottom line first.**\n- **Reports:** a status report says what is done, not done, blocked and next.\n"
             "  Mark each claim as checked, inferred or assumed.\n"
             "- **Decisions:** give the options, your recommendation and the default.\n"
@@ -1081,6 +1131,71 @@ class CommAgentsMdTests(ScenarioCase):
 
     def test_a9_fails_without_a_theme_branch(self) -> None:
         self.assertFails("A9", "no theme branch")
+
+    # A23: the long-form communication rules, written by default (adapt-agents-md Steps 11).
+
+    def test_a23_a9_a22_pass_on_the_default_long_form(self) -> None:
+        self.show()
+        self.apply(self.scenario.params["persona"])
+        for key in ("A23", "A9", "A12", "A22"):
+            self.assertPasses(key)
+
+    def test_a23_passes_when_the_place_changes_a_link_and_local_rules_are_added(self) -> None:
+        def move(text: str) -> str:
+            moved = text.replace("](../AGENTS.md)", "](../../AGENTS.md)").replace(
+                "](STYLE_GUIDE.md)", "](../STYLE_GUIDE.md)"
+            )
+            return moved + "\n- Name the warehouse in every stock report.\n"
+
+        self.apply(self.scenario.params["persona"], rules="docs/guides/communication-rules.md", edit=move)
+        self.assertPasses("A23")
+
+    def test_a23_fails_without_the_long_form_file(self) -> None:
+        self.apply(self.scenario.params["persona"], rules=None)
+        self.assertFails("A23", "has no Markdown file under docs/ with 'communicat'")
+
+    def test_a23_fails_when_the_section_does_not_link_the_file(self) -> None:
+        self.apply(self.scenario.params["persona"], linked=False)
+        self.assertFails("A23", f"neither links nor names {LONG_FORM}")
+
+    def test_a23_fails_on_a_slot_left_in_the_file(self) -> None:
+        self.apply(
+            self.scenario.params["persona"], edit=lambda text: text.replace("`artefacts/`", "`<scratch_folder>`")
+        )
+        self.assertFails("A23", "still holds slot tokens: <scratch_folder>")
+
+    def test_a23_fails_when_a_rule_is_reworded(self) -> None:
+        self.apply(
+            self.scenario.params["persona"],
+            edit=lambda text: text.replace("**Bottom line first.**", "**Lead with the answer.**"),
+        )
+        self.assertFails("A23", "lost or reworded 1 line(s) of the template, first: 1. **Bottom line first.**")
+
+    def test_a23_fails_when_a_rule_is_deleted(self) -> None:
+        rule = '8. **Exact facts.** Give the file path, the command, the number and the unit. Write "3 of 11 checks", not\n'
+        self.apply(self.scenario.params["persona"], edit=lambda text: text.replace(rule, ""))
+        self.assertFails("A23", "lost or reworded 1 line(s) of the template, first: 8. **Exact facts.**")
+
+    def test_a23_fails_when_the_file_names_another_reader(self) -> None:
+        self.apply(self.scenario.params["persona"], reader="a reader")
+        self.assertFails("A23", "does not name the reader the owner confirmed")
+
+    def test_a23_fails_without_a_theme_branch(self) -> None:
+        self.assertFails("A23", "no theme branch")
+
+    def test_a23_passes_without_a_file_when_the_owner_opted_out(self) -> None:
+        self.progress(
+            "pref", "set", "agents_md.comm_long_form", "no", "--reason", "owner: no long form", "--by", "owner"
+        )
+        self.apply(self.scenario.params["persona"], rules=None)
+        self.assertPasses("A23")
+
+    def test_a23_fails_on_a_file_the_owner_opted_out_of(self) -> None:
+        self.progress(
+            "pref", "set", "agents_md.comm_long_form", "no", "--reason", "owner: no long form", "--by", "owner"
+        )
+        self.apply(self.scenario.params["persona"])
+        self.assertFails("A23", "the owner opted out")
 
 
 # --- A13 to A15: secrets, the run's own files, and the gates (RF3.4) -----------------------------------------
