@@ -942,9 +942,10 @@ generated manifest is an
 adapter in `skill_dist.ADAPTERS`: its path in the tree and a function that returns its text. To serve one more
 harness, add one function and one entry.
 
-`DIR` is replaced whole, so no stale file survives. Two builds of the same commit give the same bytes: no time, user
-or absolute path of the host reaches a file. A copied file keeps the bundle file's mode, and a generated file is
-`0644`. The tree holds no `.claude/skills/` folder, so it never carries the source repository's pointer skills.
+`DIR` is replaced whole, so no stale file survives. An existing `DIR` must be empty or an earlier tree, one that
+holds `.claude-plugin/plugin.json`; any other folder is refused, so a mistyped path cannot wipe other work. Two
+builds of the same commit give the same bytes: no time, user or absolute path of the host reaches a file. A copied
+file keeps the bundle file's mode, and a generated file is `0644`. The tree holds no `.claude/skills/` folder, so it never carries the source repository's pointer skills.
 
 **Synopsis**
 
@@ -959,7 +960,7 @@ python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DI
 | `--out-dir` | Where to build `skills/` itself (default: `dev/dist/skills`). The bundles always land at `<out-dir>/agentic-readiness-audit/` and `<out-dir>/agentic-readiness-implement/`. |
 | `--archive` | Also zip each bundle into this folder. Needs `--tag`. |
 | `--tag` | The release tag in the zip names, for example `v0.4.0`: `agentic-readiness-audit-v0.4.0.zip`. Needs `--archive`. Letters, digits, `.`, `_` and `-` only. |
-| `--dist` | Also write the distribution tree into this folder, replacing it whole. It may not hold this repository or a bundle, lie inside a bundle, or be a file. |
+| `--dist` | Also write the distribution tree into this folder, replacing it whole. It may not hold this repository or a bundle, lie inside a bundle, or be a file. An existing folder must be empty or an earlier tree, one that holds `.claude-plugin/plugin.json`. |
 
 **Outputs**
 
@@ -973,7 +974,7 @@ With `--dist`, `data.dist` holds `path` (the tree's folder) and `files` (how man
 | Code | When |
 |---|---|
 | `0` | The bundle was built. |
-| `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. Or the `--dist` folder holds this repository or a bundle, lies inside a bundle, or is a file. |
+| `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. Or the `--dist` folder holds this repository or a bundle, lies inside a bundle, or is a file. Or it is not empty and holds no `.claude-plugin/plugin.json`. |
 
 ## publish_dist.py
 

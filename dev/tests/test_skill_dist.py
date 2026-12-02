@@ -341,6 +341,9 @@ class DistTreeTests(unittest.TestCase):
         (used / "skills" / "old-skill").mkdir(parents=True)
         (used / "skills" / "old-skill" / "SKILL.md").write_text("stale\n", encoding="utf-8")
         (used / "stray.txt").write_text("stale\n", encoding="utf-8")
+        # An earlier tree: only a folder that holds the tree marker is replaced.
+        (used / skill_dist.TREE_MARKER).parent.mkdir()
+        (used / skill_dist.TREE_MARKER).write_text("{}\n", encoding="utf-8")
         skill_dist.write_dist(
             used, self.bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
         )
@@ -456,6 +459,30 @@ class DistDirTests(unittest.TestCase):
                     skill_dist.check_dist_dir(folder, (bundle,))
             skill_dist.check_dist_dir(Path(tmp) / "dist", (bundle,))
 
+    def test_a_non_empty_folder_that_is_not_a_tree_is_refused_and_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "work"
+            (folder / ".claude-plugin").mkdir(parents=True)
+            (folder / "notes.txt").write_text("keep me\n", encoding="utf-8")
+            with self.assertRaises(_common.UsageError):
+                skill_dist.check_dist_dir(folder, ())
+            with self.assertRaises(_common.UsageError):
+                skill_dist.write_dist(
+                    folder, (), bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+                )
+            self.assertEqual((folder / "notes.txt").read_text(encoding="utf-8"), "keep me\n")
+
+    def test_an_empty_folder_and_an_earlier_tree_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp) / "empty"
+            empty.mkdir()
+            skill_dist.check_dist_dir(empty, ())
+            earlier = Path(tmp) / "earlier"
+            (earlier / skill_dist.TREE_MARKER).parent.mkdir(parents=True)
+            (earlier / skill_dist.TREE_MARKER).write_text("{}\n", encoding="utf-8")
+            (earlier / "stray.txt").write_text("stale\n", encoding="utf-8")
+            skill_dist.check_dist_dir(earlier, ())
+
     def test_a_file_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "dist"
@@ -525,6 +552,15 @@ class HandlerTests(unittest.TestCase):
             self.assertEqual(code, 1, dist)
             self.assertFalse(envelope["ok"])
         self.assertFalse(out.exists())
+
+    def test_a_dist_that_is_not_an_earlier_tree_is_a_usage_error(self) -> None:
+        dist = self.tmp / "e" / "dist"
+        dist.mkdir(parents=True)
+        (dist / "notes.txt").write_text("keep me\n", encoding="utf-8")
+        code, envelope = call(["--out-dir", str(self.tmp / "e" / "skills"), "--dist", str(dist)])
+        self.assertEqual(code, 1, envelope)
+        self.assertFalse(envelope["ok"])
+        self.assertEqual(sorted(p.name for p in dist.iterdir()), ["notes.txt"])
 
 
 if __name__ == "__main__":

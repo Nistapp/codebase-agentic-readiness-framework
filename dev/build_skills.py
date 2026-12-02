@@ -85,7 +85,8 @@ give the same bytes.
 Failure behaviour: a source file whose frontmatter ``name`` line or Tools CLI section is missing, or whose
 frontmatter already has a ``metadata`` key, is exit 1. So is ``--archive`` without ``--tag``, ``--tag`` without
 ``--archive``, or a tag that is not one file-name part (letters, digits, ``.``, ``_`` and ``-``). So is a ``--dist``
-folder that holds this repository or a bundle, lies inside a bundle, or is a file. A ``distribution`` key with a
+folder that holds this repository or a bundle, lies inside a bundle, or is a file, and a non-empty ``--dist`` folder
+that is not an earlier tree (it has no ``.claude-plugin/plugin.json``). A ``distribution`` key with a
 missing or wrongly typed value stops the build with a tool error, like any other malformed value in
 ``dev/skill-bundles.json`` (:func:`load_manifest`).
 """

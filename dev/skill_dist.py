@@ -25,7 +25,9 @@ add one small function and one pair.
 
 The tree is byte-reproducible. Every file is a copy or a text built from the metadata and the version only, so no
 time, user or absolute path of the host reaches it. A copied file keeps the bundle file's mode; a generated file is
-mode ``0o644``. The tree is replaced whole on every run, so no stale file survives.
+mode ``0o644``. The tree is replaced whole on every run, so no stale file survives. An existing folder is replaced
+only when it is empty or an earlier tree (it holds ``.claude-plugin/plugin.json``), so a mistyped `--dist` cannot
+wipe other work.
 """
 
 from __future__ import annotations
@@ -278,9 +280,14 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
     )
 
 
+#: The file that marks a folder as an earlier distribution tree: only such a folder is replaced when it is not empty.
+TREE_MARKER = ".claude-plugin/plugin.json"
+
+
 def check_dist_dir(dist_dir: Path, bundle_dirs: Sequence[Path]) -> None:
     """Refuse a tree folder that the replace step would wreck: one that holds the source repository or a bundle,
-    one inside a bundle, or a path that is not a folder."""
+    one inside a bundle, a path that is not a folder, or a non-empty folder that is not an earlier tree (it has no
+    :data:`TREE_MARKER`)."""
     dist_dir = dist_dir.resolve()
     if SOURCE_ROOT.is_relative_to(dist_dir):
         raise _common.UsageError(f"--dist {dist_dir} holds the source repository; give a folder of its own")
@@ -290,6 +297,11 @@ def check_dist_dir(dist_dir: Path, bundle_dirs: Sequence[Path]) -> None:
             raise _common.UsageError(f"--dist {dist_dir} overlaps the bundle {bundle}; give a folder of its own")
     if dist_dir.exists() and not dist_dir.is_dir():
         raise _common.UsageError(f"--dist {dist_dir} is not a folder")
+    if dist_dir.is_dir() and any(dist_dir.iterdir()) and not (dist_dir / TREE_MARKER).is_file():
+        raise _common.UsageError(
+            f"--dist {dist_dir} is not empty and holds no {TREE_MARKER}, so it is not an earlier distribution tree; "
+            "give an empty or new folder"
+        )
 
 
 def _write_generated(path: Path, text: str) -> None:
