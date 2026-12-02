@@ -76,7 +76,7 @@ class VerifyTreeTests(unittest.TestCase):
         self.assertIn("missing: CONVENTIONS.md", self.fails())
 
     def test_an_unreplaced_placeholder_fails_and_is_listed(self) -> None:
-        for token in ("<your-email>", "<project>", "[Project Name]", "[@github-handle]"):
+        for token in ("<your-email>", "<project>", "[Project Name]", "[@github-handle]", "<check_command>"):
             with self.subTest(token=token):
                 readme = self.target / "README.md"
                 original = readme.read_text(encoding="utf-8")

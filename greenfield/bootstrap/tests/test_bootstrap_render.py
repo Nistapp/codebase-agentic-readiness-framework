@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,8 +104,24 @@ class SubstitutionTests(unittest.TestCase):
                 "<author>": "Ada Lovelace <ada@example.com>",
                 "<org>": "ada",
                 "[@github-handle]": "@ada",
+                "<reader_persona>": "a new engineer who knows TypeScript and Node, but not this repository or its terms",
+                "<check_command>": "npm run check",
+                "<glossary_links>": "[`docs/architecture/glossary.md`](architecture/glossary.md)",
+                "<example_codes>": "`ENG-142` or `ADR-0001`",
+                "<example_code_names>": '"ENG-142 login timeout" and "ADR-0001 initial architecture"',
+                "<mermaid_check>": "render it with the Mermaid CLI, or a Mermaid validator",
+                "<scratch_folder>": "artefacts/",
             },
         )
+
+    def test_every_slot_of_the_communication_template_has_a_value(self) -> None:
+        # dev/build_templates.py writes the template; a slot added to its map needs a scaffold value here.
+        text = (TEMPLATES / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        slots = set(re.findall(r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>", text))
+        self.assertEqual(slots, set(bootstrap.COMMUNICATION_SLOTS))
+        self.assertLessEqual(slots, set(bootstrap.PLACEHOLDER_TOKENS))
+        rendered = bootstrap.apply_substitutions(text, bootstrap.build_substitutions(namespace()), False)
+        self.assertFalse([token for token in bootstrap.PLACEHOLDER_TOKENS if token in rendered])
 
     def test_without_an_email_the_author_has_no_address(self) -> None:
         subs = bootstrap.build_substitutions(namespace(email=""))
