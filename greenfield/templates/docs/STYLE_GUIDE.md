@@ -153,48 +153,16 @@ delete one: [`ADR_POLICY.md`](ADR_POLICY.md).
 
 ## 8. Plain Language
 
-Write for the reader that [`AGENTS.md`](../AGENTS.md) §5 names. These rules come from ASD-STE100 (Simplified
-Technical English), without its fixed word list: technical names are fine. The audit check `DOC-05` docs are
-readable measures rules 2 and 6 over every page under `docs/`.
-
-1. **Bottom line first.** Put the answer, the result or the decision in the first two lines.
-2. **Short sentences.** At most 20 words in a step of a procedure. At most 25 words in other text.
-3. **One instruction per sentence.** Write steps in the imperative: "Run the tests", not "You should run them".
-4. **Active voice.** Say who does what: "The service reads the file", not "The file is read".
-5. **One word, one meaning.** Use the same term every time. Do not change words for variety.
-6. **No vague or padded words.** Do not write `simply`, `just`, `obviously`, `clearly`, `basically`, `easily`,
-   `utilize`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real items instead of `etc.`.
-
+The plain-language rules are in [`COMMUNICATION_RULES.md` § 2](COMMUNICATION_RULES.md#2-plain-language-rules).
+They apply to every page under `docs/`. The audit check "`DOC-05` Docs are readable" measures rules 2 and 6 there.
 Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only warns: it never fails.
-
-Example (the "before" text breaks rules 2, 4 and 6 on purpose, so the check skips it):
-
-<!-- prose-check off -->
-
-> Before: In order to ensure that the build is green, it is recommended that the tests are run by the
-> contributor prior to the proposal of a change.
->
-> After: Run the tests before you propose a change.
-
-<!-- prose-check on -->
 
 ---
 
 ## 9. Diagrams
 
-A diagram often explains a flow faster than text. Every page under `docs/explanation/` and `docs/tutorials/`
-(an index page excepted) has at least one Mermaid diagram. Pick the type by what you show:
-
-| You show | Mermaid type |
-|---|---|
-| Steps and choices in a process | `flowchart` |
-| Who calls whom, in order | `sequenceDiagram` |
-| The states of one thing and how it moves between them | `stateDiagram-v2` |
-| Data shapes and how they relate | `classDiagram` or `erDiagram` |
-
-- Keep a diagram to about 12 nodes. Split a larger one.
-- Write one sentence before the diagram that says what it shows.
-- Validate every block before you commit it: render it with the Mermaid CLI, or a Mermaid validator.
+The diagram rules are in [`COMMUNICATION_RULES.md` § 3](COMMUNICATION_RULES.md#3-diagrams). Every page under
+`docs/explanation/` and `docs/tutorials/` (an index page excepted) has at least one Mermaid diagram.
 
 ---
 
@@ -215,7 +183,8 @@ commands, the boundaries and the never-rules. It links for the rest.
 | Branches, commits, pull requests | `CONTRIBUTING.md` | `AGENTS.md` keeps what an agent may push, and links |
 | Releases | `RELEASE_PROCESS.md` | `AGENTS.md` and `CONTRIBUTING.md` link |
 | Code conventions | [`CONVENTIONS.md`](../CONVENTIONS.md) | `AGENTS.md` and `CONTRIBUTING.md` link |
-| Writing rules | This file (pages) and [`COMMUNICATION_RULES.md`](COMMUNICATION_RULES.md) (messages) | `AGENTS.md` keeps a summary |
+| Plain language and diagrams | [`COMMUNICATION_RULES.md`](COMMUNICATION_RULES.md) § 2 and § 3 | This file (§ 8 and § 9) links; `AGENTS.md` keeps a summary |
+| Other writing rules | This file (pages) and [`COMMUNICATION_RULES.md`](COMMUNICATION_RULES.md) (messages) | `AGENTS.md` keeps a summary |
 | Definition of done | `AGENTS.md` | `CONTRIBUTING.md` links |
 | Domain terms | `docs/architecture/glossary.md` | Others link |
 | Decisions | `docs/architecture/adrs/` | Others link |

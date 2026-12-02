@@ -50,7 +50,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-3",
-    "note": "Adds the Plain language and Diagrams sections; the before example sits between prose-check markers.",
+    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 3,

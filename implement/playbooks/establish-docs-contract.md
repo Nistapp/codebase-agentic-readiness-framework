@@ -18,7 +18,7 @@ not moved.
 | DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds a one-page `docs/STYLE_GUIDE.md` with the form rules and one line in the instruction file that names it. An existing guide gets the form rules only by the owner's choice (Steps 9) |
 | DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
-| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
+| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
 | NAV-01 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-01--declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | NAV-02 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-02--obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | NAV-03 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-03--structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
@@ -37,7 +37,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   (the pages the owner named for a prose rewrite), `layout.command_runner`, `ci.edits_authorised` (needed to add the
   docs CI job), `agents_md.pointer_section` (where the one instruction-file line goes), `docs.prose_check` and
   `docs.prose_check_licence` (Inputs 6), `docs.style_guide_update` (`ask`, `yes` or `no`; default `ask`; Inputs 8),
-  `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9),
+  `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9), `agents_md.comm_long_form` (`no` is the
+  owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
   `extra.*`.
 - The `DOC-05` steps run on a confirmed `DOC-05` finding. They also run when the owner asked for them by name in
@@ -148,13 +149,30 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    the instruction-file line (Inputs 5) once the pages it names exist; [Commits](#commits) row 8 orders it. The
    check reads the literal string `STYLE_GUIDE.md`.
 
-   **Plain language and diagrams (DOC-05).** Add two sections to the style guide. The template is the greenfield
-   style guide: [§ 8 Plain Language](../../greenfield/templates/docs/STYLE_GUIDE.md#8-plain-language) and
-   [§ 9 Diagrams](../../greenfield/templates/docs/STYLE_GUIDE.md#9-diagrams). They hold rules 1 to 6 of the
-   framework's [communication rules](../../docs/COMMUNICATION_RULES.md#2-plain-language-rules) and the diagram rule,
-   with the limits `DOC-05` measures (25 words, 20 in a step, the same vague words). Rules:
+   **Plain language and diagrams (DOC-05).** Add two sections to the style guide, headed "Plain language" and
+   "Diagrams". Each rule has one home, and at a target that home is the long-form communication rules file. The
+   AGENTS.md theme (T7, [`adapt-agents-md`](adapt-agents-md.md) Steps 11) writes that file, and T7 runs after this
+   theme. So pick the form of the two sections from what exists when this step runs:
+   - **Link lines.** A communication rules file already exists under `docs/` (its name holds `communicat`), and it
+     has a plain-language section and a diagram section. Write each heading with one or two lines that link to the
+     matching section of that file. Keep the docs-only facts beside the link: the prose check command, if one
+     exists, and which pages need a diagram. The template is the greenfield style guide:
+     [§ 8 Plain Language](../../greenfield/templates/docs/STYLE_GUIDE.md#8-plain-language) and
+     [§ 9 Diagrams](../../greenfield/templates/docs/STYLE_GUIDE.md#9-diagrams). Record
+     `pref set docs.plain_language_home communication`.
+   - **Full rules.** No such file exists yet, or the owner opted out of the long form
+     (`agents_md.comm_long_form=no`). Write the full rules in the two sections. Take rules 1 to 6 of the greenfield
+     [communication rules](../../greenfield/templates/docs/COMMUNICATION_RULES.md#2-plain-language-rules) and its
+     [diagram rules](../../greenfield/templates/docs/COMMUNICATION_RULES.md#3-diagrams). Keep the limits `DOC-05`
+     measures: 25 words, 20 in a step, the same vague words. Record `pref set docs.plain_language_home style_guide`.
+     When T7 later writes the long-form file, it replaces these two sections with link lines in the same commit.
+     A link is never written before its file exists, so no run ends with a dangling link.
+
+   Rules:
    - A style guide that already exists keeps its text. Add only the missing sections or rules, in the file's own
      heading style. A limit of its own (for example 30 words) stays; tell the owner how it differs from the check.
+     When the guide already has both sections, write nothing and record no `docs.plain_language_home`, so T7
+     leaves the owner's text alone.
    - Keep the "before" example inside `<!-- prose-check off -->` and `<!-- prose-check on -->`, or the check counts
      it.
    - With a non-English `docs.language`, the owner supplies the rules in that language. `DOC-05` then reads
@@ -357,7 +375,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 |---|---|---|---|
 | 1 | Docs index, `docs/README.md` (only when missing) | `DOC-01` | hand |
 | 2 | Style guide, `docs/STYLE_GUIDE.md` | `DOC-02` | hand |
-| 3 | Plain language and Diagrams sections in the style guide (only for DOC-05) | `DOC-05` | hand |
+| 3 | Plain language and Diagrams sections in the style guide: link lines or the full rules (only for DOC-05) | `DOC-05` | hand |
 | 4 | Form rules section appended to an existing style guide (only with `docs.style_guide_update=yes`) | `DOC-02` | hand |
 | 5 | Decision log: `docs/architecture/adrs/` index, template, ADR policy page, first records | `DOC-04` | hand |
 | 6 | Architecture overview with its diagram | `NAV-02`, `NAV-04` | hand |
@@ -415,6 +433,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | DOC-02 form rules | `grep -n -i 'form follows content\|landing page' docs/STYLE_GUIDE.md`; for an existing guide, `git diff --numstat <base> -- docs/STYLE_GUIDE.md` | New guide, or `yes`: both rules present, and an existing guide shows 0 deleted lines. `no`: 0 deleted lines, no added line holds either rule, and the preference recorded. Row 3 may still add lines to an existing guide |
 | README split | After each section commit: `python3 implement/tools/compare_reports.py <before report> <after report>`; `git show --stat` | Only with `docs.split_readme=yes`. "Checks that moved" says `None.`. The commit adds one page and its `docs/README.md` row, and leaves a link table in the README. `EXEC-03` and `TST-04` still find their commands in a root file. `no`: no diff, and the preference recorded |
 | DOC-05 | `grep -n -i 'plain language\|diagram' docs/STYLE_GUIDE.md`; the engine's DOC-05 | Both sections present; no cited line on a page this theme wrote; `PASS`, or `partial` with the counts as debt |
+| DOC-05 links | With `docs.plain_language_home=communication`: `test -f docs/<communication file>` and `grep -n -i 'plain.language\|diagram' docs/<communication file>` | The file each link line names exists and has both sections, and each link's anchor matches one of those headings. With `style_guide`: the full rules are in the style guide |
 | DOC-03 | `git ls-files artefacts artifacts` and `git check-ignore -v artefacts/x` | No scratch directory, or nothing tracked and the rule matches |
 | DOC-04 | List `docs/architecture/adrs/`; read `docs/architecture/adrs/README.md`; `grep -n -i 'adr' <instruction file>` | At least one numbered file; the index links every numbered file by path, the template included; the ADR policy page exists and the instruction file names it |
 | NAV-01 | Read the components table in the overview | Every declared component listed with its manifest path |
@@ -487,6 +506,8 @@ python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> 
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.style_guide_update <ask|yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set docs.plain_language_home <communication|style_guide> \
+  --workspace <workspace> --phase <phase> --reason "Steps 3: <link lines or full rules>" --by agent
 python3 implement/tools/progress.py pref set docs.split_readme <ask|yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.lint_tools <markdownlint-cli2+mmdc|none> \
