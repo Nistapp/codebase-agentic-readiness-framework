@@ -49,7 +49,7 @@ places in an existing repository takes that repository's licence
 ├── commitlint.config.js                   # Conventional Commits enforcement
 ├── config.default.json                    # Committed runtime config template
 ├── docs/
-│   ├── COMMUNICATION_RULES.md             # How to write for people: reports, decisions
+│   ├── COMMUNICATION_RULES.md             # How to write for people; generated rules, a source stamp, Local rules
 │   ├── STYLE_GUIDE.md                     # Documentation writing rules
 │   ├── architecture/
 │   │   ├── README.md                      # ADR index + doc router
@@ -385,6 +385,11 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
 - **The docs SHOULD read plainly:** few sentences over 25 words (20 in a numbered step), no vague or padded words
   (`simply`, `just`, `in order to` and the like), and a Mermaid diagram on each explanation or tutorial page.
   `docs/COMMUNICATION_RULES.md` states these rules; `docs/STYLE_GUIDE.md` links to them.
+- **`docs/COMMUNICATION_RULES.md` comes from the framework's own rules:** `dev/build_templates.py` writes the
+  template from `docs/COMMUNICATION_RULES.md` of this repository, and the scaffolder fills its slots. An HTML
+  comment near the end names the framework version. The owner adds the project's own rules under "Local rules".
+  `AGENTS.md` §5.1 links the file and says to read it before you write a report, a plan, a pull request
+  description or a docs page.
 - [**`docs/architecture/README.md`**](templates/docs/architecture/README.md) — ADR index & doc router.
 - [**`docs/architecture/glossary.md`**](templates/docs/architecture/glossary.md) — Domain glossary.
 - [**`docs/templates/adr-template.md`**](templates/docs/templates/adr-template.md) — Architectural Decision Record (living, current-state only — revised in place, never tombstoned).
