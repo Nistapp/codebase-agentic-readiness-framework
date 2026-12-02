@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,7 +26,32 @@ import build_skills as bs
 import skill_dist
 
 #: The layout of the tree, as Claude Code's single-plugin repository shows it.
-TOP_LEVEL = {"README.md", "LICENSE", ".claude-plugin", "skills"}
+TOP_LEVEL = {
+    "README.md",
+    "LICENSE",
+    ".claude-plugin",
+    "skills",
+    "plugin.json",
+    "gemini-extension.json",
+    ".cursor-plugin",
+}
+#: The hidden folders the tree may hold: each holds one harness's manifests.
+MANIFEST_FOLDERS = {".claude-plugin", ".cursor-plugin"}
+#: The keys an Agent Plugins 1.0 `plugin.json` may hold (`additionalProperties: false` in its schema).
+AGENT_PLUGINS_KEYS = {
+    "$schema",
+    "name",
+    "version",
+    "description",
+    "author",
+    "homepage",
+    "repository",
+    "license",
+    "keywords",
+    "extensions",
+}
+#: A Gemini CLI extension name: letters, digits and dashes only.
+GEMINI_NAME = re.compile(r"[A-Za-z0-9-]+")
 #: Anthropic's directory: at most this many files, each smaller than this many bytes, a README of this many words.
 MAX_FILES = 512
 MAX_FILE_BYTES = 256 * 1024
@@ -79,12 +105,32 @@ class DistTreeTests(unittest.TestCase):
 
     def test_the_tree_holds_exactly_the_expected_entries(self) -> None:
         self.assertEqual({p.name for p in self.dist.iterdir()}, TOP_LEVEL)
-        self.assertEqual(
-            {p.relative_to(self.dist).as_posix() for p in (self.dist / ".claude-plugin").iterdir()},
-            {relative for relative, _ in skill_dist.ADAPTERS},
-        )
+        for folder in sorted(MANIFEST_FOLDERS):
+            self.assertEqual(
+                {p.relative_to(self.dist).as_posix() for p in (self.dist / folder).iterdir()},
+                {relative for relative, _ in skill_dist.ADAPTERS if relative.startswith(folder + "/")},
+                folder,
+            )
         self.assertEqual({p.name for p in (self.dist / "skills").iterdir()}, {bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME})
         self.assertEqual(self.files, sorted(tree(self.dist)))
+        self.assertEqual(
+            {relative for relative in self.files if not relative.startswith("skills/")},
+            {"README.md", "LICENSE", *(relative for relative, _ in skill_dist.ADAPTERS)},
+        )
+
+    def test_the_adapters_are_exactly_those_harness_facts_lists(self) -> None:
+        self.assertEqual(
+            [relative for relative, _ in skill_dist.ADAPTERS],
+            [
+                ".claude-plugin/marketplace.json",
+                ".claude-plugin/plugin.json",
+                "plugin.json",
+                "gemini-extension.json",
+                ".cursor-plugin/plugin.json",
+            ],
+        )
+        for absent in (".agents", ".codex-plugin", ".cursor-plugin/marketplace.json"):
+            self.assertFalse((self.dist / absent).exists(), absent)
 
     def test_each_skill_equals_its_bundle_file_for_file(self) -> None:
         for bundle in self.bundles:
@@ -126,6 +172,58 @@ class DistTreeTests(unittest.TestCase):
             },
         )
 
+    def _plugin_fields(self) -> dict[str, Any]:
+        meta = bs.load_manifest()["distribution"]
+        return {
+            "name": meta["plugin_name"],
+            "version": bs.release_version(),
+            "description": meta["description"],
+            "author": {"name": meta["owner"]},
+            "homepage": meta["homepage"],
+            "repository": f"https://github.com/{meta['repository']}",
+            "license": meta["license"],
+            "keywords": meta["keywords"],
+        }
+
+    def test_the_agent_plugins_manifest_takes_every_value_from_the_metadata(self) -> None:
+        plugin = self._json("plugin.json")
+        self.assertEqual(
+            plugin,
+            {"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", **self._plugin_fields()},
+        )
+        self.assertLessEqual(set(plugin), AGENT_PLUGINS_KEYS)
+        self.assertEqual(set(plugin["author"]), {"name"})
+
+    def test_the_gemini_extension_takes_every_value_from_the_metadata(self) -> None:
+        meta = bs.load_manifest()["distribution"]
+        self.assertEqual(
+            self._json("gemini-extension.json"),
+            {"name": meta["plugin_name"], "version": bs.release_version(), "description": meta["description"]},
+        )
+
+    def test_the_gemini_extension_name_holds_letters_digits_and_dashes_only(self) -> None:
+        meta = bs.load_manifest()["distribution"]
+        self.assertRegex(meta["plugin_name"], GEMINI_NAME)
+        self.assertIsNotNone(GEMINI_NAME.fullmatch(self._json("gemini-extension.json")["name"]))
+
+    def test_the_cursor_manifest_takes_every_value_from_the_metadata_and_has_no_logo(self) -> None:
+        cursor = self._json(".cursor-plugin/plugin.json")
+        self.assertEqual(cursor, self._plugin_fields())
+        self.assertNotIn("logo", cursor)
+        self.assertRegex(cursor["name"], r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+
+    def test_every_manifest_with_a_version_has_the_release_version(self) -> None:
+        versions: dict[str, str] = {}
+        for relative, _ in skill_dist.ADAPTERS:
+            data = self._json(relative)
+            if "version" in data:
+                versions[relative] = data["version"]
+        self.assertEqual(
+            set(versions),
+            {".claude-plugin/plugin.json", "plugin.json", "gemini-extension.json", ".cursor-plugin/plugin.json"},
+        )
+        self.assertEqual(set(versions.values()), {bs.release_version()})
+
     def test_the_plugin_version_is_the_release_version(self) -> None:
         released = json.loads((bs.REPO / ".release-please-manifest.json").read_text(encoding="utf-8"))["."]
         self.assertEqual(self._json(".claude-plugin/plugin.json")["version"], released)
@@ -164,7 +262,7 @@ class DistTreeTests(unittest.TestCase):
         for relative in self.files:
             parts = relative.split("/")
             self.assertNotIn(".claude", parts, relative)
-            hidden = [p for p in parts if p.startswith(".") and p != ".claude-plugin"]
+            hidden = [p for p in parts if p.startswith(".") and p not in MANIFEST_FOLDERS]
             self.assertEqual(hidden, [], relative)
         pointers = [p for p in (bs.REPO / ".claude" / "skills").rglob("*") if p.is_file()]
         self.assertTrue(pointers, "the source repository keeps its pointer skills")
@@ -235,6 +333,31 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(plugin["repository"], "https://github.com/Changed/distribution")
         self.assertEqual(plugin["license"], meta["license"])
         self.assertEqual(plugin["keywords"], meta["keywords"])
+
+    def test_the_new_adapters_follow_the_metadata_and_the_version(self) -> None:
+        meta = self._changed()
+        shared = json.loads(skill_dist.plugin_json(meta, "9.8.7"))
+        agent = json.loads(skill_dist.agent_plugin_json(meta, "9.8.7"))
+        self.assertEqual(agent.pop("$schema"), skill_dist.AGENT_PLUGINS_SCHEMA)
+        self.assertEqual(agent, shared)
+        self.assertEqual(json.loads(skill_dist.cursor_plugin_json(meta, "9.8.7")), shared)
+        self.assertEqual(
+            json.loads(skill_dist.gemini_extension_json(meta, "9.8.7")),
+            {"name": meta["plugin_name"], "version": "9.8.7", "description": meta["description"]},
+        )
+
+    def test_a_plugin_name_that_a_manifest_refuses_stops_the_build(self) -> None:
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "skill-bundles.json"
+            for bad in ("Agentic-Readiness", "agentic_readiness", "agentic.readiness", "-agentic", "agentic--x"):
+                data["distribution"]["plugin_name"] = bad
+                path.write_text(json.dumps(data), encoding="utf-8")
+                with self.subTest(name=bad), self.assertRaises(_common.ToolError):
+                    bs.load_manifest(path)
+            data["distribution"]["plugin_name"] = "agentic-readiness-2"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(bs.load_manifest(path)["distribution"]["plugin_name"], "agentic-readiness-2")
 
     def test_the_marketplace_follows_the_metadata_and_carries_no_version(self) -> None:
         meta = self._changed()

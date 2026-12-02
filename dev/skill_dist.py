@@ -9,6 +9,9 @@
     LICENSE                             the bytes of the repository's LICENSE-CODE
     .claude-plugin/marketplace.json     an adapter (below)
     .claude-plugin/plugin.json          an adapter (below)
+    plugin.json                         an adapter: Agent Plugins 1.0 (GitHub Copilot CLI, Codex, Cursor)
+    gemini-extension.json               an adapter: the Gemini CLI extension
+    .cursor-plugin/plugin.json          an adapter: the Cursor plugin
     skills/<bundle name>/               each bundle, file for file
 
 One data file drives every manifest: each adapter and the README take their values from the ``distribution`` key
@@ -76,26 +79,54 @@ def marketplace_json(metadata: Metadata, version: str) -> str:
     )
 
 
+def _plugin_fields(metadata: Metadata, version: str) -> dict[str, Any]:
+    """The plugin fields that Claude Code, Agent Plugins 1.0 and Cursor share, with the same meaning in each."""
+    return {
+        "name": metadata["plugin_name"],
+        "version": version,
+        "description": metadata["description"],
+        "author": {"name": metadata["owner"]},
+        "homepage": metadata["homepage"],
+        "repository": github_url(metadata["repository"]),
+        "license": metadata["license"],
+        "keywords": list(metadata["keywords"]),
+    }
+
+
 def plugin_json(metadata: Metadata, version: str) -> str:
     """`.claude-plugin/plugin.json`: the plugin manifest of Claude Code and Anthropic's directory."""
-    return json_text(
-        {
-            "name": metadata["plugin_name"],
-            "version": version,
-            "description": metadata["description"],
-            "author": {"name": metadata["owner"]},
-            "homepage": metadata["homepage"],
-            "repository": github_url(metadata["repository"]),
-            "license": metadata["license"],
-            "keywords": list(metadata["keywords"]),
-        }
-    )
+    return json_text(_plugin_fields(metadata, version))
+
+
+#: The schema that an Agent Plugins 1.0 `plugin.json` names in its required `$schema` key.
+AGENT_PLUGINS_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+
+
+def agent_plugin_json(metadata: Metadata, version: str) -> str:
+    """`plugin.json` at the root: the Agent Plugins 1.0 manifest of GitHub Copilot CLI, Codex and Cursor.
+
+    Its schema allows no key beyond its own list, so it holds the shared plugin fields and `$schema` only.
+    """
+    return json_text({"$schema": AGENT_PLUGINS_SCHEMA, **_plugin_fields(metadata, version)})
+
+
+def gemini_extension_json(metadata: Metadata, version: str) -> str:
+    """`gemini-extension.json`: the Gemini CLI extension manifest. Its skills load from `skills/`."""
+    return json_text({"name": metadata["plugin_name"], "version": version, "description": metadata["description"]})
+
+
+def cursor_plugin_json(metadata: Metadata, version: str) -> str:
+    """`.cursor-plugin/plugin.json`: the Cursor plugin manifest, with no `logo` (the repository has none)."""
+    return json_text(_plugin_fields(metadata, version))
 
 
 #: Each generated manifest of the tree, in write order: its POSIX path in the tree and the function that writes it.
 ADAPTERS: tuple[tuple[str, Adapter], ...] = (
     (".claude-plugin/marketplace.json", marketplace_json),
     (".claude-plugin/plugin.json", plugin_json),
+    ("plugin.json", agent_plugin_json),
+    ("gemini-extension.json", gemini_extension_json),
+    (".cursor-plugin/plugin.json", cursor_plugin_json),
 )
 
 

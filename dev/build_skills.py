@@ -75,9 +75,10 @@ mtimes, its umask or its user. Two builds of the same commit with the same Pytho
 
 ``--dist DIR`` also writes the distribution tree into ``DIR``, after the bundles are built, with or without
 ``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness``. It holds ``README.md``,
-``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, and
-each bundle in ``skills/<bundle name>/``, file for file. ``dev/skill_dist.py`` writes it
-(``skill_dist.write_dist``). Every manifest takes its values from the ``distribution`` key of
+``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, the
+Agent Plugins 1.0 ``plugin.json``, the Gemini CLI ``gemini-extension.json``, the Cursor
+``.cursor-plugin/plugin.json``, and each bundle in ``skills/<bundle name>/``, file for file. ``dev/skill_dist.py``
+writes it (``skill_dist.write_dist``). Every manifest takes its values from the ``distribution`` key of
 ``dev/skill-bundles.json`` (:data:`DISTRIBUTION`) and the release version. ``DIR`` is replaced whole, and two builds
 give the same bytes.
 
@@ -129,7 +130,8 @@ INFO = _common.ToolInfo(
         "--out-dir changes where skills/ itself goes; "
         "--archive DIR --tag TAG also writes DIR/<bundle name>-<TAG>.zip for each bundle, byte-reproducible; "
         "--dist DIR also writes the distribution tree (README.md, LICENSE, .claude-plugin/marketplace.json, "
-        ".claude-plugin/plugin.json, skills/<bundle name>/) into DIR, replaced whole, byte-reproducible."
+        ".claude-plugin/plugin.json, plugin.json, gemini-extension.json, .cursor-plugin/plugin.json, "
+        "skills/<bundle name>/) into DIR, replaced whole, byte-reproducible."
     ),
 )
 
@@ -174,6 +176,8 @@ DISTRIBUTION_TEXT_KEYS = (
 #: Anthropic's directory shows at most this many characters of a plugin's description.
 DESCRIPTION_MAX = 200
 _OWNER_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+#: A plugin name every manifest accepts: Gemini CLI allows letters, digits and dashes; Cursor wants kebab-case.
+PLUGIN_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 
 
 def _check_distribution(value: object, name: str) -> None:
@@ -183,6 +187,11 @@ def _check_distribution(value: object, name: str) -> None:
     for key in DISTRIBUTION_TEXT_KEYS:
         if not isinstance(value.get(key), str) or not value[key]:
             raise _common.ToolError(f"{name}: distribution.{key} must be a non-empty string")
+    if not PLUGIN_NAME.match(value["plugin_name"]):
+        raise _common.ToolError(
+            f"{name}: distribution.plugin_name must be lowercase kebab-case (letters, digits, single dashes), "
+            f"not {value['plugin_name']!r}"
+        )
     if len(value["description"]) > DESCRIPTION_MAX:
         raise _common.ToolError(f"{name}: distribution.description is longer than {DESCRIPTION_MAX} characters")
     for key in ("repository", "source_repository"):
