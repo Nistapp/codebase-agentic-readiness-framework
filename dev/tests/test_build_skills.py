@@ -3,8 +3,8 @@
 
 """The skill bundler: each bundle has its three parts (`SKILL.md`, `references/`, `scripts/`) and a `LICENSE`,
 the frontmatter name is rewritten for the bundle, and two builds from the same source tree agree file for file.
-Neither bundle keeps a framework tool path or a link that leaves it, and the implement bundle's tools run against
-the audit bundle installed beside it.
+Neither bundle keeps a framework tool path or a link that leaves it, and the implement bundle's tools, engine
+included, run from that bundle alone.
 
 Builds for real, into a temporary directory — there is no fixture to fake this against, since the whole
 point is copying this repository's own files; a build that can run only against a double would not prove the
@@ -318,11 +318,17 @@ class ImplementBundleTests(unittest.TestCase):
     def test_bundle_carries_the_code_licence(self) -> None:
         self.assertEqual((self.bundle / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
 
-    def test_no_engine_copy_in_the_bundle(self) -> None:
-        self.assertFalse((self.bundle / "scripts" / "engine").exists())
+    def test_the_bundle_carries_the_same_engine_copy_as_the_audit_bundle(self) -> None:
+        engine = tree_bytes(self.bundle / "scripts" / "engine" / "audit")
+        self.assertIn("__main__.py", engine)
+        with tempfile.TemporaryDirectory() as tmp:
+            audit = bs.build_bundle(Path(tmp))
+            self.assertEqual(engine, tree_bytes(audit / "scripts" / "engine" / "audit"))
+        self.assertEqual(
+            (self.bundle / "scripts" / "tools" / "engine.py").read_bytes(), (bs.AUDIT_TOOLS / "engine.py").read_bytes()
+        )
         self.assertFalse((self.bundle / "scripts" / "deterministic-audit").exists())
-        self.assertFalse((self.bundle / "scripts" / "audit.pyz").exists())
-        self.assertEqual((self.bundle / "scripts" / "tools" / "engine.py").read_text(encoding="utf-8"), bs.ENGINE_SHIM)
+        self.assertEqual(list(self.bundle.rglob("*.pyz")), [])
 
     def test_skill_md_frontmatter_is_rewritten_for_the_bundle(self) -> None:
         text = (self.bundle / "SKILL.md").read_text(encoding="utf-8")
@@ -347,7 +353,7 @@ class ImplementBundleTests(unittest.TestCase):
                 self.assertNotIn(prefix, text, file.relative_to(self.bundle))
         skill = (self.bundle / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("python3 scripts/tools/progress.py", skill)
-        self.assertIn(f"python3 ../{bs.BUNDLE_NAME}/scripts/tools/engine.py", skill)
+        self.assertIn("python3 scripts/tools/engine.py", skill)
 
     def test_every_link_resolves_inside_the_bundle(self) -> None:
         assert_links_resolve_inside(self, self.bundle)
@@ -356,7 +362,8 @@ class ImplementBundleTests(unittest.TestCase):
         text = (self.bundle / "references" / "tools-cli.md").read_text(encoding="utf-8")
         headings = [line[3:] for line in text.splitlines() if line.startswith("## ")]
         self.assertEqual(headings, list(bs.TOOLS_CLI_SECTIONS))
-        self.assertIn(f"The engine's own section is in the {bs.BUNDLE_NAME} skill.", text)
+        self.assertIn("engine.py", bs.TOOLS_CLI_SECTIONS)
+        self.assertNotIn("engine's own section", text)
 
     def test_extract_sections_refuses_a_missing_section(self) -> None:
         with self.assertRaises(_common.ToolError):
@@ -388,24 +395,23 @@ def run_bundle_tool(script: Path, *args: str) -> subprocess.CompletedProcess[str
 
 
 class ImplementBundleRunsTests(unittest.TestCase):
-    """The bundled tools run on their own, with the engine from the audit bundle installed beside them."""
+    """The implement bundle's tools run on their own, built alone into an empty folder: no audit bundle beside it."""
 
-    def test_validate_report_runs_with_the_audit_bundle_beside_it(self) -> None:
+    def test_validate_report_validates_the_example_report_with_the_implement_bundle_alone(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            bs.build_bundle(Path(tmp))
             implement = bs.build_implement_bundle(Path(tmp))
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], [bs.IMPLEMENT_BUNDLE_NAME])
             done = run_bundle_tool(implement / "scripts" / "tools" / "validate_report.py", str(EXAMPLE_REPORT))
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertTrue(json.loads(done.stdout)["data"]["valid"])
 
-    def test_without_the_audit_bundle_the_error_names_it(self) -> None:
+    def test_engine_and_progress_describe_with_the_implement_bundle_alone(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             implement = bs.build_implement_bundle(Path(tmp))
-            done = run_bundle_tool(implement / "scripts" / "tools" / "validate_report.py", str(EXAMPLE_REPORT))
-            self.assertEqual(done.returncode, 1)
-            self.assertIn(bs.BUNDLE_NAME, done.stderr)
-            described = run_bundle_tool(implement / "scripts" / "tools" / "progress.py", "--describe")
-            self.assertEqual(described.returncode, 0, described.stderr)
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], [bs.IMPLEMENT_BUNDLE_NAME])
+            for tool in ("engine.py", "progress.py"):
+                done = run_bundle_tool(implement / "scripts" / "tools" / tool, "--describe")
+                self.assertEqual(done.returncode, 0, f"{tool}: {done.stderr}")
 
     def test_handler_builds_both_bundles(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -615,12 +621,15 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(_common.ToolError):
             bs._reference_entries(bundle, "audit")
 
-    def test_the_engine_rewrite_names_the_audit_bundle_and_comes_first(self) -> None:
-        self.assertEqual(
-            bs.COMMAND_REWRITES[0],
-            ("python3 audit/tools/engine.py", f"python3 ../{bs.BUNDLE_NAME}/scripts/tools/engine.py"),
-        )
+    def test_nothing_in_the_implement_bundle_points_at_the_audit_bundle(self) -> None:
+        sibling = f"../{bs.BUNDLE_NAME}"
+        for old, new in bs.COMMAND_REWRITES:
+            self.assertNotIn(sibling, new, old)
         self.assertEqual(bs.AUDIT_COMMAND_REWRITES, (("python3 audit/tools/", "python3 scripts/tools/"),))
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = bs.build_implement_bundle(Path(tmp))
+            for file in sorted(bundle.rglob("*.md")):
+                self.assertNotIn(sibling, file.read_text(encoding="utf-8"), file.relative_to(bundle))
 
     def test_command_rewrites_must_be_from_to_pairs(self) -> None:
         with self.assertRaises(_common.ToolError):

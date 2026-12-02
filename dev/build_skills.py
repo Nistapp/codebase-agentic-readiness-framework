@@ -46,19 +46,18 @@ file there, not here.
   schema docs, and the parts of the Tools CLI reference that cover the carried tools (:data:`TOOLS_CLI_SECTIONS`).
   The playbook templates (:data:`IMPLEMENT_TEMPLATE_FILES`) sit beside the playbooks in ``references/playbooks/templates/``, so a playbook
   step can copy one into the target.
-- ``scripts/``: ``progress.py``, ``check_drift.py``, ``compare_reports.py`` and ``check_regressions.py`` (from
-  ``implement/tools/``), and
-  ``validate_report.py`` with the private modules they import (from ``audit/tools/``), side by side in
-  ``scripts/tools/``; ``_audit_tools_path.py``, which the implement tools import first and which does nothing in the
-  bundle (there is no ``../../audit/tools`` there); the schema files (:data:`IMPLEMENT_SCHEMA_FILES`, the one copy
-  the schema docs link to) and ``catalogue.json``; and an ``engine.py`` shim
-  (:data:`ENGINE_SHIM`). The engine itself is not copied: the shim loads ``engine.py`` from the
-  agentic-readiness-audit skill installed in the same skills folder, so the two skills share one engine copy
-  (``validate_report.py`` reads the engine's credential patterns, ``check_regressions.py`` its read declarations).
+- ``scripts/``: ``progress.py``, ``check_drift.py``, ``compare_reports.py``, ``check_regressions.py`` and
+  ``check_gates.py`` (from ``implement/tools/``), and ``validate_report.py`` and ``engine.py`` with the private
+  modules they import (from ``audit/tools/``), side by side in ``scripts/tools/``; ``_audit_tools_path.py``, which
+  the implement tools import first and which does nothing in the bundle (there is no ``../../audit/tools`` there);
+  the schema files (:data:`IMPLEMENT_SCHEMA_FILES`, the one copy the schema docs link to) and ``catalogue.json``;
+  and its own copy of the engine's ``audit`` package in ``scripts/engine/audit/``, the same as the audit bundle's
+  (:func:`_write_engine`). So the skill runs alone: ``engine.py`` scans, ``validate_report.py`` reads the engine's
+  credential patterns and ``check_regressions.py`` its read declarations, all from the skill's own folder.
 
 Both bundles resolve every link they keep. Every carried Markdown file is rewritten in two ways. A command ``python3 audit/tools/<tool>.py`` or
 ``python3 implement/tools/<tool>.py`` becomes the path from the skill's own folder
-(``python3 scripts/tools/<tool>.py``; in the implement bundle ``engine.py`` points at the audit skill beside it).
+(``python3 scripts/tools/<tool>.py``, ``engine.py`` included).
 A relative link to a
 carried file is rewritten to that file's place in the bundle; a link to anything else becomes plain text naming the
 framework path, so no link leaves the bundle.
@@ -169,13 +168,13 @@ def _kinds(bundle: dict[str, Any], where: str) -> dict[str, str]:
 
 
 def _rewrites(bundle: dict[str, Any], where: str) -> tuple[tuple[str, str], ...]:
-    """The tool-command rewrites, in order. `{audit_bundle}` in a replacement is the audit bundle's name."""
+    """The tool-command rewrites, in order: each replaces its `from` text with its `to` text."""
     entries = bundle.get("command_rewrites")
     if not isinstance(entries, list) or not all(
         isinstance(e, dict) and isinstance(e.get("from"), str) and isinstance(e.get("to"), str) for e in entries
     ):
         raise _common.ToolError(f"{BUNDLES_FILE.name}: {where}.command_rewrites must be a list of from/to pairs")
-    return tuple((e["from"], e["to"].replace("{audit_bundle}", BUNDLE_NAME)) for e in entries)
+    return tuple((e["from"], e["to"]) for e in entries)
 
 
 def _sections(bundle: dict[str, Any], where: str) -> tuple[str, ...]:
@@ -301,6 +300,11 @@ def _write_scripts(bundle_dir: Path) -> None:
     for name in SCHEMA_FILES:
         shutil.copy2(AUDIT_SCHEMA / name, schema_dir / name)
     shutil.copy2(AUDIT / "catalogue.json", scripts / "catalogue.json")
+    _write_engine(scripts)
+
+
+def _write_engine(scripts: Path) -> None:
+    """Copy the engine's `audit` package to `scripts/engine/audit/`, where `scripts/tools/engine.py` imports it."""
     _copy_tree(ENGINE / "audit", scripts / "engine" / "audit")
 
 
@@ -323,11 +327,11 @@ def build_bundle(out_dir: Path) -> Path:
 IMPLEMENT_OWN_TOOL_FILES = _string_list(_IMPLEMENT["own_tool_files"], "implement.own_tool_files")
 
 #: The shared modules the implement tools import (in `audit/tools/`): `progress`, `check_drift`, `compare_reports`,
-#: `check_regressions` and `check_gates` import `validate_report`, which imports `_summary` and `engine`; `engine` is
-#: the shim.
+#: `check_regressions` and `check_gates` import `validate_report`, which imports `_summary` and `engine`. `engine` is
+#: the real launcher; it imports only `_common`, and loads the engine package the bundle carries in `scripts/engine/`.
 IMPLEMENT_SHARED_TOOL_FILES = _string_list(_IMPLEMENT["shared_tool_files"], "implement.shared_tool_files")
 
-#: Every file in the implement bundle's `scripts/tools/` apart from the engine shim, in one flat folder.
+#: Every file in the implement bundle's `scripts/tools/`, in one flat folder.
 IMPLEMENT_TOOL_FILES = IMPLEMENT_OWN_TOOL_FILES + IMPLEMENT_SHARED_TOOL_FILES
 
 #: The files a playbook copies into a target (in `implement/playbooks/templates/`), carried beside the playbooks.
@@ -348,51 +352,8 @@ IMPLEMENT_SKILL_SOURCE_NAME = f"name: {_IMPLEMENT['source_name']}\n"
 IMPLEMENT_SKILL_BUNDLE_NAME = f"name: {IMPLEMENT_BUNDLE_NAME}\n"
 
 #: Tool commands in the source text are written for a framework checkout. In the bundle they run from the skill's
-#: own folder, where the audit and implement tools sit side by side in `scripts/tools/`; the engine is the audit
-#: skill's, installed beside this one. The engine rule comes first, so it wins over the general audit rule.
+#: own folder, where the audit and implement tools sit side by side in `scripts/tools/`, `engine.py` among them.
 COMMAND_REWRITES = _rewrites(_IMPLEMENT, "implement")
-
-#: Written as `scripts/tools/engine.py` in the implement bundle. It holds no engine code of its own.
-ENGINE_SHIM = f'''# SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 K. C. Ramakrishna
-
-"""Engine shim of the {IMPLEMENT_BUNDLE_NAME} skill, written by build_skills.py.
-
-The implement skill has no engine copy of its own: this module loads engine.py from the {BUNDLE_NAME}
-skill installed in the same skills folder, so both skills run one engine. validate_report.py imports it for the
-engine's credential patterns. Run the engine itself as ../{BUNDLE_NAME}/scripts/tools/engine.py.
-"""
-
-import importlib.util
-import sys
-from pathlib import Path
-
-import _common
-
-AUDIT_ENGINE = Path(__file__).resolve().parents[3] / "{BUNDLE_NAME}" / "scripts" / "tools" / "engine.py"
-MISSING = (
-    f"the {BUNDLE_NAME} skill is not installed beside {IMPLEMENT_BUNDLE_NAME}: {{AUDIT_ENGINE}} does not exist; "
-    "install both skills, from the same framework release, in the same skills folder"
-)
-
-if AUDIT_ENGINE.is_file():
-    _spec = importlib.util.spec_from_file_location("engine", AUDIT_ENGINE)
-    assert _spec is not None and _spec.loader is not None
-    _engine = importlib.util.module_from_spec(_spec)
-    sys.modules["engine"] = _engine
-    _spec.loader.exec_module(_engine)
-else:
-    _engine = None
-
-    def load_engine():
-        raise _common.UsageError(MISSING)
-
-
-if __name__ == "__main__":
-    if _engine is None:
-        sys.exit(f"engine: {{MISSING}}")
-    raise SystemExit(_common.run_tool(_engine.INFO, _engine.handler, sys.argv[1:]))
-'''
 
 _FENCE = re.compile(r"^\s*(```+|~~~+)")
 _LINK = re.compile(r"(?<!!)\[([^\]\n]*)\]\(([^)\s]+)\)")
@@ -551,9 +512,7 @@ def build_implement_bundle(out_dir: Path) -> Path:
                 text, "implement/SKILL.md", IMPLEMENT_SKILL_SOURCE_NAME, IMPLEMENT_SKILL_BUNDLE_NAME, release_version()
             )
         elif kind == "sections":
-            text = extract_sections(
-                text, TOOLS_CLI_SECTIONS, f"The engine's own section is in the {BUNDLE_NAME} skill."
-            )
+            text = extract_sections(text, TOOLS_CLI_SECTIONS)
         texts[dest] = (source, text)
     _write_rewritten(bundle_dir, texts, carried, COMMAND_REWRITES)
     templates_dir = bundle_dir / "references" / "playbooks" / "templates"
@@ -566,12 +525,12 @@ def build_implement_bundle(out_dir: Path) -> Path:
         shutil.copy2(IMPLEMENT_TOOLS / name, tools_dir / name)
     for name in IMPLEMENT_SHARED_TOOL_FILES:
         shutil.copy2(AUDIT_TOOLS / name, tools_dir / name)
-    (tools_dir / "engine.py").write_text(ENGINE_SHIM, encoding="utf-8")
     schema_dir = bundle_dir / "scripts" / "schema"
     schema_dir.mkdir()
     for name in IMPLEMENT_SCHEMA_FILES:
         shutil.copy2(AUDIT_SCHEMA / name, schema_dir / name)
     shutil.copy2(AUDIT / "catalogue.json", bundle_dir / "scripts" / "catalogue.json")
+    _write_engine(bundle_dir / "scripts")
     return bundle_dir
 
 

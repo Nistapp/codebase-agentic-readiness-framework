@@ -99,10 +99,6 @@
   "implement": {
     "command_rewrites": [
       {
-        "from": "python3 audit/tools/engine.py",
-        "to": "python3 ../{audit_bundle}/scripts/tools/engine.py"
-      },
-      {
         "from": "python3 audit/tools/",
         "to": "python3 scripts/tools/"
       },
@@ -216,6 +212,7 @@
         "place": "references/tools-cli.md",
         "sections": [
           "Every tool",
+          "engine.py",
           "validate_report.py",
           "progress.py",
           "check_drift.py",
@@ -233,6 +230,7 @@
     ],
     "shared_tool_files": [
       "validate_report.py",
+      "engine.py",
       "_common.py",
       "_jsonschema_subset.py",
       "_summary.py"
