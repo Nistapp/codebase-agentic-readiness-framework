@@ -93,6 +93,10 @@ class PositiveFixtureTests(unittest.TestCase):
         # there is nothing to protect. If either differs, the engine is wrong, not this expectation.
         self.assertEqual((verdicts["CON-01"], verdicts["CON-02"]), ("PASS", "UNKNOWN"))
 
+        # `AGT-12` needs all six elements of the communication rules for a PASS, not only no FAIL: section 5 of the
+        # scaffold's `AGENTS.md` and its `docs/COMMUNICATION_RULES.md` together must name them.
+        self.assertEqual(verdicts["AGT-12"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 
