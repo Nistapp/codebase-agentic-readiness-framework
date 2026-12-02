@@ -8,8 +8,9 @@ add a marketplace from `owner/repo`. `gh skill install` and `npx skills add` cop
 installs from a git URL.
 
 This source repository is a poor install source. Its default branch, `dev`, holds unreleased work
-([ADR 0002](0002-dev-integrates-main-releases.md)). Gemini CLI cannot pin a ref, and `gh skill` takes the default
-branch when the repository has no release. `npx skills` also searches `.claude/skills/`, so it would offer the
+([ADR 0002](0002-dev-integrates-main-releases.md)). `gemini skills install` cannot pin a ref (only
+`gemini extensions install` can, with `--ref`), and `gh skill` takes the default branch when the repository has no
+release. `npx skills` also searches `.claude/skills/`, so it would offer the
 pointer skills there. The skills are built output: [`build_skills.py`](../../../dev/build_skills.py) rewrites each
 recipe into a bundle.
 
