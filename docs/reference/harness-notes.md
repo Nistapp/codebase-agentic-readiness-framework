@@ -7,7 +7,8 @@
 > - [`run-the-evals.md`](../how-to/run-the-evals.md): the eval harness that drives a harness without a person.
 >
 > **Status:** Live for Claude Code and opencode, the two harnesses that were run (S4.1.3, S4.5.3). Codex, Gemini
-> CLI and Cursor are untested. Their rows say only what their docs state. That is not a verified result.
+> CLI, Cursor and GitHub Copilot CLI are untested. Their rows say only what their docs state. That is not a verified
+> result. No one-command install was run in any harness.
 
 A **harness** is the program that runs an AI coding agent, for example Claude Code or opencode. This page records how
 each harness behaved with the audit skill bundle.
@@ -18,11 +19,14 @@ each harness behaved with the audit skill bundle.
 
 | Harness | What was tested | Headless mode | Notes |
 |---|---|---|---|
-| Claude Code | Skill install and run, headless `run-claude.sh` driver | `--dangerously-skip-permissions` (`D56`) | No friction found; see below |
-| opencode | Skill install and run (DeepSeek flash) | `opencode run` | One real quirk found; see below |
-| Codex | Untested | — | `codex exec` is the documented headless entry point; unverified here |
-| Gemini CLI | Untested | — | Reads `.agents/skills/`; unverified here |
-| Cursor | Untested | — | Unverified here |
+| Claude Code | Skill install from the zip and run, headless `run-claude.sh` driver | `--dangerously-skip-permissions` (`D56`) | No friction found; see below. The plugin install is untested |
+| opencode | Skill install from the zip and run (DeepSeek flash) | `opencode run` | One real quirk found; see below. Its docs name no install-from-git command for skills |
+| Codex | Untested | — | `codex exec` is the documented headless entry point. Its docs name a plugin install; unverified here |
+| Gemini CLI | Untested | — | Reads `.agents/skills/`. Its docs name `gemini skills install` and `gemini extensions install`; unverified here |
+| Cursor | Untested | — | Reads `.agents/skills/` and `.cursor/skills/`. No one-line install confirmed; unverified here |
+| GitHub Copilot CLI | Untested | — | Reads `~/.copilot/skills/`. Its docs name `copilot plugin install`; unverified here |
+
+The install commands of each harness, as their docs stated on 2026-12-02, are in [Install commands](#install-commands).
 
 ## Claude Code
 
@@ -73,7 +77,7 @@ With the fix, the run matched the Claude Code run exactly: 69 checks, 35 finding
 > To drive opencode headless, give each `opencode run` one chained shell command, not a numbered list of steps.
 > The harness keeps no memory between `opencode run` calls, so give the full context on every call.
 
-## Codex, Gemini CLI and Cursor
+## Codex, Gemini CLI, Cursor and GitHub Copilot CLI
 
 None of these harnesses has run this project's recipe or skill bundle.
 
@@ -81,10 +85,33 @@ None of these harnesses has run this project's recipe or skill bundle.
   that built the eval harness, so its flags could not be checked.
 - Each vendor's docs describe where its harness finds skills (see [Vendor docs](#vendor-docs)). Nothing here has
   checked them against this bundle.
-- Codex and Gemini CLI read `.agents/skills/`, not `.claude/skills/`. Cursor reads both.
+- Codex and Gemini CLI read `.agents/skills/`, not `.claude/skills/`. Cursor reads both. GitHub Copilot CLI reads
+  `.github/skills/`, `.claude/skills/` and `.agents/skills/` in a project, and `~/.copilot/skills/` and
+  `~/.agents/skills/` for the user.
+- Codex's docs call `~/.codex/skills/` deprecated.
 - Gemini CLI's docs say that Antigravity CLI replaced it on 2026-06-18. Antigravity CLI is not covered here.
 
 Treat this row as a gap, not as a negative result.
+
+## Install commands
+
+Each harness's docs were read again on 2026-12-02 for its install commands. No command below was run. The
+commands in full, with the scope flags, are in
+[install the skills](../how-to/install-the-skills.md#install-with-one-command).
+
+| Harness | Docs read | Install command, as the docs state it | Status |
+|---|---|---|---|
+| Claude Code | `code.claude.com/docs/en/plugins` and the CLI help | `claude plugin install` from the marketplace `Nistapp/agentic-readiness`, in one or two steps | Untested |
+| GitHub CLI (any harness) | `cli.github.com/manual` | `gh skill install` with `--agent` and `--scope user`; public preview | Untested |
+| `npx skills` (any harness) | `github.com/vercel-labs/skills` | `npx skills add` with `-a` and `-g` | Untested |
+| GitHub Copilot CLI | `docs.github.com` | `copilot plugin install`, or a marketplace add and then an install | Untested |
+| Gemini CLI | `geminicli.com/docs` | `gemini skills install <git URL> --path skills` (no ref pin), or `gemini extensions install <URL> --ref <tag>` | Untested |
+| Codex | `developers.openai.com/codex` | `codex plugin marketplace add`, then `codex plugin add`; an end-to-end install is not confirmed | Untested |
+| Cursor | `cursor.com/docs` | None confirmed; install through `gh skill` or `npx skills` | Untested |
+| opencode | `opencode.ai/docs/skills` | None for skills from git; install through `gh skill` or `npx skills` | Untested |
+
+On 2026-12-02, `cursor.com/docs` redirected to `docs.grok.com/build/agents-window`. The Cursor row comes from that
+page.
 
 ## Vendor docs
 
