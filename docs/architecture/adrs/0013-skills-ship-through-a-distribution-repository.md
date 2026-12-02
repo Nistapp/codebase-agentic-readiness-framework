@@ -47,6 +47,8 @@ or a plugin cache path. A skill cannot count on its sibling being beside it.
    repository. They never reach the distribution tree; [`test_skill_dist.py`](../../../dev/tests/test_skill_dist.py)
    proves it. Point a git installer at the distribution repository, never at this one.
 
+The diagram shows what each release produces and where the installers read from.
+
 ```mermaid
 flowchart LR
     S["Source repository, tag vX.Y.Z on main"] --> R["release.yml"]
