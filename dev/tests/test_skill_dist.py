@@ -258,6 +258,53 @@ class DistTreeTests(unittest.TestCase):
         self.assertIn(meta["license"], readme)
         self.assertIn("proprietary repository", readme)
 
+    def test_the_readme_lists_each_adapter_harness_with_its_status(self) -> None:
+        meta = bs.load_manifest()["distribution"]
+        readme = (self.dist / "README.md").read_text(encoding="utf-8")
+        rows = {line.split(" | ")[0].removeprefix("| "): line for line in readme.splitlines() if line.startswith("| ")}
+        tag = f"v{bs.release_version()}"
+        repo, plugin, market = meta["repository"], meta["plugin_name"], meta["marketplace_name"]
+        expected = {
+            "GitHub Copilot CLI": (f"`copilot plugin install {repo}`", "checked"),
+            "Gemini CLI, as an extension": (
+                f"`gemini extensions install https://github.com/{repo} --ref {tag}`",
+                "checked",
+            ),
+            "Codex, as a plugin": (
+                f"`codex plugin marketplace add {repo} --ref {tag}`, then `codex plugin add {plugin}@{market}`",
+                "not yet run",
+            ),
+        }
+        for agent, harness in (("codex", "Codex, as skills"), ("cursor", "Cursor"), ("opencode", "opencode")):
+            expected[harness] = (
+                f"`gh skill install {repo} --all --pin {tag} --agent {agent} --scope user` or "
+                f"`npx skills add {repo}@{tag} --skill '*' -g -a {agent} -y`",
+                "not yet run",
+            )
+        for harness, (command, status) in expected.items():
+            with self.subTest(harness=harness):
+                self.assertEqual(rows[harness], f"| {harness} | {command} | {status} |")
+        checked = {harness for harness, row in rows.items() if row.endswith("| checked |")}
+        self.assertEqual(
+            checked,
+            {
+                "Claude Code 2.1.292 or newer, one step",
+                "Claude Code, two steps",
+                "GitHub Copilot CLI",
+                "Gemini CLI, as an extension",
+                "Gemini CLI, as skills",
+            },
+        )
+        self.assertIn("nobody has confirmed that its plugin install works end to end", readme)
+        self.assertIn("Cursor and opencode have no confirmed one-line install of their own", readme)
+
+    def test_the_readme_carries_the_skills_sh_badge_and_no_other(self) -> None:
+        repo = bs.load_manifest()["distribution"]["repository"]
+        readme = (self.dist / "README.md").read_text(encoding="utf-8")
+        badge = f"[![skills.sh](https://skills.sh/b/{repo})](https://skills.sh/{repo})"
+        self.assertIn(f"\n\n{badge}\n\n", readme)
+        self.assertEqual(readme.count("[!["), 1)
+
     def test_no_pointer_skill_and_no_hidden_folder_reaches_the_tree(self) -> None:
         for relative in self.files:
             parts = relative.split("/")

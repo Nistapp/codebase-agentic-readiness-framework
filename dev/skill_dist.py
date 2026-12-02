@@ -144,6 +144,16 @@ def skill_summary(skill_md: Path) -> str:
     raise _common.ToolError(f"{skill_md}: the frontmatter has no description line")
 
 
+def gh_skill_command(repository: str, tag: str, agent: str) -> str:
+    """The `gh skill` command that installs every skill of `repository` at `tag` for one agent, at user scope."""
+    return f"gh skill install {repository} --all --pin {tag} --agent {agent} --scope user"
+
+
+def npx_skills_command(repository: str, tag: str, agent: str) -> str:
+    """The `npx skills` command that installs every skill of `repository` at `tag` for one agent, globally."""
+    return f"npx skills add {repository}@{tag} --skill '*' -g -a {agent} -y"
+
+
 def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, str]]) -> str:
     """The tree's `README.md`: where it comes from, what each skill does, and the install command of each harness.
 
@@ -156,6 +166,10 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
     source = metadata["source_repository"]
     tag = f"v{version}"
     skill_lines = "".join(f"- `{name}`: {summary}\n" for name, summary in skills)
+
+    def either(agent: str) -> str:
+        return f"`{gh_skill_command(repo, tag, agent)}` or `{npx_skills_command(repo, tag, agent)}`"
+
     rows = (
         (
             "Claude Code 2.1.292 or newer, one step",
@@ -169,18 +183,48 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
         ),
         (
             "GitHub CLI 2.90.0 or newer (`gh skill`, public preview)",
-            f"`gh skill install {repo} --all --pin {tag} --agent claude-code --scope user`",
+            f"`{gh_skill_command(repo, tag, 'claude-code')}`",
             "not yet run",
         ),
         (
             "`npx skills` (Node 22.20 or newer)",
-            f"`npx skills add {repo}@{tag} --skill '*' -g -a claude-code -y`",
+            f"`{npx_skills_command(repo, tag, 'claude-code')}`",
             "not yet run",
         ),
         (
-            "Gemini CLI",
+            "GitHub Copilot CLI",
+            f"`copilot plugin install {repo}`",
+            "checked",
+        ),
+        (
+            "Gemini CLI, as an extension",
+            f"`gemini extensions install {github_url(repo)} --ref {tag}`",
+            "checked",
+        ),
+        (
+            "Gemini CLI, as skills",
             f"`gemini skills install {github_url(repo)}.git --path skills`",
             "checked",
+        ),
+        (
+            "Codex, as a plugin",
+            f"`codex plugin marketplace add {repo} --ref {tag}`, then `codex plugin add {plugin}@{market}`",
+            "not yet run",
+        ),
+        (
+            "Codex, as skills",
+            either("codex"),
+            "not yet run",
+        ),
+        (
+            "Cursor",
+            either("cursor"),
+            "not yet run",
+        ),
+        (
+            "opencode",
+            either("opencode"),
+            "not yet run",
         ),
     )
     table = "".join(f"| {harness} | {command} | {status} |\n" for harness, command, status in rows)
@@ -191,6 +235,8 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
         "hand: each release replaces it whole. Send a change to the source repository.\n"
         "\n"
         f"{metadata['description']} This tree is release {tag}.\n"
+        "\n"
+        f"[![skills.sh](https://skills.sh/b/{repo})](https://skills.sh/{repo})\n"
         "\n"
         "## The skills\n"
         "\n"
@@ -218,7 +264,12 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
         f"marketplace as `{repo}#{tag}`. Its skills are `/{plugin}:<skill name>`.\n"
         "- `gh skill` and `npx skills` serve other agents too: replace `claude-code` with `codex`, `cursor`, "
         "`gemini-cli`, `opencode` or `github-copilot`.\n"
-        "- Gemini CLI cannot pin a tag: it installs from the default branch.\n"
+        "- `gemini extensions install` pins this release with `--ref`. `gemini skills install` cannot pin a tag: it "
+        "installs from the default branch.\n"
+        "- Codex reads this tree's plugin manifests, but nobody has confirmed that its plugin install works end to "
+        "end. Until then, the skills row is the safe path for Codex.\n"
+        "- Cursor and opencode have no confirmed one-line install of their own. Install through `gh skill` or "
+        "`npx skills`.\n"
         "\n"
         "## Licence\n"
         "\n"
