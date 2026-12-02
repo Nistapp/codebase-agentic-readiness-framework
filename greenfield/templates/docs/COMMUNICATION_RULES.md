@@ -28,8 +28,8 @@ that help us. We do not use its fixed word list: technical names are fine.
 5. **One word, one meaning.** Use the term from the glossary every time. Do not change words for variety.
    Terms are defined in <glossary_links>.
 6. **No vague or padded words.** Do not write `simply`, `just`, `obviously`, `clearly`,
-   `basically`, `easily`, `utilize`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real items instead
-   of `etc.`.
+   `basically`, `easily`, `utilize`, `utilise`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real
+   items instead of `etc.`.
 7. **An example before the rule.** Show one concrete case first. Then state the general rule.
 8. **Exact facts.** Give the file path, the command, the number and the unit. Write "3 of 11 checks", not
    "some checks".

@@ -24,12 +24,6 @@ RULES = REPO / "docs" / "COMMUNICATION_RULES.md"
 ENGINE_PROSE = REPO / "audit" / "engine" / "audit" / "rules" / "checks" / "_prose.py"
 MJS = REPO / "greenfield" / "templates" / "scripts" / "docs-prose.mjs"
 
-# KNOWN GAP, pinned on purpose: the three code lists also flag the British spelling "utilise"; rule 6 names only
-# "utilize". The owner decides whether the rule gains the word or the lists lose it. Changing the rule or the engine
-# list changes documented behaviour or audit results, so this test only holds the gap: it fails if the gap grows or
-# closes, and then this constant is removed or updated.
-CODE_ONLY_WORDS = frozenset({"utilise"})
-
 Place = tuple[tuple[int, int], frozenset[str]]
 
 
@@ -116,11 +110,7 @@ class ProseRulesAgree(unittest.TestCase):
             with self.subTest(place=place):
                 extra = words - source
                 missing = source - words
-                self.assertEqual(
-                    extra,
-                    CODE_ONLY_WORDS,
-                    f"{place}: words beyond rule 6 are {sorted(extra)}, the pinned gap is {sorted(CODE_ONLY_WORDS)}",
-                )
+                self.assertEqual(extra, frozenset(), f"{place}: words that rule 6 does not name: {sorted(extra)}")
                 self.assertEqual(missing, frozenset(), f"{place}: words of rule 6 it lacks: {sorted(missing)}")
 
 

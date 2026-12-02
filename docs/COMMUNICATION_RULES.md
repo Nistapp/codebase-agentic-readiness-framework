@@ -63,8 +63,8 @@ Fix a warning in the change that touches the text. Treat a notice as a hint.
    Terms are defined in [`docs/glossary.md`](glossary.md) and
    [`docs/framework/glossary.md`](framework/glossary.md).
 6. **No vague or padded words.** (*checked*) Do not write `simply`, `just`, `obviously`, `clearly`,
-   `basically`, `easily`, `utilize`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real items instead
-   of `etc.`.
+   `basically`, `easily`, `utilize`, `utilise`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real
+   items instead of `etc.`.
 7. **An example before the rule.** Show one concrete case first. Then state the general rule.
 8. **Exact facts.** Give the file path, the command, the number and the unit. Write "3 of 11 checks", not
    "some checks".
