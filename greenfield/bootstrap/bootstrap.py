@@ -116,10 +116,26 @@ COMMUNICATION_SLOTS = {
     "<scratch_folder>": "artefacts/",
 }
 
+# The slots of the generated regions of the style guide (docs/STYLE_GUIDE.md, sections 3.1 and 4.1), filled with
+# this scaffold's examples. dev/build_templates.py writes those regions from the framework's own style guide; its
+# map, dev/portable/style-guide.json, names each slot. A slot added there needs a value here.
+STYLE_GUIDE_SLOTS = {
+    "<example_ordered_steps>": "Deploy, release",
+    "<example_flows>": "Request to handler; input to error type",
+    "<example_edge_case>": "Why a default is safe",
+    "<example_warning>": '"Send the tenant header on every call"',
+    "<page_kinds_section>": "section 4",
+}
+
+# A generated-region marker of dev/build_templates.py, with the blank line after it. The marker means something only
+# in the framework, so the scaffold drops it: the new project's owner edits the whole file.
+GENERATED_MARKER_LINE = re.compile(r"^<!-- generated:(?:start|end) [a-z0-9]+(?:-[a-z0-9]+)* -->\n(?:\n)?", re.M)
+
 # The placeholders the templates use. None may survive in a generated file outside the document templates, and none
 # may appear in a value given on the command line, where the post-write gate would take it for a leftover.
 PLACEHOLDER_TOKENS = (
     *COMMUNICATION_SLOTS,
+    *STYLE_GUIDE_SLOTS,
     "<package-name>",
     "<project-name>",
     "<project-description>",
@@ -263,6 +279,7 @@ def build_substitutions(args: argparse.Namespace) -> dict[str, str]:
         "<org>": owner,
         "[@github-handle]": f"@{owner}",
         **COMMUNICATION_SLOTS,
+        **STYLE_GUIDE_SLOTS,
     }
 
 
@@ -279,6 +296,11 @@ def apply_substitutions(text: str, subs: dict[str, str], allow_date: bool) -> st
     if allow_date:
         text = text.replace("YYYY-MM-DD", dt.date.today().isoformat())
     return text
+
+
+def strip_generated_markers(text: str) -> str:
+    """``text`` without the generated-region markers of the framework's template generator."""
+    return GENERATED_MARKER_LINE.sub("", text)
 
 
 def json_escaped(subs: dict[str, str]) -> dict[str, str]:
@@ -306,7 +328,11 @@ def write_project(args: argparse.Namespace, templates: Path, plan: list[tuple[Pa
             rendered = finalise_package_json(apply_substitutions(raw, json_escaped(subs), allow_date=False), args)
         else:
             rendered = (
-                raw if exempt else apply_substitutions(raw, subs, allow_date=rel.startswith("docs/architecture/"))
+                raw
+                if exempt
+                else strip_generated_markers(
+                    apply_substitutions(raw, subs, allow_date=rel.startswith("docs/architecture/"))
+                )
             )
         dest.write_text(rendered, encoding="utf-8")
         if rel in EXECUTABLE_FILES:
