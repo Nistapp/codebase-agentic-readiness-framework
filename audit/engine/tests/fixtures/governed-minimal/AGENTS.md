@@ -36,3 +36,4 @@ affected documentation pages and the ADR index in the same change set.
 - Write for a new engineer who knows Python but not this repository.
 - Put the bottom line first. A done report says what changed, how it was checked and what was not done.
 - For a decision, give two to four options, your recommendation and the default.
+- Mark each claim as checked, inferred or assumed.

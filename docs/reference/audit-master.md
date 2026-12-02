@@ -180,7 +180,8 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `COSMETIC` · scored · engine check · fixed by [`adapt-agents-md`](implement-master.md#adapt-agents-md)
 
-- **Passes when:** the rules exist and name the reader, how to report and how to ask for a decision.
+- **Passes when:** the rules name the reader, a status or done report, what was not done, evidence labels, the decision
+  request and the default.
 - **Why it matters:** Agents report to people and ask them for decisions; without written rules each agent picks its own
   layout and the reader digs for the bottom line ([greenfield/README.md § 5.2 Templates &
   Guides](../../greenfield/README.md#52-templates--guides)).

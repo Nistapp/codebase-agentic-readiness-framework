@@ -119,7 +119,7 @@ long form, with report layouts and decision requests, is
 (`docs/STYLE_GUIDE.md` §3.1).
 
 5.6 **Reports:** a status report says what is done, not done, blocked and next. A done report says what changed,
-how it was checked and what was not done.
+how it was checked and what was not done. Mark each claim as checked, inferred or assumed.
 
 5.7 **Decisions:** give the context, two to four options with pros and cons, your recommendation and the default.
 

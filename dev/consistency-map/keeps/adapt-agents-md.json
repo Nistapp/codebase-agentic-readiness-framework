@@ -728,7 +728,7 @@
     "check": "AGT-12",
     "home": {
       "path": "implement/playbooks/adapt-agents-md.md",
-      "quote": "The section names the confirmed persona, how to report and how to ask for a decision; `PASS` (`partial` for a non-English docs language)",
+      "quote": "The section names the confirmed persona and the other five elements (a status or done report, what was not done, evidence labels, the decision request, the default); `PASS` (`partial` for a non-English docs language)",
       "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/verification"
     },
     "move": "adapt-agents-md/row-17",
@@ -738,7 +738,7 @@
     "check": "AGT-12",
     "home": {
       "path": "implement/playbooks/adapt-agents-md.md",
-      "quote": "The section names the confirmed persona, how to report and how to ask for a decision; `PASS` (`partial` for a non-English docs language)",
+      "quote": "The section names the confirmed persona and the other five elements (a status or done report, what was not done, evidence labels, the decision request, the default); `PASS` (`partial` for a non-English docs language)",
       "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/verification"
     },
     "move": "adapt-agents-md/row-18",
