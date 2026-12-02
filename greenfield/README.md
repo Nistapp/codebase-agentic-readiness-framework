@@ -384,7 +384,7 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
   template's §5 is a short example.
 - **The docs SHOULD read plainly:** few sentences over 25 words (20 in a numbered step), no vague or padded words
   (`simply`, `just`, `in order to` and the like), and a Mermaid diagram on each explanation or tutorial page.
-  `docs/STYLE_GUIDE.md` is the place to state these rules.
+  `docs/COMMUNICATION_RULES.md` states these rules; `docs/STYLE_GUIDE.md` links to them.
 - [**`docs/architecture/README.md`**](templates/docs/architecture/README.md) — ADR index & doc router.
 - [**`docs/architecture/glossary.md`**](templates/docs/architecture/glossary.md) — Domain glossary.
 - [**`docs/templates/adr-template.md`**](templates/docs/templates/adr-template.md) — Architectural Decision Record (living, current-state only — revised in place, never tombstoned).
