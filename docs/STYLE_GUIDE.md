@@ -77,10 +77,16 @@ CI shows them as annotations on the pull request.
 
 ## 5. Form follows content
 
+<!-- portable:start form-intro -->
+
 Choose the form from the kind of content, not from habit. A reader scans a table or a diagram faster than a long
 paragraph.
 
+<!-- portable:end form-intro -->
+
 ### 5.1 The form for each kind of content
+
+<!-- portable:start form-rules -->
 
 | Content | Form | Example |
 |---|---|---|
@@ -104,14 +110,19 @@ changelog and the issue templates.
 
 5.1.5 An existing page changes to this form only when it is touched for another reason.
 
+<!-- portable:end form-rules -->
+
 ### 5.2 A README is a landing page
+
+<!-- portable:start readme-landing-page -->
 
 5.2.1 A repository's root `README.md` holds four things: what the project is, the setup command, how to start it,
 and links into `docs/`. A folder's `README.md` is an index page, like the router in [`README.md`](README.md).
 
-5.2.2 The root README keeps the setup command. Two engine checks look for it in the root files, never in `docs/`:
-`EXEC-03` non-interactive setup path and `TST-04` fast path documented. They read `README.md`, `AGENTS.md`,
-`CLAUDE.md` and `CONTRIBUTING.md`.
+5.2.2 Two commands stay in a root file: the setup command, and the command that runs one test. Two audit checks
+look for them in `README.md`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`, never in `docs/`:\
+a. `EXEC-03` non-interactive setup path reads the setup command.\
+b. `TST-04` fast path documented reads the single-test command.
 
 5.2.3 Everything else moves to `docs/`, by kind of page (section 2):\
 a. Deployment and operations go to a how-to guide.\
@@ -119,6 +130,8 @@ b. Settings go to a reference page.\
 c. Design and behaviour go to an explanation page.
 
 5.2.4 A section that moves leaves a link table behind in the README, so old readers still find it.
+
+<!-- portable:end readme-landing-page -->
 
 5.2.5 The first screen of the root README is a rung 0 page (section 2). The setup command (5.2.2) stays in the
 README, in a "Try it" block below the first screen.

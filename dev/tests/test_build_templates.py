@@ -142,8 +142,8 @@ class ParseJob(unittest.TestCase):
             build_templates.parse_job("rules.json", job_data(slot=[]))
 
     def test_unknown_write_mode_fails(self) -> None:
-        with self.assertRaisesRegex(build_templates.SourceError, "`write` is 'regions'"):
-            build_templates.parse_job("rules.json", job_data(write="regions"))
+        with self.assertRaisesRegex(build_templates.SourceError, "`write` is 'sections'"):
+            build_templates.parse_job("rules.json", job_data(write="sections"))
 
     def test_drop_needs_a_reason(self) -> None:
         with self.assertRaisesRegex(build_templates.SourceError, r"drops\[0\]: `reason` must be"):
@@ -208,6 +208,201 @@ class Main(unittest.TestCase):
             code = build_templates.main(["--check"], root=self.root)
         self.assertEqual(code, 2)
         self.assertIn("holds no job file", err.getvalue())
+
+
+REGION_SOURCE = f"""# Guide
+
+<!-- portable:start intro -->
+
+Pick the form first. Run `make check` after.
+
+<!-- portable:end intro -->
+
+## 5.1 Rules
+
+<!-- portable:start rules -->
+
+5.1.1 A table cell holds one line.
+
+5.1.2 Rule 5.1.1 has no exception. Notes go in `artefacts/`.
+
+<!-- portable:end -->
+
+{S}
+
+Unnamed text, for a whole job.
+
+{E}
+"""
+
+REGION_TARGET = """# Target guide
+
+## 3.1 Form
+
+<!-- generated:start form -->
+
+Old text.
+
+<!-- generated:end form -->
+
+## 3.2 Kept by hand
+
+The owner's own rule.
+"""
+
+REGION_EXPECTED = """# Target guide
+
+## 3.1 Form
+
+<!-- generated:start form -->
+
+Pick the form first. Run `<check_command>` after.
+
+3.1.1 A table cell holds one line.
+
+3.1.2 Rule 3.1.1 has no exception. Notes go in `<scratch_folder>`.
+
+<!-- generated:end form -->
+
+## 3.2 Kept by hand
+
+The owner's own rule.
+"""
+
+
+def region_job(**changes: Any) -> dict[str, Any]:
+    return job_data(
+        write="regions",
+        regions=[{"region": "form", "parts": ["intro", "rules"], "renumber": {"5.1": "3.1"}}],
+        **changes,
+    )
+
+
+class Regions(unittest.TestCase):
+    """The ``regions`` write mode: named source parts fill the generated regions of a hand-kept target."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def space(self, source: str = REGION_SOURCE, target: str | None = REGION_TARGET, **changes: Any) -> Workspace:
+        data = {key: value for key, value in region_job().items() if key in ("write", "regions")}
+        data.update(changes)
+        return Workspace(self.root, source=source, target=target, **data)
+
+    def assert_exit_2(self, space: Workspace, message: str) -> None:
+        before = (self.root / "templates/RULES.md").read_text(encoding="utf-8")
+        code, out, err = space.run("--write")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn(message, err)
+        self.assertEqual((self.root / "templates/RULES.md").read_text(encoding="utf-8"), before)
+
+    def test_write_fills_only_the_region_then_check_is_clean(self) -> None:
+        space = self.space()
+        self.assertEqual(space.run("--check")[0], 1)
+        code, out, _ = space.run("--write")
+        self.assertEqual(code, 0)
+        self.assertIn("wrote templates/RULES.md", out)
+        self.assertEqual((self.root / "templates/RULES.md").read_text(encoding="utf-8"), REGION_EXPECTED)
+        self.assertEqual(space.run("--check"), (0, "", ""))
+
+    def test_stale_region_fails_the_check_with_exit_1(self) -> None:
+        space = self.space(target=REGION_EXPECTED.replace("one line", "two lines"))
+        code, _, err = space.run("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("templates/RULES.md is stale", err)
+
+    def test_a_whole_job_takes_named_and_unnamed_parts(self) -> None:
+        got = build_templates.extract_portable(REGION_SOURCE, "x.md")
+        self.assertEqual(
+            got,
+            "Pick the form first. Run `make check` after.\n\n5.1.1 A table cell holds one line.\n\n"
+            "5.1.2 Rule 5.1.1 has no exception. Notes go in `artefacts/`.\n\nUnnamed text, for a whole job.\n",
+        )
+
+    def test_missing_start_marker_in_the_target_exits_2(self) -> None:
+        space = self.space(target=REGION_TARGET.replace("<!-- generated:start form -->\n", ""))
+        self.assert_exit_2(space, "templates/RULES.md:8: <!-- generated:end form --> has no open region")
+
+    def test_missing_region_in_the_target_exits_2(self) -> None:
+        target = REGION_TARGET.replace("generated:start form", "generated:start other").replace(
+            "generated:end form", "generated:end other"
+        )
+        self.assert_exit_2(self.space(target=target), "no <!-- generated:start form --> marker for the region 'form'")
+
+    def test_unclosed_region_in_the_target_exits_2(self) -> None:
+        space = self.space(target=REGION_TARGET.replace("<!-- generated:end form -->\n", ""))
+        self.assert_exit_2(space, "templates/RULES.md:5: the region 'form' is never closed")
+
+    def test_nested_region_in_the_target_exits_2(self) -> None:
+        target = REGION_TARGET.replace("Old text.", "<!-- generated:start inner -->")
+        self.assert_exit_2(self.space(target=target), "a region starts inside the one opened on line 5")
+
+    def test_region_name_used_twice_in_the_target_exits_2(self) -> None:
+        twice = "<!-- generated:start form -->\n\n<!-- generated:end form -->\n"
+        self.assert_exit_2(self.space(target=REGION_TARGET + "\n" + twice), "the region name 'form' is used twice")
+
+    def test_region_marker_inside_a_line_exits_2(self) -> None:
+        target = REGION_TARGET.replace("Old text.", "Old <!-- generated:end form --> text.")
+        self.assert_exit_2(self.space(target=target), "must stand alone on its line")
+
+    def test_target_region_without_a_job_entry_exits_2(self) -> None:
+        extra = "\n<!-- generated:start extra -->\n\n<!-- generated:end extra -->\n"
+        self.assert_exit_2(self.space(target=REGION_TARGET + extra), "the region 'extra' has no entry")
+
+    def test_missing_named_part_in_the_source_exits_2(self) -> None:
+        source = REGION_SOURCE.replace("portable:start rules", "portable:start other")
+        self.assert_exit_2(self.space(source=source), "no portable part named 'rules' (region 'form' of rules.json)")
+
+    def test_part_name_used_twice_in_the_source_exits_2(self) -> None:
+        source = REGION_SOURCE.replace("portable:start rules", "portable:start intro")
+        self.assert_exit_2(self.space(source=source), "the portable part name 'intro' is used twice (first on line 3)")
+
+    def test_end_marker_with_another_name_exits_2(self) -> None:
+        source = REGION_SOURCE.replace("portable:end intro", "portable:end rules")
+        self.assert_exit_2(self.space(source=source), "the end marker names 'rules'; line 3 opened 'intro'")
+
+    def test_mapped_string_in_no_region_exits_2(self) -> None:
+        source = REGION_SOURCE.replace("Notes go in `artefacts/`.", "Notes go elsewhere.")
+        self.assert_exit_2(self.space(source=source), "'artefacts/' is not in the text of any region")
+
+    def test_renumber_that_matches_nothing_exits_2(self) -> None:
+        regions = [{"region": "form", "parts": ["intro"], "renumber": {"5.1": "3.1"}}]
+        self.assert_exit_2(
+            self.space(regions=regions, slots=[{"local": "make check", "slot": "<check_command>"}]),
+            "`renumber` '5.1' matches no item number 5.1.N",
+        )
+
+    def test_missing_target_exits_2(self) -> None:
+        code, _, err = self.space(target=None).run("--check")
+        self.assertEqual(code, 2)
+        self.assertIn("the target templates/RULES.md of a regions job must exist", err)
+
+    def test_region_name_used_twice_in_the_job_fails(self) -> None:
+        regions = [{"region": "form", "parts": ["intro"]}, {"region": "form", "parts": ["rules"]}]
+        with self.assertRaisesRegex(build_templates.SourceError, r"regions\[1\]: the region name 'form' is used twice"):
+            build_templates.parse_job("rules.json", region_job() | {"regions": regions})
+
+    def test_a_regions_job_needs_regions(self) -> None:
+        with self.assertRaisesRegex(build_templates.SourceError, "needs a non-empty `regions` list"):
+            build_templates.parse_job("rules.json", job_data(write="regions"))
+
+    def test_a_whole_job_must_not_have_regions(self) -> None:
+        with self.assertRaisesRegex(build_templates.SourceError, "`regions` needs `write` to be 'regions'"):
+            build_templates.parse_job("rules.json", job_data(regions=[]))
+
+    def test_bad_region_entries_fail(self) -> None:
+        cases = {
+            "must be lower-case words joined by hyphens": {"region": "Form", "parts": ["intro"]},
+            "`parts` must be a non-empty list": {"region": "form", "parts": []},
+            "`renumber` must be a non-empty object": {"region": "form", "parts": ["intro"], "renumber": {}},
+            "maps a section number to a section number": {"region": "form", "parts": ["intro"], "renumber": {"x": "1"}},
+            "unknown key 'part'": {"region": "form", "part": ["intro"]},
+        }
+        for message, entry in cases.items():
+            with self.subTest(message=message), self.assertRaisesRegex(build_templates.SourceError, message):
+                build_templates.parse_job("rules.json", region_job() | {"regions": [entry]})
 
 
 class RepositoryJobs(unittest.TestCase):

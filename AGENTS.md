@@ -117,7 +117,9 @@ No vendor-specific instruction file exists beside it.
 - The communication rules template in `greenfield/templates/docs/` is generated from the parts of
   `docs/COMMUNICATION_RULES.md` between the `portable` markers, by the jobs in `dev/portable/`. After you change
   that page or a job, run `make update-templates` and commit the template in the same change. Never edit a
-  generated template by hand.
+  generated template by hand. A job with `"write": "regions"` writes only between the
+  `<!-- generated:start <name> -->` and `<!-- generated:end <name> -->` markers of a hand-kept template, from
+  the named `portable` parts of its source. Edit the rest of that template by hand, never the text inside a region.
 - After a deliberate change to a fixture or test that holds a key-shaped string, run `make update-secrets-baseline`
   and review the diff.
 - Never weaken a gate to get green: no `.skip`, no rule turned off, no assertion relaxed. If you cannot pass a gate,
