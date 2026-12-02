@@ -5,7 +5,7 @@
 
 One command::
 
-    build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]
+    build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DIR]
 
 A bundle is what a harness installs and runs with no checkout of this repository: `skills-ref validate`
 (S4.5.2) and an install smoke-run (S4.5.3) both act on it, never on the source tree directly. Both are written
@@ -73,9 +73,20 @@ permissions (``0o644`` for a file, ``0o755`` for a folder or an executable file)
 and no extra field, comment, owner or user ID. So nothing of the build host leaks in: not its file-system order, its
 mtimes, its umask or its user. Two builds of the same commit with the same Python and zlib give the same bytes.
 
+``--dist DIR`` also writes the distribution tree into ``DIR``, after the bundles are built, with or without
+``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness``. It holds ``README.md``,
+``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, and
+each bundle in ``skills/<bundle name>/``, file for file. ``dev/skill_dist.py`` writes it
+(``skill_dist.write_dist``). Every manifest takes its values from the ``distribution`` key of
+``dev/skill-bundles.json`` (:data:`DISTRIBUTION`) and the release version. ``DIR`` is replaced whole, and two builds
+give the same bytes.
+
 Failure behaviour: a source file whose frontmatter ``name`` line or Tools CLI section is missing, or whose
 frontmatter already has a ``metadata`` key, is exit 1. So is ``--archive`` without ``--tag``, ``--tag`` without
-``--archive``, or a tag that is not one file-name part (letters, digits, ``.``, ``_`` and ``-``).
+``--archive``, or a tag that is not one file-name part (letters, digits, ``.``, ``_`` and ``-``). So is a ``--dist``
+folder that holds this repository or a bundle, lies inside a bundle, or is a file. A ``distribution`` key with a
+missing or wrongly typed value stops the build with a tool error, like any other malformed value in
+``dev/skill-bundles.json`` (:func:`load_manifest`).
 """
 
 from __future__ import annotations
@@ -106,16 +117,19 @@ if str(AUDIT_TOOLS) not in sys.path:
     sys.path.insert(0, str(AUDIT_TOOLS))
 
 import _common  # noqa: E402
+import skill_dist  # noqa: E402
 
 INFO = _common.ToolInfo(
     name="build_skills",
     summary="Build the agentic-readiness-audit and agentic-readiness-implement skill bundles under dev/dist/skills/.",
-    synopsis=("build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]",),
+    synopsis=("build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DIR]",),
     writes=(
         "dev/dist/skills/agentic-readiness-audit/ and dev/dist/skills/agentic-readiness-implement/ (SKILL.md, LICENSE, "
         "references/, scripts/), each replaced whole on each run; "
         "--out-dir changes where skills/ itself goes; "
-        "--archive DIR --tag TAG also writes DIR/<bundle name>-<TAG>.zip for each bundle, byte-reproducible."
+        "--archive DIR --tag TAG also writes DIR/<bundle name>-<TAG>.zip for each bundle, byte-reproducible; "
+        "--dist DIR also writes the distribution tree (README.md, LICENSE, .claude-plugin/marketplace.json, "
+        ".claude-plugin/plugin.json, skills/<bundle name>/) into DIR, replaced whole, byte-reproducible."
     ),
 )
 
@@ -229,6 +243,9 @@ _AUDIT = _MANIFEST["audit"]
 _IMPLEMENT = _MANIFEST["implement"]
 _AUDIT_KINDS = _kinds(_AUDIT, "audit")
 _IMPLEMENT_KINDS = _kinds(_IMPLEMENT, "implement")
+
+#: The plugin metadata (`distribution` in `dev/skill-bundles.json`): every manifest of the distribution tree reads it.
+DISTRIBUTION: dict[str, Any] = _MANIFEST["distribution"]
 
 BUNDLE_NAME = str(_AUDIT["name"])
 IMPLEMENT_BUNDLE_NAME = str(_IMPLEMENT["name"])
@@ -643,6 +660,11 @@ def build_parser() -> _common.ToolParser:
         help="also zip each bundle into DIR/<bundle name>-<TAG>.zip, byte-reproducibly (needs --tag)",
     )
     parser.add_argument("--tag", metavar="TAG", help="the release tag in the zip names, for example v0.4.0")
+    parser.add_argument(
+        "--dist",
+        metavar="DIR",
+        help="also write the distribution tree (skills/, manifests, README.md, LICENSE) into DIR, replaced whole",
+    )
     return parser
 
 
@@ -653,6 +675,9 @@ def handler(argv: Sequence[str]) -> _common.Result:
     if args.tag is not None and not _TAG.match(args.tag):
         raise _common.UsageError(f"--tag {args.tag!r} is not one file-name part (letters, digits, '.', '_', '-')")
     out_dir = Path(args.out_dir).expanduser().resolve()
+    dist_dir = None if args.dist is None else Path(args.dist).expanduser().resolve()
+    if dist_dir is not None:
+        skill_dist.check_dist_dir(dist_dir, (out_dir / BUNDLE_NAME, out_dir / IMPLEMENT_BUNDLE_NAME))
     bundle_dir = build_bundle(out_dir)
     implement_dir = build_implement_bundle(out_dir)
     bundles: list[dict[str, object]] = [
@@ -664,10 +689,18 @@ def handler(argv: Sequence[str]) -> _common.Result:
         for bundle, directory in zip(bundles, (bundle_dir, implement_dir), strict=True):
             bundle["archive"] = str(write_archive(directory, archive_dir / archive_name(directory.name, args.tag)))
         summary += f"; zipped both into {archive_dir}"
-    return _common.Result(
-        data={"bundle": str(bundle_dir), "files": bundles[0]["files"], "bundles": bundles},
-        summary=summary,
-    )
+    data: dict[str, object] = {"bundle": str(bundle_dir), "files": bundles[0]["files"], "bundles": bundles}
+    if dist_dir is not None:
+        files = skill_dist.write_dist(
+            dist_dir,
+            (bundle_dir, implement_dir),
+            release_version(),
+            metadata=DISTRIBUTION,
+            license_file=LICENSE_CODE,
+        )
+        data["dist"] = {"path": str(dist_dir), "files": len(files)}
+        summary += f"; wrote the distribution tree, {len(files)} files, to {dist_dir}"
+    return _common.Result(data=data, summary=summary)
 
 
 if __name__ == "__main__":

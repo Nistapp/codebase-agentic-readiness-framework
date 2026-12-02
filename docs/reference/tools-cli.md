@@ -907,10 +907,34 @@ attaches to a release. Each zip holds the bundle's folder at its root. The zips 
 
 Two builds of the same commit with the same Python and zlib give the same bytes, so the same `SHA256SUMS`.
 
+`--dist DIR` also writes the distribution tree into `DIR`, after the bundles are built, with or without `--archive`.
+The tree is the content of the distribution repository `Nistapp/agentic-readiness`, which the release workflow
+fills. [`skill_dist.py`](../../dev/skill_dist.py) writes it:
+
+```text
+README.md                           generated: the source, what each skill does, the install command per harness
+LICENSE                             the bytes of LICENSE-CODE
+.claude-plugin/marketplace.json     a marketplace of one plugin, whose source is "./"
+.claude-plugin/plugin.json          the plugin manifest; version = the release version
+skills/agentic-readiness-audit/     the audit bundle, file for file
+skills/agentic-readiness-implement/ the implement bundle, file for file
+```
+
+One data file drives every manifest. The `distribution` key of `skill-bundles.json` holds the plugin metadata once:
+the plugin and marketplace names, the description, the owner, the licence, the homepage, the keywords, and the source
+and distribution repositories. Each generated file reads its values there; the version comes from
+`.release-please-manifest.json`. A missing or wrongly typed value stops the build. Each generated manifest is an
+adapter in `skill_dist.ADAPTERS`: its path in the tree and a function that returns its text. To serve one more
+harness, add one function and one entry.
+
+`DIR` is replaced whole, so no stale file survives. Two builds of the same commit give the same bytes: no time, user
+or absolute path of the host reaches a file. A copied file keeps the bundle file's mode, and a generated file is
+`0644`. The tree holds no `.claude/skills/` folder, so it never carries the source repository's pointer skills.
+
 **Synopsis**
 
 ```text
-python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]
+python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DIR]
 ```
 
 **Inputs**
@@ -920,19 +944,21 @@ python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG]
 | `--out-dir` | Where to build `skills/` itself (default: `dev/dist/skills`). The bundles always land at `<out-dir>/agentic-readiness-audit/` and `<out-dir>/agentic-readiness-implement/`. |
 | `--archive` | Also zip each bundle into this folder. Needs `--tag`. |
 | `--tag` | The release tag in the zip names, for example `v0.4.0`: `agentic-readiness-audit-v0.4.0.zip`. Needs `--archive`. Letters, digits, `.`, `_` and `-` only. |
+| `--dist` | Also write the distribution tree into this folder, replacing it whole. It may not hold this repository or a bundle, lie inside a bundle, or be a file. |
 
 **Outputs**
 
 `data.bundles` lists both bundles, each with `name`, `bundle` (its path) and `files` (how many files it has).
 With `--archive`, each also has `archive`, the path of its zip.
 `data.bundle` and `data.files` repeat the audit bundle's path and count.
+With `--dist`, `data.dist` holds `path` (the tree's folder) and `files` (how many files the tree has).
 
 **Exit codes**
 
 | Code | When |
 |---|---|
 | `0` | The bundle was built. |
-| `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. |
+| `1` | A source file lacks the frontmatter `name` line or a Tools CLI section the builder rewrites, or its frontmatter already has a `metadata` key. Or `--archive` and `--tag` were not given together, or the tag is not a plain file-name part. Or the `--dist` folder holds this repository or a bundle, lies inside a bundle, or is a file. |
 
 ## progress.py
 

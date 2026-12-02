@@ -1,0 +1,361 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 K. C. Ramakrishna
+
+"""The distribution tree (`build_skills.py --dist`): its layout, its manifests and its README follow
+`dev/skill-bundles.json` and the release version, each skill equals its bundle file for file, two builds agree
+byte for byte, and no pointer skill or hidden folder of the source repository reaches it.
+
+Builds for real, into a temporary folder, once per class: the tree is a copy of this repository's own bundles, so
+a double would prove nothing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any, Sequence
+
+import _dev_paths  # noqa: F401
+import _common
+import build_skills as bs
+import skill_dist
+
+#: The layout of the tree, as Claude Code's single-plugin repository shows it.
+TOP_LEVEL = {"README.md", "LICENSE", ".claude-plugin", "skills"}
+#: Anthropic's directory: at most this many files, each smaller than this many bytes, a README of this many words.
+MAX_FILES = 512
+MAX_FILE_BYTES = 256 * 1024
+MIN_README_WORDS = 40
+
+
+def tree(root: Path) -> dict[str, tuple[bytes, int]]:
+    """Each file under `root` by its POSIX path: its bytes and its permission bits."""
+    return {
+        p.relative_to(root).as_posix(): (p.read_bytes(), p.stat().st_mode & 0o777)
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def call(argv: Sequence[str]) -> tuple[int, dict[str, Any]]:
+    out, err = io.StringIO(), io.StringIO()
+    code = _common.run_tool(bs.INFO, bs.handler, list(argv), stdout=out, stderr=err)
+    return code, json.loads(out.getvalue())
+
+
+def build_dist(root: Path) -> tuple[Path, list[Path], list[str]]:
+    """Build both bundles under `root/skills` and the tree in `root/dist`; return the tree, the bundles, the files."""
+    bundles = [bs.build_bundle(root / "skills"), bs.build_implement_bundle(root / "skills")]
+    dist = root / "dist"
+    files = skill_dist.write_dist(
+        dist, bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+    )
+    return dist, bundles, files
+
+
+class DistTreeTests(unittest.TestCase):
+    _tmp: tempfile.TemporaryDirectory[str]
+    tmp: Path
+    dist: Path
+    bundles: list[Path]
+    files: list[str]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.tmp = Path(cls._tmp.name)
+        cls.dist, cls.bundles, cls.files = build_dist(cls.tmp)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tmp.cleanup()
+
+    def _json(self, relative: str) -> Any:
+        return json.loads((self.dist / relative).read_text(encoding="utf-8"))
+
+    def test_the_tree_holds_exactly_the_expected_entries(self) -> None:
+        self.assertEqual({p.name for p in self.dist.iterdir()}, TOP_LEVEL)
+        self.assertEqual(
+            {p.relative_to(self.dist).as_posix() for p in (self.dist / ".claude-plugin").iterdir()},
+            {relative for relative, _ in skill_dist.ADAPTERS},
+        )
+        self.assertEqual({p.name for p in (self.dist / "skills").iterdir()}, {bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME})
+        self.assertEqual(self.files, sorted(tree(self.dist)))
+
+    def test_each_skill_equals_its_bundle_file_for_file(self) -> None:
+        for bundle in self.bundles:
+            with self.subTest(bundle=bundle.name):
+                self.assertEqual(tree(self.dist / "skills" / bundle.name), tree(bundle))
+
+    def test_the_licence_is_the_bytes_of_license_code(self) -> None:
+        self.assertEqual((self.dist / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
+
+    def test_generated_files_have_a_fixed_mode(self) -> None:
+        for relative in ("README.md", "LICENSE", *(r for r, _ in skill_dist.ADAPTERS)):
+            self.assertEqual((self.dist / relative).stat().st_mode & 0o777, skill_dist.GENERATED_MODE, relative)
+
+    def test_the_marketplace_lists_one_plugin_at_the_root(self) -> None:
+        meta = bs.load_manifest()["distribution"]
+        self.assertEqual(
+            self._json(".claude-plugin/marketplace.json"),
+            {
+                "name": meta["marketplace_name"],
+                "owner": {"name": meta["owner"]},
+                "description": meta["description"],
+                "plugins": [{"name": meta["plugin_name"], "source": "./", "description": meta["description"]}],
+            },
+        )
+
+    def test_the_plugin_manifest_takes_every_value_from_the_metadata(self) -> None:
+        meta = bs.load_manifest()["distribution"]
+        self.assertEqual(
+            self._json(".claude-plugin/plugin.json"),
+            {
+                "name": meta["plugin_name"],
+                "version": bs.release_version(),
+                "description": meta["description"],
+                "author": {"name": meta["owner"]},
+                "homepage": meta["homepage"],
+                "repository": f"https://github.com/{meta['repository']}",
+                "license": meta["license"],
+                "keywords": meta["keywords"],
+            },
+        )
+
+    def test_the_plugin_version_is_the_release_version(self) -> None:
+        released = json.loads((bs.REPO / ".release-please-manifest.json").read_text(encoding="utf-8"))["."]
+        self.assertEqual(self._json(".claude-plugin/plugin.json")["version"], released)
+        self.assertEqual(bs.release_version(), released)
+
+    def test_each_manifest_is_sorted_json_with_a_final_newline(self) -> None:
+        for relative, _ in skill_dist.ADAPTERS:
+            text = (self.dist / relative).read_text(encoding="utf-8")
+            self.assertEqual(text, json.dumps(json.loads(text), indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+
+    def test_the_readme_names_its_source_each_skill_and_each_install_command(self) -> None:
+        meta = bs.load_manifest()["distribution"]
+        readme = (self.dist / "README.md").read_text(encoding="utf-8")
+        first = readme.split("\n\n")[1]
+        self.assertIn(f"https://github.com/{meta['source_repository']}", first)
+        self.assertIn("Do not edit it by hand", first)
+        for name in (bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME):
+            self.assertIn(f"- `{name}`: ", readme)
+        tag = f"v{bs.release_version()}"
+        repo, plugin = meta["repository"], meta["plugin_name"]
+        for command in (
+            f"claude plugin install {plugin} --marketplace {repo}",
+            f"claude plugin marketplace add {repo}",
+            f"claude plugin install {plugin}@{meta['marketplace_name']}",
+            f"gh skill install {repo} --all --pin {tag}",
+            f"npx skills add {repo}@{tag}",
+            f"gemini skills install https://github.com/{repo}.git --path skills",
+        ):
+            self.assertIn(command, readme)
+        self.assertIn("not yet run", readme)
+        self.assertIn("Python 3.11 or newer", readme)
+        self.assertIn(meta["license"], readme)
+        self.assertIn("proprietary repository", readme)
+
+    def test_no_pointer_skill_and_no_hidden_folder_reaches_the_tree(self) -> None:
+        for relative in self.files:
+            parts = relative.split("/")
+            self.assertNotIn(".claude", parts, relative)
+            hidden = [p for p in parts if p.startswith(".") and p != ".claude-plugin"]
+            self.assertEqual(hidden, [], relative)
+        pointers = [p for p in (bs.REPO / ".claude" / "skills").rglob("*") if p.is_file()]
+        self.assertTrue(pointers, "the source repository keeps its pointer skills")
+        pointer_digests = {hashlib.sha256(p.read_bytes()).hexdigest() for p in pointers}
+        for relative, (data, _) in tree(self.dist).items():
+            self.assertNotIn(hashlib.sha256(data).hexdigest(), pointer_digests, relative)
+
+    def test_nothing_of_the_host_reaches_a_file(self) -> None:
+        for marker in (str(self.tmp).encode(), str(bs.REPO).encode()):
+            for relative, (data, _) in tree(self.dist).items():
+                self.assertNotIn(marker, data, relative)
+
+    def test_the_tree_fits_the_limits_of_anthropics_directory(self) -> None:
+        self.assertLessEqual(len(self.files), MAX_FILES)
+        for relative in self.files:
+            self.assertLess((self.dist / relative).stat().st_size, MAX_FILE_BYTES, relative)
+        words = (self.dist / "README.md").read_text(encoding="utf-8").split()
+        self.assertGreaterEqual(len(words), MIN_README_WORDS)
+
+    def test_a_second_build_agrees_byte_for_byte(self) -> None:
+        again = self.tmp / "again"
+        skill_dist.write_dist(
+            again, self.bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+        )
+        self.assertEqual(tree(again), tree(self.dist))
+
+    def test_a_build_into_a_used_folder_leaves_no_stale_file(self) -> None:
+        used = self.tmp / "used"
+        (used / "skills" / "old-skill").mkdir(parents=True)
+        (used / "skills" / "old-skill" / "SKILL.md").write_text("stale\n", encoding="utf-8")
+        (used / "stray.txt").write_text("stale\n", encoding="utf-8")
+        skill_dist.write_dist(
+            used, self.bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+        )
+        self.assertEqual(tree(used), tree(self.dist))
+
+    def test_the_module_holds_no_skill_or_licence_text(self) -> None:
+        source = Path(skill_dist.__file__).read_text(encoding="utf-8")
+        licence_lines = [line for line in bs.LICENSE_CODE.read_text(encoding="utf-8").splitlines() if len(line) > 40]
+        self.assertTrue(licence_lines)
+        for line in licence_lines[:20]:
+            self.assertNotIn(line.strip(), source)
+        for bundle in self.bundles:
+            self.assertNotIn(skill_dist.skill_summary(bundle / "SKILL.md"), source)
+
+
+class AdapterTests(unittest.TestCase):
+    """Each generated file follows the metadata it is given: change a value in a copy and the output changes."""
+
+    def _changed(self) -> dict[str, Any]:
+        meta = dict(bs.load_manifest()["distribution"])
+        for key in bs.DISTRIBUTION_TEXT_KEYS:
+            meta[key] = f"changed-{key}"
+        meta["repository"] = "Changed/distribution"
+        meta["source_repository"] = "Changed/source"
+        meta["homepage"] = "https://example.org/changed"
+        meta["keywords"] = ["changed-keyword"]
+        return meta
+
+    def test_the_plugin_manifest_follows_the_metadata(self) -> None:
+        meta = self._changed()
+        plugin = json.loads(skill_dist.plugin_json(meta, "9.8.7"))
+        self.assertEqual(plugin["name"], meta["plugin_name"])
+        self.assertEqual(plugin["version"], "9.8.7")
+        self.assertEqual(plugin["description"], meta["description"])
+        self.assertEqual(plugin["author"], {"name": meta["owner"]})
+        self.assertEqual(plugin["homepage"], meta["homepage"])
+        self.assertEqual(plugin["repository"], "https://github.com/Changed/distribution")
+        self.assertEqual(plugin["license"], meta["license"])
+        self.assertEqual(plugin["keywords"], meta["keywords"])
+
+    def test_the_marketplace_follows_the_metadata_and_carries_no_version(self) -> None:
+        meta = self._changed()
+        market = json.loads(skill_dist.marketplace_json(meta, "9.8.7"))
+        self.assertEqual(market["name"], meta["marketplace_name"])
+        self.assertEqual(market["owner"], {"name": meta["owner"]})
+        self.assertEqual(
+            market["plugins"], [{"name": meta["plugin_name"], "source": "./", "description": meta["description"]}]
+        )
+        self.assertNotIn("9.8.7", json.dumps(market))
+
+    def test_the_readme_follows_the_metadata_and_the_version(self) -> None:
+        meta = self._changed()
+        readme = skill_dist.readme_text(meta, "9.8.7", [("one-skill", "Does one thing.")])
+        for key in ("display_name", "description", "license", "plugin_name", "marketplace_name"):
+            self.assertIn(meta[key], readme, key)
+        self.assertIn("https://github.com/Changed/source", readme)
+        self.assertIn("Changed/distribution#v9.8.7", readme)
+        self.assertIn("- `one-skill`: Does one thing.", readme)
+        self.assertNotIn("Nistapp", readme)
+
+    def test_the_summary_is_the_first_sentence_of_the_description(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "SKILL.md"
+            skill.write_text("---\nname: x\ndescription: First part. Second part.\n---\n\n# X\n", encoding="utf-8")
+            self.assertEqual(skill_dist.skill_summary(skill), "First part.")
+            skill.write_text("---\nname: x\ndescription: Only one\n---\n", encoding="utf-8")
+            self.assertEqual(skill_dist.skill_summary(skill), "Only one")
+            for text in ("no frontmatter\n", "---\nname: x\n---\n"):
+                skill.write_text(text, encoding="utf-8")
+                with self.assertRaises(_common.ToolError):
+                    skill_dist.skill_summary(skill)
+
+
+class DistDirTests(unittest.TestCase):
+    """The replace step never removes the source repository or a bundle."""
+
+    def test_a_folder_that_holds_the_repository_is_refused(self) -> None:
+        for folder in (bs.REPO, bs.REPO.parent):
+            with self.assertRaises(_common.UsageError):
+                skill_dist.check_dist_dir(folder, ())
+        self.assertTrue((bs.REPO / "dev" / "skill_dist.py").is_file())
+
+    def test_a_folder_that_overlaps_a_bundle_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "skills" / bs.BUNDLE_NAME
+            for folder in (Path(tmp) / "skills", bundle, bundle / "inside"):
+                with self.assertRaises(_common.UsageError):
+                    skill_dist.check_dist_dir(folder, (bundle,))
+            skill_dist.check_dist_dir(Path(tmp) / "dist", (bundle,))
+
+    def test_a_file_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "dist"
+            file.write_text("x\n", encoding="utf-8")
+            with self.assertRaises(_common.UsageError):
+                skill_dist.check_dist_dir(file, ())
+
+
+class HandlerTests(unittest.TestCase):
+    """`build_skills.py --dist`: the path and count it reports, and all three flags at once."""
+
+    _tmp: tempfile.TemporaryDirectory[str]
+    tmp: Path
+    first: tuple[int, dict[str, Any]]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.tmp = Path(cls._tmp.name)
+        cls.first = call(
+            [
+                "--out-dir",
+                str(cls.tmp / "a" / "skills"),
+                "--archive",
+                str(cls.tmp / "a" / "zips"),
+                "--tag",
+                "v9.9.9",
+                "--dist",
+                str(cls.tmp / "a" / "dist"),
+            ]
+        )
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tmp.cleanup()
+
+    def test_dist_reports_its_path_and_file_count(self) -> None:
+        code, envelope = self.first
+        self.assertEqual(code, 0, envelope)
+        dist = self.tmp / "a" / "dist"
+        self.assertEqual(envelope["data"]["dist"], {"path": str(dist.resolve()), "files": len(tree(dist))})
+
+    def test_the_three_flags_work_together(self) -> None:
+        code, envelope = self.first
+        self.assertEqual(code, 0, envelope)
+        for bundle in envelope["data"]["bundles"]:
+            self.assertTrue(Path(bundle["archive"]).is_file(), bundle["name"])
+            self.assertEqual(
+                tree(self.tmp / "a" / "dist" / "skills" / bundle["name"]), tree(Path(bundle["bundle"])), bundle["name"]
+            )
+
+    def test_two_full_builds_agree_byte_for_byte(self) -> None:
+        code, envelope = call(["--out-dir", str(self.tmp / "b" / "skills"), "--dist", str(self.tmp / "b" / "dist")])
+        self.assertEqual(code, 0, envelope)
+        self.assertNotIn("archive", envelope["data"]["bundles"][0])
+        self.assertEqual(tree(self.tmp / "b" / "dist"), tree(self.tmp / "a" / "dist"))
+
+    def test_without_dist_no_tree_is_reported(self) -> None:
+        code, envelope = call(["--out-dir", str(self.tmp / "c" / "skills")])
+        self.assertEqual(code, 0, envelope)
+        self.assertNotIn("dist", envelope["data"])
+
+    def test_a_dist_that_overlaps_the_bundles_is_a_usage_error(self) -> None:
+        out = self.tmp / "d" / "skills"
+        for dist in (out, out / bs.BUNDLE_NAME):
+            code, envelope = call(["--out-dir", str(out), "--dist", str(dist)])
+            self.assertEqual(code, 1, dist)
+            self.assertFalse(envelope["ok"])
+        self.assertFalse(out.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
