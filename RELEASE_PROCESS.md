@@ -275,7 +275,9 @@ After the next promotion, the release pull request uses that version.
 3. It runs `make check` and `make security`. A tag on a red commit publishes nothing.
 4. It runs `python3 audit/engine/build.py`. This builds the reproducible single-file engine, `audit.pyz`.
 5. It runs `make validate-skills`. This builds the `agentic-readiness-audit` and `agentic-readiness-implement` skill
-   bundles and validates both against the Agent Skills specification.
+   bundles and the distribution tree (`dev/dist/skill-dist/`). It validates both skills inside the tree against the
+   Agent Skills specification. The runner has no `claude` command, so the target skips `claude plugin validate`
+   with a notice and passes.
 6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips the two bundles. The zips are
    byte-reproducible: sorted entries, one fixed timestamp and fixed permissions. Then it writes `SHA256SUMS` for
    `audit.pyz` and the two zips.

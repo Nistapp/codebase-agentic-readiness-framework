@@ -482,13 +482,23 @@ security-deps:
 update-secrets-baseline:
 	$(DETECT_SECRETS) scan --baseline .secrets.baseline
 
-# Builds the agentic-readiness-audit and agentic-readiness-implement skill bundles fresh and validates both
-# against the Agent Skills specification (S4.5.2). Not part of `check`: it is not one of the framework's seven verbs, and the
-# validator needs the network the first time, same as `crosscheck`'s reference package.
+# Builds the agentic-readiness-audit and agentic-readiness-implement skill bundles fresh, and the distribution tree
+# that users install (dev/dist/skill-dist/). Validates both skills inside the tree against the Agent Skills
+# specification (S4.5.2, SD1.2.3); they equal the bundles file for file. Then `claude plugin validate --strict` checks
+# the tree's Claude Code manifests when the `claude` command exists; without it the step prints a notice and passes,
+# because CI and release.yml have no `claude`. Not part of `check`: it is not one of the framework's seven verbs, and
+# the validator needs the network the first time, same as `crosscheck`'s reference package.
+SKILL_DIST := dev/dist/skill-dist
 validate-skills:
-	$(PYTHON) dev/build_skills.py
-	$(SKILLS_REF) validate dev/dist/skills/agentic-readiness-audit
-	$(SKILLS_REF) validate dev/dist/skills/agentic-readiness-implement
+	$(PYTHON) dev/build_skills.py --dist $(SKILL_DIST)
+	$(SKILLS_REF) validate $(SKILL_DIST)/skills/agentic-readiness-audit
+	$(SKILLS_REF) validate $(SKILL_DIST)/skills/agentic-readiness-implement
+	@if command -v claude >/dev/null 2>&1; then \
+		echo "claude plugin validate --strict $(SKILL_DIST)"; \
+		claude plugin validate --strict $(SKILL_DIST); \
+	else \
+		echo "validate-skills: skipped claude plugin validate, because the claude command is not installed"; \
+	fi
 
 # Lints the Markdown in DOCS_LINT_PATHS; fails on any violation. Then compares the full-tree count with
 # .quality-baseline.json. The prose check is not part of it: see docs-prose. Needs Node (npx); the first run

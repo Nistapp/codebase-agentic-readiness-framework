@@ -889,11 +889,20 @@ bundle is replaced whole on every run, so a stale file from an earlier build can
   - a link to a carried file points at its place in the bundle;
   - any other relative link becomes plain text that names the framework path. No link leaves the bundle.
 
-`make validate-skills` builds both bundles and validates each with
-[`skills-ref`](https://agentskills.io/specification#validation), the Agent Skills specification's own reference
-validator. It is the PyPI package `skills-ref`, with the CLI entry point `agentskills`. It is a dev-only tool, run
-through `uvx` with a pinned version, and never imported by the tools or the engine. An install smoke-run (S4.5.3)
-acts on the audit bundle.
+`make validate-skills` validates what users install: the distribution tree. It runs three steps in order:
+
+1. `python3 dev/build_skills.py --dist dev/dist/skill-dist` builds both bundles into `dev/dist/skills/` and the
+   distribution tree into `dev/dist/skill-dist/`.
+2. It validates both skills inside the tree, `skills/agentic-readiness-audit` and
+   `skills/agentic-readiness-implement`, with [`skills-ref`](https://agentskills.io/specification#validation). The
+   tree's skills equal the bundles file for file, so the bundles are not validated a second time.
+3. If the `claude` command exists, it runs `claude plugin validate --strict dev/dist/skill-dist` on the tree's
+   Claude Code manifests. A failure fails the target. Without `claude`, it prints one line that says the step was
+   skipped, and passes. CI and `release.yml` have no `claude`, so there the step always skips.
+
+`skills-ref` is the Agent Skills specification's own reference validator: the PyPI package `skills-ref`, with the
+CLI entry point `agentskills`. It is a dev-only tool, run through `uvx` with a pinned version, and never imported
+by the tools or the engine. An install smoke-run (S4.5.3) acts on the audit bundle.
 
 `--archive DIR --tag TAG` also zips each bundle into `DIR/<bundle name>-<TAG>.zip`, the files that `release.yml`
 attaches to a release. Each zip holds the bundle's folder at its root. The zips are byte-reproducible, like
