@@ -111,6 +111,9 @@
         "to": "python3 scripts/tools/"
       }
     ],
+    "greenfield_template_files": [
+      "docs/COMMUNICATION_RULES.md"
+    ],
     "name": "agentic-readiness-implement",
     "own_tool_files": [
       "progress.py",

@@ -877,7 +877,9 @@ bundle is replaced whole on every run, so a stale file from an earlier build can
   the stack profiles, ADR 0003, `spec/command-surface.md` and the spec decisions, the schema docs, and the
   sections of this page for the tools it carries. `scripts/` holds `progress.py`, `check_drift.py`,
   `compare_reports.py` and `validate_report.py` with their private modules, the schema files, `catalogue.json`,
-  and an `engine.py` shim.
+  and an `engine.py` shim. `scripts/templates/` holds the greenfield templates that a tool fills, such as
+  `docs/COMMUNICATION_RULES.md.tmpl`. Each is a byte copy with the suffix `.tmpl` added. Its links are written for
+  the target's copy, so the build does not rewrite them.
   The engine is not copied. The shim loads `engine.py` from the `agentic-readiness-audit` skill installed in the
   same skills folder, so both skills run one engine. A tool that needs the engine without it exits 1 and names the
   missing skill.
