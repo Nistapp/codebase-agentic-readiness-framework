@@ -131,6 +131,7 @@
       "compare_reports.py",
       "check_regressions.py",
       "check_gates.py",
+      "render_template.py",
       "_audit_tools_path.py"
     ],
     "references": [
@@ -224,7 +225,8 @@
           "check_drift.py",
           "compare_reports.py",
           "check_regressions.py",
-          "check_gates.py"
+          "check_gates.py",
+          "render_template.py"
         ],
         "source": "docs/reference/tools-cli.md"
       }

@@ -2,7 +2,7 @@
 
 > **Audience:** Everyone
 > **Source of truth:** each tool's `--describe` output; generated [`tools/CATALOGUE.md`](../../audit/tools/CATALOGUE.md)
-> **Status:** Live for `engine.py`, `validate_report.py`, `report.py`, `render_report.py`, `facts.py`, `recipe_lint.py` (all ten rules, including the generated catalogue) `build_skills.py`, `progress.py` (all commands), `check_drift.py`, `compare_reports.py`, `check_regressions.py`, and `check_gates.py`.
+> **Status:** Live for `engine.py`, `validate_report.py`, `report.py`, `render_report.py`, `facts.py`, `recipe_lint.py` (all ten rules, including the generated catalogue) `build_skills.py`, `progress.py` (all commands), `check_drift.py`, `compare_reports.py`, `check_regressions.py`, `check_gates.py`, and `render_template.py`.
 
 ---
 
@@ -22,6 +22,7 @@
 | [`compare_reports.py`](#compare_reportspy) | Compares two audit reports: which checks and findings moved, and which moves the readiness state explains | Live |
 | [`check_regressions.py`](#check_regressionspy) | Compares two engine reports of one theme worktree: lost passes, regressions, other moves and evidence changes | Live |
 | [`check_gates.py`](#check_gatespy) | Reads a theme's diff for a weakened gate or a dependency the owner did not approve | Live |
+| [`render_template.py`](#render_templatepy) | Fills the slots of a greenfield template, such as the communication rules, with the owner's values | Live |
 
 ## Every tool
 
@@ -1418,4 +1419,55 @@ report-only with `continue-on-error`. A version bump of a declared dependency. A
 | `0` | No finding, or only findings the owner accepted. |
 | `1` | A bad argument: a worktree that is not a folder, a base or theme that is not a commit, git that cannot list the changes, or a missing state file. |
 | `2` | One finding or more; `data.errors` has one line each. The state may also be invalid. |
+| `3` | Internal error. |
+
+## render_template.py
+
+Fills the slots of a greenfield template with the owner's values, so an agent copies the text and never rewrites
+it. The implement recipe uses it for the communication rules: the
+[`adapt-agents-md`](../../implement/playbooks/adapt-agents-md.md) playbook renders the file into the workspace
+and copies it into the target. The source is [`render_template.py`](../../implement/tools/render_template.py).
+
+### Synopsis
+
+```text
+python3 implement/tools/render_template.py TEMPLATE [--set NAME=VALUE ...] [--out PATH --target REPO]
+python3 implement/tools/render_template.py --describe
+```
+
+`TEMPLATE` is a template name. Today there is one: `communication-rules`, the file
+`greenfield/templates/docs/COMMUNICATION_RULES.md`. `dev/build_templates.py` writes it from
+[`docs/COMMUNICATION_RULES.md`](../COMMUNICATION_RULES.md). In the implement skill bundle the tool reads the copy in
+`scripts/templates/`.
+
+Each `--set NAME=VALUE` fills the slot `<NAME>`. The communication rules have seven slots the owner fills:
+
+| Slot | What it holds |
+|---|---|
+| `reader_persona` | The default reader, for example "a new engineer who knows Go, but not this repository or its terms" |
+| `check_command` | The command that runs the gate, for example `make check` |
+| `glossary_links` | A Markdown link to the glossary, relative to the file's folder, or a plain phrase |
+| `example_codes` | Two short codes a new reader would not know, each in a code span |
+| `example_code_names` | The same codes with their names, each in quotes |
+| `mermaid_check` | How to validate a Mermaid block |
+| `scratch_folder` | The folder for temporary notes and plans |
+
+The tool fills `<framework_version>` itself with the release of the tools, so the file's source stamp names the
+framework release that wrote it. A value is written as given and never read again.
+
+### Output
+
+Without `--out`, `data.text` holds the rendered text and the tool writes nothing. With `--out PATH --target REPO`,
+the tool writes the text to `PATH`, a new file, and `data.out` names it. It refuses a `PATH` inside `REPO`, also
+through a symlink, and a `PATH` that exists. Render into the workspace, the folder of the audit report, then copy the
+file. `data` also holds `template`, `source` (the template file read), `framework_version` and `filled`, the slots
+given with `--set`.
+
+### Exit codes
+
+| Code | When |
+|---|---|
+| `0` | Every slot is filled. |
+| `1` | A bad argument: an unknown template, a `--set` that is not `NAME=VALUE`, an unknown or repeated slot, an empty value or one that holds a slot token, `--set framework_version`, `--out` without `--target`, or an `--out` path inside the target, in a missing folder or already there. |
+| `2` | A slot has no value. `data.errors` names each one, and nothing is written. |
 | `3` | Internal error. |

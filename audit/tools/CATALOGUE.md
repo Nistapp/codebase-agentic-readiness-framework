@@ -133,3 +133,14 @@ progress.py record-refs --target REPO --workspace DIR --phase PHASE [--label LAB
 progress.py verify-refs --target REPO --workspace DIR [--label LABEL]
 progress.py accept-ref REF --target REPO --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 ```
+
+## render_template.py
+
+**Version:** 0.1.0  
+**Writes:** With --out PATH --target REPO: the new file PATH, outside REPO. Without --out: nothing.
+
+Fill the slots of a greenfield template, such as the communication rules, with the owner's values.
+
+```text
+render_template.py TEMPLATE [--set NAME=VALUE ...] [--out PATH --target REPO]
+```
