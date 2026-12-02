@@ -1,0 +1,50 @@
+{
+  "about": "A job of dev/build_templates.py. The portable parts of the source, with the map applied, become the target template. Each slot replaces a string that is true only in this repository; the greenfield scaffolder fills it. Each drop removes a string a target has no use for.",
+  "source": "docs/COMMUNICATION_RULES.md",
+  "target": "greenfield/templates/docs/COMMUNICATION_RULES.md",
+  "write": "whole",
+  "slots": [
+    {
+      "local": "a new engineer who knows Git, Python and Markdown, but not this repository or its terms",
+      "slot": "<reader_persona>"
+    },
+    {
+      "local": "make check",
+      "slot": "<check_command>"
+    },
+    {
+      "local": "[`docs/glossary.md`](glossary.md) and\n   [`docs/framework/glossary.md`](framework/glossary.md)",
+      "slot": "<glossary_links>"
+    },
+    {
+      "local": "`T7`, `IDX`, `F-020` or `S4.6`",
+      "slot": "<example_codes>"
+    },
+    {
+      "local": "\"T7 AGENTS.md and governance\", \"`IDX-01` codebase-memory-mcp registered\", \"Discovery and Index (`IDX`)\",\n    \"F-020 style guide\" and \"issue #121 (probe `PATH`)\"",
+      "slot": "<example_code_names>"
+    },
+    {
+      "local": "`make docs-mermaid FILES=<file.md>`",
+      "slot": "<mermaid_check>"
+    },
+    {
+      "local": "artefacts/",
+      "slot": "<scratch_folder>"
+    }
+  ],
+  "drops": [
+    {
+      "local": " (*checked*)",
+      "reason": "The sentence that explains the *checked* mark names dev/prose_check.py, so it stays local."
+    },
+    {
+      "local": "| Recipe files (`SKILL.md`, playbooks, checks) | Section 2 |\n",
+      "reason": "A target has no recipe files."
+    },
+    {
+      "local": "| The recipes' messages to their users | [`audit/prompts/talking-to-the-user.md`](../audit/prompts/talking-to-the-user.md), the recipe copy of sections 1, 2, 4 and 5 |\n",
+      "reason": "A target has no recipes."
+    }
+  ]
+}

@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 /**
  * Warn-only prose check for Markdown. It applies three plain-language rules and prints each finding
  * as `path:line: CODE severity: message`. It never fails on what it finds: the exit code is 0.
+ * The rules live in `docs/COMMUNICATION_RULES.md`: plain language in section 2, diagrams in
+ * section 3. `docs/STYLE_GUIDE.md` sections 8 and 9 link there and add the docs-only parts.
  *
  *   node scripts/docs-prose.mjs [--min-severity notice|warning] [--quiet] [FILE...]
  *

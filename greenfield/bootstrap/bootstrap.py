@@ -103,9 +103,23 @@ MANDATORY_FILES = (
 
 EXECUTABLE_FILES = (".husky/pre-commit", ".husky/commit-msg")
 
+# The slots of the generated communication rules (docs/COMMUNICATION_RULES.md), filled with this scaffold's fixed
+# stack. dev/build_templates.py writes that template from the framework's own page; its map,
+# dev/portable/communication-rules.json, names each slot. A slot added there needs a value here.
+COMMUNICATION_SLOTS = {
+    "<reader_persona>": "a new engineer who knows TypeScript and Node, but not this repository or its terms",
+    "<check_command>": "npm run check",
+    "<glossary_links>": "[`docs/architecture/glossary.md`](architecture/glossary.md)",
+    "<example_codes>": "`ENG-142` or `ADR-0001`",
+    "<example_code_names>": '"ENG-142 login timeout" and "ADR-0001 initial architecture"',
+    "<mermaid_check>": "render it with the Mermaid CLI, or a Mermaid validator",
+    "<scratch_folder>": "artefacts/",
+}
+
 # The placeholders the templates use. None may survive in a generated file outside the document templates, and none
 # may appear in a value given on the command line, where the post-write gate would take it for a leftover.
 PLACEHOLDER_TOKENS = (
+    *COMMUNICATION_SLOTS,
     "<package-name>",
     "<project-name>",
     "<project-description>",
@@ -248,6 +262,7 @@ def build_substitutions(args: argparse.Namespace) -> dict[str, str]:
         "<author>": author,
         "<org>": owner,
         "[@github-handle]": f"@{owner}",
+        **COMMUNICATION_SLOTS,
     }
 
 

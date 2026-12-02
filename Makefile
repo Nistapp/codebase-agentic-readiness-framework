@@ -121,13 +121,13 @@ endif
 ifndef TEST_SUITES_SUBMAKE
 .NOTPARALLEL:
 endif
-.PHONY: help setup format format-check format\:check lint typecheck test $(TEST_SUITES) test-engine-shard test-audit-tools-shard test-dev-shard test-part gate coverage coverage-engine coverage-engine-shard coverage-audit-tools-shard coverage-part coverage-audit-tools coverage-implement-tools coverage-greenfield coverage-combine verify-rules crosscheck recipe-lint recipe-paths adr-lint consistency-map catalogue-check update-catalogue new-check masters-check eval-expected-check update-masters golden check security security-secrets security-deps update-secrets-baseline self-audit update-audit-baseline update-skip-baseline validate-skills ruleset-renumber docs-lint docs-lint-all docs-prose docs-mermaid changelog-fix workflow-lint commit-lint spell spell-fix
+.PHONY: help setup format format-check format\:check lint typecheck test $(TEST_SUITES) test-engine-shard test-audit-tools-shard test-dev-shard test-part gate coverage coverage-engine coverage-engine-shard coverage-audit-tools-shard coverage-part coverage-audit-tools coverage-implement-tools coverage-greenfield coverage-combine verify-rules crosscheck recipe-lint recipe-paths adr-lint consistency-map catalogue-check update-catalogue new-check masters-check eval-expected-check update-masters templates-check update-templates golden check security security-secrets security-deps update-secrets-baseline self-audit update-audit-baseline update-skip-baseline validate-skills ruleset-renumber docs-lint docs-lint-all docs-prose docs-mermaid changelog-fix workflow-lint commit-lint spell spell-fix
 
 help:
 	@echo "verbs: format  format:check (format-check)  lint  typecheck  test  check  security"
 	@echo "parts: test-engine  test-audit-tools  test-implement-tools  test-greenfield  test-dev  test-<suite>-local-<i> (LOCAL_SHARDS=4)  coverage-engine  coverage-audit-tools  coverage-implement-tools  coverage-greenfield  coverage-<suite>-local-<i>  coverage-combine"
 	@echo "ci:    test-part SHARD=<i>  coverage-part SHARD=<i>  coverage-combine SHARDED=1  (and test-<suite>-shard, coverage-<suite>-shard)"
-	@echo "extra: gate (check, security, docs-lint, commit-lint, self-audit, then coverage: the one command before a change)  setup (checks prerequisites, installs nothing)  coverage self-audit  update-audit-baseline  update-skip-baseline  verify-rules  crosscheck  recipe-lint  recipe-paths  adr-lint  consistency-map [CMAP_ARGS=...]  golden GOLDEN_ARGS=...  catalogue-check  update-catalogue  new-check ID=... TITLE=...  masters-check  eval-expected-check  update-masters  workflow-lint  commit-lint  spell  spell-fix  update-secrets-baseline  validate-skills  ruleset-renumber [RULESET_ARGS=check]"
+	@echo "extra: gate (check, security, docs-lint, commit-lint, self-audit, then coverage: the one command before a change)  setup (checks prerequisites, installs nothing)  coverage self-audit  update-audit-baseline  update-skip-baseline  verify-rules  crosscheck  recipe-lint  recipe-paths  adr-lint  consistency-map [CMAP_ARGS=...]  golden GOLDEN_ARGS=...  catalogue-check  update-catalogue  new-check ID=... TITLE=...  masters-check  eval-expected-check  update-masters  templates-check  update-templates  workflow-lint  commit-lint  spell  spell-fix  update-secrets-baseline  validate-skills  ruleset-renumber [RULESET_ARGS=check]"
 	@echo "docs:  docs-lint  docs-lint-all  docs-prose [FILES=...]  docs-mermaid FILES=...  changelog-fix"
 
 # There is nothing to install into the project: the runtime code is standard-library Python and the dev tools run
@@ -430,6 +430,15 @@ masters-check: catalogue-check
 update-masters:
 	$(PYTHON) dev/build_masters.py --write
 
+# The target templates (greenfield/templates/docs/COMMUNICATION_RULES.md) are generated from the portable parts of
+# this repository's pages, by the jobs in dev/portable/. templates-check fails when a template is stale or a job no
+# longer matches its source; update-templates rewrites them. Never edit a generated template by hand.
+templates-check:
+	$(PYTHON) dev/build_templates.py --check
+
+update-templates:
+	$(PYTHON) dev/build_templates.py --write
+
 # The eval-expected files (dev/eval/expected/fixtures/) are generated from the engine's fixture matrix by running the
 # engine on each fixture (a few seconds). eval-expected-check fails when one is stale; run the script without --check
 # to rewrite them.
@@ -456,7 +465,7 @@ RANGE ?= origin/dev..HEAD
 commit-lint:
 	$(PYTHON) dev/commit_lint.py --range $(RANGE)
 
-check: format-check typecheck test verify-rules crosscheck recipe-lint recipe-paths adr-lint masters-check eval-expected-check workflow-lint spell
+check: format-check typecheck test verify-rules crosscheck recipe-lint recipe-paths adr-lint masters-check templates-check eval-expected-check workflow-lint spell
 
 # The gate has two parts. The secrets scan: the baseline lists the deliberate key-shaped strings in the fixtures
 # and tests; a new hit fails the scan. It stays in `security` here, and root AGENTS.md ("Commands") says why; the

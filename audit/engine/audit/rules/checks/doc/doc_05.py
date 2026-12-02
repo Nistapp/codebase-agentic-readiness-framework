@@ -113,7 +113,8 @@ def check_doc05(*, spec, target, inventory, stack, components, session) -> Check
                 evidence=evidence,
                 remediation="Rewrite the worst pages first: split sentences over 25 words, name the real item "
                 "instead of a vague word, and add a Mermaid diagram to each explanation or tutorial page. Put the "
-                "rules in docs/STYLE_GUIDE.md, and add a prose check with a baseline that only goes down.",
+                "rules in the communication rules file under docs/ and link them from docs/STYLE_GUIDE.md, or put "
+                "them in docs/STYLE_GUIDE.md itself. Add a prose check with a baseline that only goes down.",
             ),
         ],
         data=data,

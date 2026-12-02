@@ -1,3 +1,5 @@
+<!-- portable:start -->
+
 # Communications
 
 This page says how to write for people in this repository. It applies to people and AI agents. It covers chat
@@ -12,6 +14,10 @@ By default, write for **a new engineer who knows Git, Python and Markdown, but n
 - Do not assume they know a term from this repository. Define it the first time, or link to the glossary.
 - Do not talk down to them. They are a skilled engineer. They only lack the context.
 - When you are not sure if a sentence is clear, ask: "Can this engineer act on it without asking me?"
+- Pick the reader before you write. If a page is for someone other than the default reader, name them in its
+  first line.
+
+<!-- portable:end -->
 
 ### 1.1 The reader ladder
 
@@ -32,35 +38,42 @@ Pick the reader of a page before you write it. Each page serves one rung of this
   not the mechanism.
 - A page links one rung down for the reader who wants more. It does not make a reader climb two rungs at once.
 
+<!-- portable:start -->
+
 ## 2. Plain-language rules
 
 These rules come from the writing rules of ASD-STE100 (Simplified Technical English). We use only the rules
 that help us. We do not use its fixed word list: technical names are fine.
+
+<!-- portable:end -->
 
 `dev/prose_check.py` checks the rules marked *checked*. A person or an agent applies the others.
 The rules are guidelines. The check reports warnings and notices, and it never blocks a change
 ([ADR 0004](architecture/adrs/0004-plain-language-rules-and-a-prose-check.md)).
 Fix a warning in the change that touches the text. Treat a notice as a hint.
 
+<!-- portable:start -->
+
 1. **Bottom line first.** Put the answer, the result or the decision you need in the first two lines. Put the
    detail after it.
-2. **Short sentences** (*checked*). At most 20 words in a step of a procedure. At most 25 words in other text.
+2. **Short sentences.** (*checked*) At most 20 words in a step of a procedure. At most 25 words in other text.
 3. **One instruction per sentence.** Write steps in the imperative: "Run `make check`", not "You should run it".
 4. **Active voice.** Say who does what: "The engine reads the file", not "The file is read".
 5. **One word, one meaning.** Use the term from the glossary every time. Do not change words for variety.
-   The glossaries are [`docs/glossary.md`](glossary.md) and
+   Terms are defined in [`docs/glossary.md`](glossary.md) and
    [`docs/framework/glossary.md`](framework/glossary.md).
-6. **No vague or padded words** (*checked*). Do not write `simply`, `just`, `obviously`, `clearly`,
-   `basically`, `easily`, `utilize`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real items instead
-   of `etc.`.
+6. **No vague or padded words.** (*checked*) Do not write `simply`, `just`, `obviously`, `clearly`,
+   `basically`, `easily`, `utilize`, `utilise`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real
+   items instead of `etc.`.
 7. **An example before the rule.** Show one concrete case first. Then state the general rule.
 8. **Exact facts.** Give the file path, the command, the number and the unit. Write "3 of 11 checks", not
    "some checks".
 9. **Code names in code spans.** Write file names, commands, check IDs and keys as `code`.
 10. **Name every code.** A reader who is new here does not know what `T7`, `IDX`, `F-020` or `S4.6` means.
-    Put the name next to the code each time, in the same sentence or table cell. Examples: "T7 AGENTS.md
-    and governance", "`IDX-01` codebase-memory-mcp registered", "Discovery and Index (`IDX`)", "F-020 style
-    guide" and "issue #121 (probe `PATH`)". Write other short forms out in full ("environment", not "env").
+    Put the name next to the code each time, in the same sentence or table cell. Examples:
+    "T7 AGENTS.md and governance", "`IDX-01` codebase-memory-mcp registered", "Discovery and Index (`IDX`)",
+    "F-020 style guide" and "issue #121 (probe `PATH`)".
+    Write other short forms out in full ("environment", not "env").
     Keep a short form that every engineer knows, such as CI, PR or URL.
 
 ### Example
@@ -75,6 +88,8 @@ The "before" text breaks rules 2, 3, 4 and 6 on purpose, so the check skips it.
 > After: Run `make check` before you propose a change. CI runs the same command.
 
 <!-- prose-check on -->
+
+<!-- portable:end -->
 
 ### 2.1 Extra rules for rung 0 and rung 1 pages
 
@@ -113,6 +128,8 @@ Example: the first line of a front page.
 
 The "before" line breaks rules 1 and 6: it claims an outcome that nobody has measured. It also uses a term the
 reader must guess ("spaghettification").
+
+<!-- portable:start -->
 
 ## 3. Diagrams
 
@@ -199,3 +216,5 @@ When you ask several questions, number them and letter the options. Then the rea
 | Documentation pages | Sections 1 to 3, plus [`docs/STYLE_GUIDE.md`](STYLE_GUIDE.md) |
 | Recipe files (`SKILL.md`, playbooks, checks) | Section 2 |
 | The recipes' messages to their users | [`audit/prompts/talking-to-the-user.md`](../audit/prompts/talking-to-the-user.md), the recipe copy of sections 1, 2, 4 and 5 |
+
+<!-- portable:end -->
