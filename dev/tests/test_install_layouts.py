@@ -163,7 +163,7 @@ class InstallLayoutTests(unittest.TestCase):
         plugin = json.loads((self.dist / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(market["name"], bs.DISTRIBUTION["marketplace_name"])
         self.assertEqual(plugin["name"], bs.DISTRIBUTION["plugin_name"])
-        cache = home / ".claude" / "plugins" / "cache" / market["name"] / plugin["name"] / plugin["version"]
+        cache: Path = home / ".claude" / "plugins" / "cache" / market["name"] / plugin["name"] / plugin["version"]
         shutil.copytree(self.dist, cache)
         return cache / "skills"
 
