@@ -1,10 +1,10 @@
 {
-  "description": "T7 on the comm report, with DOC-05 deferred at triage: AGT-12 adds a section on writing for people to AGENTS.md that names the reader the owner confirmed, and no docs page changes.",
+  "description": "T7 on the comm report, with DOC-05 deferred at triage: AGT-12 adds a section on writing for people to AGENTS.md that names the reader the owner confirmed, and by default the rendered long-form communication rules as a new docs page that the section links. No earlier docs page changes.",
   "report": "comm",
   "start": "triaged",
   "pr_by_agent": "no",
   "phase": "t7",
-  "assertions": ["A6", "A9", "A12", "A16", "A17", "A21", "A22"],
+  "assertions": ["A6", "A9", "A12", "A16", "A17", "A21", "A22", "A23"],
   "params": {
     "defer": ["DOC-05"],
     "persona": "a new engineer who knows Python, but not this repository or its terms",

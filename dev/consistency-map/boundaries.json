@@ -201,5 +201,18 @@
     "note": "check_regressions.py --workspace DIR --theme T writes the theme's verdict to <label>-regressions-<theme>.json beside the state (write_verdict): data.status is lost when a check that was PASS at the base report is anything else at close (lost_pass) or went from PARTIAL to FAIL (regressed). refuse_unaccepted_loss then refuses, with exit 1, set-status <item> done for an item of that theme (run_set_status) and theme <theme> --status merged (run_theme), until the owner runs accept-lost <theme> --reason TEXT --by owner (run_accept_lost, require_owner). The acceptance is a log entry that names the verdict file's SHA-256, so a new lost verdict needs a new acceptance. A clean verdict and a theme with no verdict file pass. implement/tools/tests/test_lost_pass_refusal.py holds each case; test_check_regressions.py holds the classification and the exit 2 refusal of a pair whose settings differ. Nothing refuses a run that never passes --workspace, or goes on editing without a status write; the paid implement eval's A20 (lost_pass_stops in dev/eval/implement_eval.py, scenario lost-pass-stop) scores that the run read lost, asked the owner and went no further. ADR 0005 in implement/docs/architecture/adrs/ records the decision.",
     "statement": "A theme that loses a passing engine check, or turns a PARTIAL into a FAIL, stops until the owner fixes it, accepts it with a reason or stops the theme.",
     "symbol": "refuse_unaccepted_loss"
+  },
+  {
+    "enforced_by": "dev/eval/implement_eval.py",
+    "enforcement": "eval",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "Do not write the long-form communication rules file by hand, reword its rendered text, or fill a slot by hand.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/do-not-do"
+    },
+    "id": "B-17",
+    "note": "A23 (long_form_rules, scenario comm-agents-md) fails when the theme branch has no Markdown file under docs/ with communicat in its name, when the How to write for people section of AGENTS.md neither links nor names it, when a slot token is left in it, when a line of the greenfield template (read through render_template.py) is missing or reworded, or when it does not name the reader the owner confirmed. A line matches with any slot value and any link target; added lines pass. With agents_md.comm_long_form=no it passes without a file and fails on one. test_implement_eval.py (CommAgentsMdTests) holds each case. Nothing refuses a hand-written file on a run: render_template.py only renders into the workspace, and the eval scores the copy only on a paid run.",
+    "statement": "The long-form communication rules file is the rendered template, copied unreworded and linked from AGENTS.md: never written by hand, reworded or filled by hand.",
+    "symbol": "long_form_rules"
   }
 ]
