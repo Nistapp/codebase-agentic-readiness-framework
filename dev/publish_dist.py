@@ -64,9 +64,7 @@ BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 INFO = NetworkToolInfo(
     name="publish_dist",
     summary=f"Publish the distribution tree to {REPOSITORY}: one commit and one tag per release.",
-    synopsis=(
-        "publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote URL] [--branch main] [--dry-run]",
-    ),
+    synopsis=("publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote URL] [--branch main] [--dry-run]",),
     writes=(
         "nothing in this repository; a temporary clone of --remote, removed at the end. It pushes --branch and the "
         "annotated tag TAG to --remote in one atomic push, unless --dry-run."
@@ -76,7 +74,7 @@ INFO = NetworkToolInfo(
 _TAG = re.compile(r"^v(\d+\.\d+\.\d+)\Z")
 _SHA = re.compile(r"^[0-9a-f]{7,64}\Z")
 _BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
-#: The user and password part of a URL, such as `https://user:token@host/`.
+#: The user and password part of a URL: the text between `://` and `@`.
 _URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/@\s]+@")
 #: Variables that would point git at another repository than the temporary clone (a git hook sets them).
 _GIT_LOCATION_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE")
