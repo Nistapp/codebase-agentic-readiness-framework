@@ -718,9 +718,9 @@
   {
     "binding": "section",
     "check": "AGT-12",
-    "note": "A heading outside a fence that matches communicat*, write for people, how to write, reporting and others opens a section with its subsections; a Markdown file whose name holds communicat, named in a link or code span, is read whole. Three element word groups must appear in those bodies and files together.",
+    "note": "A heading outside a fence that matches communicat*, write for people, how to write, reporting and others opens a section with its subsections; a Markdown file whose name holds communicat, named in a link or code span, is read whole. Six element phrase groups must appear in those bodies and files together: a bare 'default', 'checked' or 'report' does not count.",
     "source": "engine",
-    "threshold": "the reader, how to report and how to ask for a decision",
+    "threshold": "the reader, a status or done report, what was not done, evidence labels, the decision request and the default",
     "what": {
       "kind": "word-list"
     },

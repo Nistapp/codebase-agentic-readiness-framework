@@ -1064,6 +1064,7 @@ class CommAgentsMdTests(ScenarioCase):
         section = (
             f"\n## How to write for people\n\n- **Reader:** write for {persona}.\n"
             "- **Bottom line first.**\n- **Reports:** a status report says what is done, not done, blocked and next.\n"
+            "  Mark each claim as checked, inferred or assumed.\n"
             "- **Decisions:** give the options, your recommendation and the default.\n"
         )
         self.commit_file(tree, "AGENTS.md", text + section, "docs: add how to write for people")

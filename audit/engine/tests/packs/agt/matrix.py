@@ -29,6 +29,7 @@ ROWS: dict[str, dict[str, str]] = {
     "agt-09-no-release": {"AGT-09": "PARTIAL"},
     "agt-09-ruleset-branch-unnamed": {"AGT-09": "PARTIAL"},
     "agt-12-no-rules": {"AGT-09": "PASS", "AGT-12": "FAIL"},
+    "agt-12-three-elements": {"AGT-12": "PARTIAL", "AGT-13": "PASS"},
     "agt-13-no-conventions": {"AGT-12": "PASS", "AGT-13": "FAIL"},
     "agt-10-deferred": {"AGT-10": "FAIL"},
     "agt-10-deferred-dot-folder": {"AGT-10": "FAIL"},

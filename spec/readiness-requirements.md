@@ -139,8 +139,15 @@ The instruction file MUST consist of instructions that are specific to the repos
 
 ### REQ-SH-060 — Communication rules stated
 
-The instruction file SHOULD state how agents write for people. The rules name who the reader is, how an agent
-reports its work, and how it asks a person for a decision. They sit in a section of the file or in a file it links.
+The instruction file SHOULD state how agents write for people. The rules sit in a section of the file, in a file it
+links, or in both read together. They name six elements:
+
+1. who the reader is;
+2. the layout of a status or done report;
+3. what was not done: skipped steps, known gaps and failures;
+4. evidence labels: each claim is marked as checked, inferred or assumed;
+5. the decision request: the options and a recommendation;
+6. the default: what happens if no answer comes.
 
 - **Phase:** 1
 - **Verification:** automated
