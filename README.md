@@ -144,7 +144,8 @@ you install. [Install the skills](docs/how-to/install-the-skills.md)
 Linux is tested. On macOS, the tools were tested in CI until November 2026, and the Claude Code path is not yet
 checked by hand. Continuous macOS testing is planned
 ([issue #82](https://github.com/Nistapp/codebase-agentic-readiness-framework/issues/82)). Install Python 3.11 or
-newer there, for example with Homebrew. Windows is not tested; WSL may work.
+newer there, for example with Homebrew. Windows is not tested; WSL may work. Where `python3` is not a command, see
+[Run the tools where python3 is missing](docs/how-to/install-the-skills.md#run-the-tools-where-python3-is-missing).
 
 ## Contributing
 

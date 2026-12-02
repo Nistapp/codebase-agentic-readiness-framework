@@ -18,6 +18,7 @@ want the skills inside another project instead.
 
 > [!NOTE]
 > Native Windows is not tested. A stock Windows has no `unzip` or `sha256sum`, and `python3` may be `py` there.
+> To run the tools there, see [Run the tools where python3 is missing](#run-the-tools-where-python3-is-missing).
 
 ---
 
@@ -188,6 +189,24 @@ python3 scripts/tools/engine.py --describe
 ```
 
 Expect exit 0 and one JSON envelope with `"ok": true`.
+
+## Run the tools where python3 is missing
+
+The tools need Python 3.11 or newer. Every tool command is written as `python3 scripts/tools/<tool>.py`. Where
+`python3` is not a command, for example on native Windows, run the same command with another launcher:
+
+```text
+py -3 scripts/tools/<tool>.py
+python scripts/tools/<tool>.py
+```
+
+Use `python` only when it runs Python 3.11 or newer. Tell the agent once, at the start of a session, for example:
+"Run every `python3` command of the skill as `py -3`."
+
+Reason: this gives one way to run a tool on every system, and a skill needs no extra launcher file.
+
+This is assumed from the documented behaviour of the Python launcher for Windows (`py`), not tested on Windows.
+Native Windows stays untested.
 
 ## Troubleshooting
 
