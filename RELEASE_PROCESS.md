@@ -288,7 +288,7 @@ After the next promotion, the release pull request uses that version.
 9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
    tree with `python3 dev/build_skills.py --dist <folder>`. Then `dev/publish_dist.py` replaces the whole content of
    the distribution repository `Nistapp/agentic-readiness` with the tree. It makes one commit that names the source
-   repository, the tag and the source commit, and it pushes the same tag
+   repository, the tag and the source commit. It pushes the same tag
    ([ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md)).
    - Skip rule: while the secret `DIST_DEPLOY_KEY` is empty, the job prints a notice, publishes nothing and passes.
      So the release succeeds before the
