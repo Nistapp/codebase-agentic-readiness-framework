@@ -22,6 +22,10 @@ bundle that `dev/build_skills.py` builds carries a `LICENSE` file with the AGPL 
 SPDX identifiers: `AGPL-3.0-or-later` for code, `MIT-0` for templates, and `GFDL-1.3-only` for documentation,
 schemas and published outputs.
 
+Some templates are generated from the portable parts of a documentation page. One example is the communication
+rules template, which `dev/build_templates.py` writes from `docs/COMMUNICATION_RULES.md`. The page keeps GFDL 1.3.
+The copyright holder also offers its portable parts under MIT-0, through the template.
+
 > [!NOTE]
 > The AGPL covers the tools, not the repositories they analyse. Reports that you produce on your own repositories are yours; the tools place no licence on them. Outputs this project publishes as examples are GFDL 1.3.
 
