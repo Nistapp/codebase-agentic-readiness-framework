@@ -441,13 +441,14 @@ def tree_bytes(root: Path) -> dict[str, bytes]:
 
 
 class ArchiveTests(unittest.TestCase):
-    """`--archive DIR --tag TAG`: the release zips are byte-reproducible and unpack to the bundle folders."""
+    """`--archive DIR --tag TAG`: one release zip holds both bundles, byte-reproducibly, and unpacks to their folders."""
 
     TAG = "v9.8.7"
+    NAMES = (bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME)
     _tmp: tempfile.TemporaryDirectory[str]
     tmp: Path
     envelope: dict[str, Any]
-    zips: dict[str, bytes]
+    zip_bytes: bytes
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -458,69 +459,72 @@ class ArchiveTests(unittest.TestCase):
         )
         assert code == 0, err
         cls.envelope = envelope
-        cls.zips = {
-            name: (cls.tmp / "first" / bs.archive_name(name, cls.TAG)).read_bytes()
-            for name in (bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME)
-        }
+        cls.zip_bytes = (cls.tmp / "first" / bs.archive_name(cls.TAG)).read_bytes()
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls._tmp.cleanup()
 
-    def test_handler_reports_each_archive_under_its_release_name(self) -> None:
-        archives = [Path(b["archive"]).name for b in self.envelope["data"]["bundles"]]
-        self.assertEqual(
-            archives, [f"agentic-readiness-audit-{self.TAG}.zip", f"agentic-readiness-implement-{self.TAG}.zip"]
-        )
+    def test_handler_reports_the_one_archive_under_its_release_name(self) -> None:
+        self.assertEqual(Path(self.envelope["data"]["archive"]).name, f"agentic-readiness-skills-{self.TAG}.zip")
+        self.assertEqual([p.name for p in (self.tmp / "first").iterdir()], [f"agentic-readiness-skills-{self.TAG}.zip"])
+        self.assertTrue(all("archive" not in bundle for bundle in self.envelope["data"]["bundles"]))
+
+    def test_the_archive_is_named_after_the_distribution_repository(self) -> None:
+        self.assertEqual(bs.ARCHIVE_STEM, bs.DISTRIBUTION["repository"].split("/")[1])
 
     def test_a_second_build_gives_the_same_bytes(self) -> None:
         argv = ["--out-dir", str(self.tmp / "skills2"), "--archive", str(self.tmp / "second"), "--tag", self.TAG]
         code, _, err = call(argv)
         self.assertEqual(code, 0, err)
-        for name, first in self.zips.items():
-            second = (self.tmp / "second" / bs.archive_name(name, self.TAG)).read_bytes()
-            self.assertEqual(first, second, name)
+        self.assertEqual(self.zip_bytes, (self.tmp / "second" / bs.archive_name(self.TAG)).read_bytes())
 
     def test_touching_every_mtime_and_mode_in_a_bundle_changes_no_byte(self) -> None:
         # A copy of each bundle with every mtime moved and every file's mode narrowed, as another host or umask would
-        # leave it: the zip of it is still the first build's, byte for byte.
+        # leave it: the zip of the copies is still the first build's, byte for byte.
         later = 2_000_000_000
-        for name, first in self.zips.items():
+        copies = []
+        for name in reversed(self.NAMES):  # another order of the arguments too
             bundle = self.tmp / "touched" / name
             shutil.copytree(self.tmp / "skills" / name, bundle)
             for path in [*bundle.rglob("*"), bundle]:
                 if path.is_file():
                     path.chmod(0o600)
                 os.utime(path, (later, later))
-            again = bs.write_archive(bundle, self.tmp / "touched" / bs.archive_name(name, self.TAG)).read_bytes()
-            self.assertEqual(first, again, name)
+            copies.append(bundle)
+        again = bs.write_archive(copies, self.tmp / "touched" / bs.archive_name(self.TAG)).read_bytes()
+        self.assertEqual(self.zip_bytes, again)
 
     def test_entries_are_sorted_with_fixed_timestamp_and_permissions(self) -> None:
-        for name, data in self.zips.items():
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                infos = zf.infolist()
-            names = [i.filename for i in infos]
-            self.assertEqual(names[0], f"{name}/")
-            self.assertEqual(names, sorted(names, key=lambda n: n.rstrip("/").split("/")), name)
-            self.assertTrue(all(n.startswith(f"{name}/") for n in names), name)
-            for info in infos:
-                self.assertEqual(info.date_time, bs.ARCHIVE_DATE_TIME, info.filename)
-                self.assertEqual(info.create_system, 3, info.filename)
-                self.assertEqual(info.extra, b"", info.filename)
-                mode = info.external_attr >> 16
-                if info.is_dir():
-                    self.assertEqual(mode, stat.S_IFDIR | 0o755, info.filename)
-                    self.assertEqual(info.compress_type, zipfile.ZIP_STORED, info.filename)
-                else:
-                    self.assertEqual(mode, stat.S_IFREG | 0o644, info.filename)
-                    self.assertEqual(info.compress_type, zipfile.ZIP_DEFLATED, info.filename)
+        with zipfile.ZipFile(io.BytesIO(self.zip_bytes)) as zf:
+            infos = zf.infolist()
+        names = [i.filename for i in infos]
+        self.assertEqual({n.split("/")[0] for n in names}, set(self.NAMES))
+        self.assertEqual(names[0], f"{self.NAMES[0]}/")
+        self.assertEqual(names, sorted(names, key=lambda n: n.rstrip("/").split("/")))
+        for info in infos:
+            self.assertEqual(info.date_time, bs.ARCHIVE_DATE_TIME, info.filename)
+            self.assertEqual(info.create_system, 3, info.filename)
+            self.assertEqual(info.extra, b"", info.filename)
+            mode = info.external_attr >> 16
+            if info.is_dir():
+                self.assertEqual(mode, stat.S_IFDIR | 0o755, info.filename)
+                self.assertEqual(info.compress_type, zipfile.ZIP_STORED, info.filename)
+            else:
+                self.assertEqual(mode, stat.S_IFREG | 0o644, info.filename)
+                self.assertEqual(info.compress_type, zipfile.ZIP_DEFLATED, info.filename)
 
-    def test_each_zip_unpacks_to_the_bundle_folder(self) -> None:
-        for name, data in self.zips.items():
-            out = self.tmp / "unpacked" / name
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                zf.extractall(out)
+    def test_the_zip_unpacks_to_both_bundle_folders(self) -> None:
+        out = self.tmp / "unpacked"
+        with zipfile.ZipFile(io.BytesIO(self.zip_bytes)) as zf:
+            zf.extractall(out)
+        self.assertEqual(sorted(p.name for p in out.iterdir()), sorted(self.NAMES))
+        for name in self.NAMES:
             self.assertEqual(tree_bytes(out / name), tree_bytes(self.tmp / "skills" / name), name)
+
+    def test_two_bundles_with_one_folder_name_are_refused(self) -> None:
+        with self.assertRaises(_common.ToolError):
+            bs.write_archive([self.tmp / "a" / "same", self.tmp / "b" / "same"], self.tmp / "dup.zip")
 
     def test_archive_ignores_creation_order_mtimes_and_permissions_but_keeps_the_exec_bit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -540,7 +544,7 @@ class ArchiveTests(unittest.TestCase):
                 tool.chmod(0o700)
                 for path in [*bundle.rglob("*"), bundle]:
                     os.utime(path, (when, when))
-                built.append(bs.write_archive(bundle, Path(tmp) / label / "bundle.zip").read_bytes())
+                built.append(bs.write_archive([bundle], Path(tmp) / label / "bundle.zip").read_bytes())
             self.assertEqual(built[0], built[1])
             with zipfile.ZipFile(io.BytesIO(built[0])) as zf:
                 self.assertEqual(

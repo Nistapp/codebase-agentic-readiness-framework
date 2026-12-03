@@ -12,7 +12,7 @@
 * ``list_checks``: the output of ``--list-checks``, as text and as JSON;
 * ``tools_describe``: the ``--describe`` output of each tool in ``audit/tools/`` and ``implement/tools/``;
 * ``catalogue``: ``audit/catalogue.json``;
-* ``skill_zips``: the two skill archives that ``dev/build_skills.py --archive DIR --tag golden`` writes;
+* ``skill_zips``: the skills archive (both skills) that ``dev/build_skills.py --archive DIR --tag golden`` writes;
 
 and the ruleset hash, the ruleset revision and the engine version as plain values (``ruleset``).
 
@@ -29,7 +29,7 @@ What makes the digest the same on every run and every machine:
 * Every fixture is copied into a temporary git repository by the engine's own ``test_fixture_matrix.prepare``,
   which is reused, not copied. So the digest does not depend on whether the checkout is a git work tree. Git's
   global ignore file of the host still applies to the copy.
-* The skill archives are byte-reproducible (``build_skills.write_archive``) and are built with the fixed tag
+* The skills archive is byte-reproducible (``build_skills.write_archive``) and are built with the fixed tag
   ``golden``.
 
 Not covered: the Markdown renderings of a report, the tools' outputs other than ``--describe`` (their own tests

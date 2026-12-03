@@ -909,8 +909,8 @@ bundle is replaced whole on every run, so a stale file from an earlier build can
 CLI entry point `agentskills`. It is a dev-only tool, run through `uvx` with a pinned version, and never imported
 by the tools or the engine. An install smoke-run (S4.5.3) acts on the audit bundle.
 
-`--archive DIR --tag TAG` also zips each bundle into `DIR/<bundle name>-<TAG>.zip`, the files that `release.yml`
-attaches to a release. Each zip holds the bundle's folder at its root. The zips are byte-reproducible, like
+`--archive DIR --tag TAG` also zips both bundles into one `DIR/agentic-readiness-skills-<TAG>.zip`, the file that
+`release.yml` attaches to a release. The zip holds each bundle's folder at its root. It is byte-reproducible, like
 `audit.pyz`:
 
 - the entries are in sorted path order;
@@ -965,14 +965,14 @@ python3 dev/build_skills.py [--out-dir DIR] [--archive DIR --tag TAG] [--dist DI
 | Argument | Meaning |
 |---|---|
 | `--out-dir` | Where to build `skills/` itself (default: `dev/dist/skills`). The bundles always land at `<out-dir>/agentic-readiness-audit/` and `<out-dir>/agentic-readiness-implement/`. |
-| `--archive` | Also zip each bundle into this folder. Needs `--tag`. |
-| `--tag` | The release tag in the zip names, for example `v0.4.0`: `agentic-readiness-audit-v0.4.0.zip`. Needs `--archive`. Letters, digits, `.`, `_` and `-` only. |
+| `--archive` | Also zip both bundles into one file in this folder. Needs `--tag`. |
+| `--tag` | The release tag in the zip name, for example `v0.4.0`: `agentic-readiness-skills-v0.4.0.zip`. Needs `--archive`. Letters, digits, `.`, `_` and `-` only. |
 | `--dist` | Also write the distribution tree into this folder, replacing it whole. It may not hold this repository or a bundle, lie inside a bundle, or be a file. An existing folder must be empty or an earlier tree, one that holds `.claude-plugin/plugin.json`. |
 
 **Outputs**
 
 `data.bundles` lists both bundles, each with `name`, `bundle` (its path) and `files` (how many files it has).
-With `--archive`, each also has `archive`, the path of its zip.
+With `--archive`, `data.archive` is the path of the one zip that holds both.
 `data.bundle` and `data.files` repeat the audit bundle's path and count.
 With `--dist`, `data.dist` holds `path` (the tree's folder) and `files` (how many files the tree has).
 

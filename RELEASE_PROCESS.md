@@ -278,12 +278,12 @@ After the next promotion, the release pull request uses that version.
    bundles and the distribution tree (`dev/dist/skill-dist/`). It validates both skills inside the tree against the
    Agent Skills specification. The runner has no `claude` command, so the target skips `claude plugin validate`
    with a notice and passes.
-6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips the two bundles. The zips are
-   byte-reproducible: sorted entries, one fixed timestamp and fixed permissions. Then it writes `SHA256SUMS` for
-   `audit.pyz` and the two zips.
-7. It signs build provenance for the three files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
+6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips both skills into one file,
+   `agentic-readiness-skills-vX.Y.Z.zip`. The zip is byte-reproducible: sorted entries, one fixed timestamp and fixed
+   permissions. Then it writes `SHA256SUMS` for `audit.pyz` and the zip.
+7. It signs build provenance for the two files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
    the attestation. The signed bundle is written to `vX.Y.Z.sigstore.json`.
-8. It attaches the five files to the GitHub release. If the tag has no release (a run started by hand), it creates
+8. It attaches the four files to the GitHub release. If the tag has no release (a run started by hand), it creates
    one.
 9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
    tree with `python3 dev/build_skills.py --dist <folder>`. Then `dev/publish_dist.py` replaces the whole content of
@@ -507,7 +507,7 @@ promotion ([Step 1](#step-1-make-sure-that-dev-is-ready)):
       a merge commit.
 - [ ] The release pull request shows the version you expect, its `CHANGELOG.md` entry reads well, and it is merged
       with a merge commit.
-- [ ] `release.yml` passed; the release lists `audit.pyz`, both skill zips, `SHA256SUMS` and `vX.Y.Z.sigstore.json`;
+- [ ] `release.yml` passed; the release lists `audit.pyz`, `agentic-readiness-skills-vX.Y.Z.zip`, `SHA256SUMS` and `vX.Y.Z.sigstore.json`;
       `sha256sum -c SHA256SUMS` passes on the downloads; and
       `gh attestation verify audit.pyz --repo Nistapp/codebase-agentic-readiness-framework --source-ref refs/tags/vX.Y.Z`
       passes.

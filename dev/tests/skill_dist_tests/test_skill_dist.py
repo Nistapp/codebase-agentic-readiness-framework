@@ -560,8 +560,8 @@ class HandlerTests(unittest.TestCase):
     def test_the_three_flags_work_together(self) -> None:
         code, envelope = self.first
         self.assertEqual(code, 0, envelope)
+        self.assertTrue(Path(envelope["data"]["archive"]).is_file())
         for bundle in envelope["data"]["bundles"]:
-            self.assertTrue(Path(bundle["archive"]).is_file(), bundle["name"])
             self.assertEqual(
                 tree(self.tmp / "a" / "dist" / "skills" / bundle["name"]), tree(Path(bundle["bundle"])), bundle["name"]
             )
