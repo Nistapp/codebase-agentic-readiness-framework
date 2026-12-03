@@ -36,9 +36,11 @@ or a plugin cache path. A skill cannot count on its sibling being beside it.
 5. **Names.** The plugin is `agentic-readiness` and the marketplace is `nistapp`, so Claude Code installs
    `agentic-readiness@nistapp`. The skill names stay `agentic-readiness-audit` and `agentic-readiness-implement` in
    every installer and every doc.
-6. **Credentials.** The workflow pushes with a deploy key that can write to the distribution repository only. Its
-   private half is the Actions secret `DIST_DEPLOY_KEY`. Without the secret, the publish step is skipped and the
-   release still succeeds.
+6. **Credentials.** The workflow pushes with a token of the release app, the GitHub App that release-please already
+   uses. The token lasts one hour and can write to the distribution repository only. The organisation has deploy
+   keys switched off, and the app adds no new secret. The repository variable `DIST_PUBLISH` turns publishing on:
+   until it is `required`, the publish job is skipped and the release still succeeds. Once it is `required`, any
+   failure fails the job, so a broken set-up is never skipped in silence.
 7. **Provenance.** The published commit carries no signed provenance of its own. Its message names the source
    repository, the tag and the source commit. Anyone can rebuild the tree from that tag and compare. The release
    zips keep the signed provenance and stay the verified, offline install path
@@ -59,9 +61,10 @@ flowchart LR
     D --> H["One-command installers of each harness"]
 ```
 
-What exists now: the build of the tree, `build_skills.py --dist`, and its tests. The distribution repository, its
-deploy key, the secret and the first publish are the maintainer's steps and are not done yet. Until a release
-publishes the tree, no one-command install works.
+What exists now: the build of the tree, `build_skills.py --dist`, the publish job and their tests. The distribution
+repository exists with its tag and branch rulesets, and the release app can write to it. The variable
+`DIST_PUBLISH` and the first publish are the maintainer's steps and are not done yet. Until a release publishes the
+tree, no one-command install works.
 
 ## Alternatives Considered
 
@@ -83,7 +86,7 @@ publishes the tree, no one-command install works.
 
 ### Negative / Trade-offs
 
-- The release workflow holds a second secret, `DIST_DEPLOY_KEY`. The maintainer keeps it and rotates it.
+- The release app gets write access to a second repository. Its private key now serves two workflows.
 - The engine ships twice. The implement skill is about 1.2 MB larger.
 - The published commit is checked by a rebuild, not by a signature.
 - Two repositories carry the same tag, and each release writes both.

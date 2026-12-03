@@ -224,7 +224,7 @@ class PublishDistTests(unittest.TestCase):
         self.assertEqual(publish_dist.redact("at git@host:a/b.git", "git@host:a/b.git"), "at <remote>")
 
     def test_the_default_remote_is_the_distribution_repository(self) -> None:
-        self.assertEqual(publish_dist.DEFAULT_REMOTE, f"git@github.com:{bs.DISTRIBUTION['repository']}.git")
+        self.assertEqual(publish_dist.DEFAULT_REMOTE, f"https://github.com/{bs.DISTRIBUTION['repository']}.git")
         self.assertIs(publish_dist.INFO.manifest()["network"], True)
 
 

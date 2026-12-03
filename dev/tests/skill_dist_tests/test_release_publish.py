@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 K. C. Ramakrishna
 
-"""The release workflow publishes the distribution tree in a job of its own, and the deploy key reaches only it.
+"""The release workflow publishes the distribution tree in a job of its own, with a token of the release app.
 
 The `publish` job of ``release.yml`` runs after the `release` job. It builds the tree with ``build_skills.py --dist``
-and publishes it with ``dev/publish_dist.py`` (ADR 0013, ``RELEASE_PROCESS.md``). It reads the secret
-``DIST_DEPLOY_KEY`` through ``env`` only, skips with a notice while the secret is empty, and checks GitHub's host key
-against a pinned line. The workflow is YAML; the standard library has no YAML parser, so these tests read the text.
+and publishes it with ``dev/publish_dist.py`` (ADR 0013, ``RELEASE_PROCESS.md``). It skips with a notice until the
+repository variable ``DIST_PUBLISH`` is ``required``. Then it makes a one-hour token of the release app for the
+distribution repository only, and gives it to git as an HTTP header through the environment. The workflow is YAML;
+the standard library has no YAML parser, so these tests read the text.
 """
 
 from __future__ import annotations
@@ -20,9 +21,12 @@ from _dev_paths import REPO
 from test_release_provenance import job_permissions
 
 RELEASE = REPO / ".github" / "workflows" / "release.yml"
-SECRET = "DIST_DEPLOY_KEY"
-#: GitHub's ed25519 SSH host key, as the workflow pins it.
-GITHUB_HOST_KEY = "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+WORKFLOWS = REPO / ".github" / "workflows"
+#: The release app's private key, the one secret the publish job reads.
+APP_KEY = "RELEASE_APP_PRIVATE_KEY"
+#: The `if:` of each step that publishes, and of the step that skips.
+ON = "if: vars.DIST_PUBLISH == 'required'"
+OFF = "if: vars.DIST_PUBLISH != 'required'"
 
 
 def jobs(text: str) -> dict[str, str]:
@@ -53,12 +57,24 @@ def run_scripts(block: str) -> list[str]:
     return scripts
 
 
+def steps(block: str) -> dict[str, str]:
+    """Each named step of a job by its name: the text of its block, from its `- name:` line to the next step."""
+    parts = re.split(r"(?m)^      - (?=name: |uses: )", block)
+    named: dict[str, str] = {}
+    for part in parts[1:]:
+        match = re.match(r"name: (.+)", part)
+        if match:
+            named[match.group(1).strip()] = part
+    return named
+
+
 class ReleasePublishesTheDistributionTree(unittest.TestCase):
     def setUp(self) -> None:
         self.text = RELEASE.read_text(encoding="utf-8")
         self.jobs = jobs(self.text)
         self.publish = self.jobs["publish"]
         self.script = next(s for s in run_scripts(self.publish) if "publish_dist.py" in s)
+        self.steps = steps(self.publish)
 
     def test_the_workflow_has_the_release_and_the_publish_job(self) -> None:
         self.assertEqual(sorted(self.jobs), ["publish", "release"])
@@ -71,52 +87,58 @@ class ReleasePublishesTheDistributionTree(unittest.TestCase):
         self.assertEqual(job_permissions(self.publish), ["contents: read"])
         self.assertTrue(job_permissions(self.jobs["release"]))
 
-    def test_the_secret_reaches_only_the_publish_step_through_env(self) -> None:
-        self.assertNotIn(SECRET, self.jobs["release"])
+    def test_the_app_key_reaches_only_the_token_step(self) -> None:
+        self.assertNotIn(APP_KEY, self.jobs["release"])
         self.assertNotIn("secrets: inherit", self.text)
-        uses = [i for i, line in enumerate(self.text.splitlines()) if f"secrets.{SECRET}" in line]
-        self.assertEqual(len(uses), 1)
-        lines = self.text.splitlines()
-        self.assertEqual(lines[uses[0]].strip(), f"{SECRET}: ${{{{ secrets.{SECRET} }}}}")
-        indent = len(lines[uses[0]]) - len(lines[uses[0]].lstrip())
-        parent = next(
-            line for line in reversed(lines[: uses[0]]) if len(line) - len(line.lstrip()) < indent and line.strip()
-        )
-        self.assertEqual(parent.strip(), "env:")
-        self.assertIn(f"secrets.{SECRET}", self.publish)
+        uses = [name for name, step in self.steps.items() if f"secrets.{APP_KEY}" in step]
+        self.assertEqual(uses, ["Make a token for the distribution repository"])
+        self.assertEqual(self.publish.count("secrets."), 1)
+
+    def test_the_token_is_for_the_distribution_repository_only(self) -> None:
+        token = self.steps["Make a token for the distribution repository"]
+        self.assertIn("uses: actions/create-github-app-token@", token)
+        self.assertIn("client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}", token)
+        self.assertIn("owner: ${{ steps.dist.outputs.owner }}", token)
+        self.assertIn("repositories: ${{ steps.dist.outputs.name }}", token)
+        self.assertEqual(re.findall(r"permission-[a-z-]+: \S+", token), ["permission-contents: write"])
+
+    def test_the_token_reaches_git_only_as_a_masked_header(self) -> None:
+        publish = self.steps["Publish the distribution tree"]
+        self.assertIn("DIST_TOKEN: ${{ steps.app-token.outputs.token }}", publish)
+        self.assertIn("set -euo pipefail", self.script)
+        self.assertLess(self.script.index("::add-mask::$basic"), self.script.index("GIT_CONFIG_VALUE_0"))
+        self.assertIn('GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"', self.script)
+        self.assertIn('GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"', self.script)
+        self.assertNotRegex(self.text, r"x-access-token[^:]|://[^/\s]*@|git config|--remote")
+        self.assertNotRegex(self.script, r">\s*\S*(key|token)", "the token is never written to a file")
 
     def test_no_run_script_of_publish_interpolates_an_expression(self) -> None:
         for script in run_scripts(self.publish):
             with self.subTest(script=script[:60]):
                 self.assertNotIn("${{", script)
 
-    def test_an_empty_secret_skips_before_any_git_or_ssh_command(self) -> None:
-        skip = re.search(rf'if \[\[ -z "\${SECRET}" \]\]; then\n(.*?)\n *fi\n', self.script, re.S)
-        self.assertIsNotNone(skip)
-        assert skip is not None
-        self.assertIn("::notice::", skip.group(1))
-        self.assertIn("RELEASE_PROCESS.md", skip.group(1))
-        self.assertRegex(skip.group(1), r"(?m)^ *exit 0$")
-        before = self.script[: skip.end()]
-        self.assertNotRegex(before, r"\b(git|ssh)\b|GIT_SSH_COMMAND|publish_dist")
+    def test_publishing_is_off_until_the_variable_says_required(self) -> None:
+        skip = self.steps["Skip while publishing is off"]
+        self.assertIn(OFF, skip)
+        self.assertIn("::notice::", skip)
+        self.assertIn("RELEASE_PROCESS.md", skip)
+        for name in (
+            "Name the distribution repository",
+            "Make a token for the distribution repository",
+            "Publish the distribution tree",
+        ):
+            with self.subTest(step=name):
+                self.assertIn(ON, self.steps[name])
+        self.assertEqual(self.publish.count("vars.DIST_PUBLISH"), 4)
 
-    def test_the_key_file_is_private_and_removed(self) -> None:
-        self.assertIn("set -euo pipefail", self.script)
-        self.assertIn("umask 077", self.script)
-        self.assertRegex(self.script, r"trap 'rm -f \"\$key\"' EXIT")
-        self.assertLess(self.script.index("trap "), self.script.index(f'"${SECRET}" > "$key"'))
+    def test_no_deploy_key_and_no_ssh(self) -> None:
+        for word in ("DIST_DEPLOY_KEY", "GIT_SSH_COMMAND", "ssh-keyscan", "known_hosts", "ssh "):
+            with self.subTest(word=word):
+                self.assertNotIn(word, self.text)
 
     def test_the_checkout_keeps_no_credentials(self) -> None:
         self.assertIn("persist-credentials: false", self.publish)
         self.assertIn("ref: refs/tags/${{ inputs.tag }}", self.publish)
-
-    def test_the_host_key_is_pinned_and_checked_strictly(self) -> None:
-        self.assertIn(GITHUB_HOST_KEY, self.script)
-        self.assertIn("-o StrictHostKeyChecking=yes", self.script)
-        self.assertIn("-o UserKnownHostsFile=", self.script)
-        self.assertIn("-o IdentitiesOnly=yes", self.script)
-        self.assertNotIn("ssh-keyscan", self.text)
-        self.assertNotRegex(self.text, r"StrictHostKeyChecking=(no|accept-new)")
 
     def test_builds_with_dist_and_publishes_with_the_tool(self) -> None:
         build = self.publish.index('python3 dev/build_skills.py --dist "$RUNNER_TEMP/dist"')
@@ -126,17 +148,20 @@ class ReleasePublishesTheDistributionTree(unittest.TestCase):
         self.assertIn('--source-commit "$GITHUB_SHA"', self.script)
 
     def test_the_repository_name_comes_from_the_bundle_manifest(self) -> None:
-        repository = build_skills.DISTRIBUTION["repository"]
-        named = re.findall(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?\b", self.text)
-        self.assertTrue(all(name == repository for name in named), named)
-        if "--remote" in self.script:
-            self.assertIn(f"git@github.com:{repository}.git", self.script)
+        self.assertNotIn(build_skills.DISTRIBUTION["repository"], self.text)
+        name = self.steps["Name the distribution repository"]
+        self.assertIn('json.load(open("dev/skill-bundles.json"))["distribution"]["repository"]', name)
+        self.assertIn('>> "$GITHUB_OUTPUT"', name)
 
-    def test_publish_adds_no_action(self) -> None:
-        release_uses = set(re.findall(r"(?m)^ *- uses: (\S+ # \S+)$", self.jobs["release"]))
-        publish_uses = re.findall(r"(?m)^ *- uses: (\S+ # \S+)$", self.publish)
+    def test_publish_adds_no_new_action(self) -> None:
+        """Each action of the publish job is already used, with the same pin, by another job or workflow."""
+        elsewhere = set(re.findall(r"(?m)^ *(?:- )?uses: (\S+ # \S+)$", self.jobs["release"]))
+        for workflow in WORKFLOWS.glob("*.yml"):
+            if workflow != RELEASE:
+                elsewhere |= set(re.findall(r"(?m)^ *(?:- )?uses: (\S+ # \S+)$", workflow.read_text(encoding="utf-8")))
+        publish_uses = re.findall(r"(?m)^ *(?:- )?uses: (\S+ # \S+)$", self.publish)
         self.assertTrue(publish_uses)
-        self.assertLessEqual(set(publish_uses), release_uses)
+        self.assertLessEqual(set(publish_uses), elsewhere)
 
     def test_no_push_trigger(self) -> None:
         on = self.text[self.text.index("\non:\n") : self.text.index("\npermissions:")]

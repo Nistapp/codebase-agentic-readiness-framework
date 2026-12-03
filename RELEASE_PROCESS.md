@@ -290,11 +290,13 @@ After the next promotion, the release pull request uses that version.
    the distribution repository `Nistapp/agentic-readiness-skills` with the tree. It makes one commit that names
    the source repository, the tag and the source commit. It pushes the same tag
    ([ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md)).
-   - Skip rule: while the secret `DIST_DEPLOY_KEY` is empty, the job prints a notice, publishes nothing and passes.
-     So the release succeeds before the
+   - Skip rule: until the repository variable `DIST_PUBLISH` is `required`, the job prints a notice, publishes
+     nothing and passes. So the release succeeds before the
      [distribution repository is set up](#set-up-the-distribution-repository-one-time-the-maintainer).
-   - With the secret, a failed push fails the job. The release files are attached by then.
-   - Only this job gets the secret. Its permission is `contents: read`; it pushes with the deploy key.
+   - With `DIST_PUBLISH` set to `required`, any failure fails the job: a missing app, an app without access to the
+     distribution repository, a refused push. The release files are attached by then.
+   - It pushes with a token of the release app (the app release-please uses), valid for one hour, that can write to
+     the distribution repository only. Its own permission is `contents: read`.
 
 Every action in both workflows is pinned by commit SHA. To check a download, run `sha256sum -c SHA256SUMS` in the
 folder that holds the files. To check where a file came from, follow
@@ -324,64 +326,64 @@ Do not change the files of a published release by hand.
 
 ## Set up the distribution repository (one time, the maintainer)
 
-> **Status:** not done yet. Until these steps are done, the `publish` job of `release.yml` skips with a notice, and
-> the one-line install commands do not work.
+> **Status:** steps 1 to 3 are done (2026-12-03). Until step 5 is done, the `publish` job of `release.yml` skips with
+> a notice, and the one-line install commands do not work.
 
 The release workflow publishes the skills to the distribution repository `Nistapp/agentic-readiness-skills`. It
-pushes with a deploy key that can write to that repository only, stored as the Actions secret `DIST_DEPLOY_KEY`
-of this repository. The reasons are in
+pushes with a token of the release app, `nistapp-release-bot`: the GitHub App whose client ID and private key
+release-please already uses (`RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`). The token lasts one hour and can
+write to the distribution repository only. The organisation has deploy keys switched off, and the app needs no
+long-lived key of its own. The reasons are in
 [ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md). Only the maintainer does
-these steps; an AI agent never does.
+these steps.
 
-1. Create the public repository with no files. The workflow writes the first commit. Then add the topics that the
-   skill and extension listings look for (`agent-skills`, `gemini-cli-extension`):
+1. Create the public repository with no files. The workflow writes the first commit. Add the topics that the skill
+   and extension listings look for (`agent-skills`, `gemini-cli-extension`):
 
    ```bash
-   gh repo create Nistapp/agentic-readiness-skills --public \
+   gh repo create Nistapp/agentic-readiness-skills --public --disable-wiki \
      --description "Agentic Readiness skills: audit a codebase for AI coding agents, then close the findings."
    gh repo edit Nistapp/agentic-readiness-skills --add-topic agent-skills --add-topic gemini-cli-extension
    ```
 
-2. Make a key pair in a new temporary folder, outside any repository:
+2. Give the release app access to the repository. Only an organisation owner can do this, on the settings page of
+   the app's installation: **Organization settings**, **GitHub Apps**, `nistapp-release-bot`, **Configure**. Under
+   **Repository access**, add `Nistapp/agentic-readiness-skills`, and save. The app needs **Contents: read and
+   write**, which it has for release-please.
+3. Protect the repository's tags and its `main` branch with two rulesets. A normal push still works; a moved or
+   deleted tag, a force push and a deleted `main` do not:
 
    ```bash
-   key_dir="$(mktemp -d)"
-   ssh-keygen -t ed25519 -N "" -C "agentic-readiness dist deploy key" -f "$key_dir/dist_deploy_key"
+   gh api -X POST repos/Nistapp/agentic-readiness-skills/rulesets --input - <<'EOF'
+   {"name": "release tags", "target": "tag", "enforcement": "active",
+    "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+    "rules": [{"type": "update"}, {"type": "deletion"}], "bypass_actors": []}
+   EOF
+   gh api -X POST repos/Nistapp/agentic-readiness-skills/rulesets --input - <<'EOF'
+   {"name": "main history", "target": "branch", "enforcement": "active",
+    "conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}},
+    "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}], "bypass_actors": []}
+   EOF
    ```
 
-3. Add the public key to the distribution repository as a deploy key with write access:
+   Creating a tag stays allowed, so the workflow can add the next one.
+4. Rehearse the publish from a clone of this repository, without a push. The dry run clones the distribution
+   repository, commits the tree and tags it, then stops. Use the version in `.release-please-manifest.json`:
 
    ```bash
-   gh repo deploy-key add "$key_dir/dist_deploy_key.pub" --repo Nistapp/agentic-readiness-skills \
-     --allow-write --title release-workflow
+   dist_dir="$(mktemp -d)/dist"
+   python3 dev/build_skills.py --dist "$dist_dir"
+   version="$(python3 -c 'import json; print(json.load(open(".release-please-manifest.json"))["."])')"
+   python3 dev/publish_dist.py --tree "$dist_dir" --tag "v$version" --source-commit "$(git rev-parse HEAD)" --dry-run
    ```
 
-4. Store the private key as the Actions secret of this repository. Then delete both key files:
+5. Turn publishing on. From the next release, the `publish` job publishes, and any failure fails it:
 
    ```bash
-   gh secret set DIST_DEPLOY_KEY --repo Nistapp/codebase-agentic-readiness-framework < "$key_dir/dist_deploy_key"
-   rm -rf "$key_dir"
+   gh variable set DIST_PUBLISH --body required --repo Nistapp/codebase-agentic-readiness-framework
    ```
 
-5. Protect the release tags of the distribution repository. `gh` has no command to create a ruleset, so use the
-   settings page <https://github.com/Nistapp/agentic-readiness-skills/settings/rules>:
-   1. Choose **New ruleset**, then **New tag ruleset**. Name it `release tags`, and set **Enforcement status** to
-      **Active**.
-   2. Under **Target tags**, add the pattern `v*`.
-   3. Turn on **Restrict updates** and **Restrict deletions**. Leave **Restrict creations** off, so the deploy key
-      can create a new tag.
-   4. Leave the bypass list empty, and save.
-6. Check GitHub's SSH host key. `release.yml` pins GitHub's ed25519 host key in the `publish` job. The line there
-   was copied without a check, so check it before the first publish. Print the fingerprint of the pinned line:
-
-   ```bash
-   grep -o "github.com ssh-ed25519 [A-Za-z0-9+/=]*" .github/workflows/release.yml | ssh-keygen -lf -
-   ```
-
-   Compare the `SHA256:` value with the ed25519 fingerprint on
-   [GitHub's SSH key fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
-   If they differ, do not publish: fix the line in `release.yml` first.
-7. After the next release, check the commit and the tag in the distribution repository. The commit message names
+6. After the next release, check the commit and the tag in the distribution repository. The commit message names
    this repository, the tag and the source commit:
 
    ```bash
@@ -391,14 +393,8 @@ these steps; an AI agent never does.
 
    Then remove the status note at the top of this section.
 
-### Rotate the key
-
-Repeat steps 2 to 4: they make a new key, add it, and replace the secret. Then delete the old deploy key:
-
-```bash
-gh repo deploy-key list --repo Nistapp/agentic-readiness-skills
-gh repo deploy-key delete <id of the old key> --repo Nistapp/agentic-readiness-skills
-```
+To stop publishing for a while, delete the variable: `gh variable delete DIST_PUBLISH`. The app's key is
+release-please's too, so a new key in `RELEASE_APP_PRIVATE_KEY` serves both workflows at once.
 
 ### If the publish job fails
 
@@ -408,6 +404,9 @@ Run the workflow again for the tag. It is safe: the release job attaches the sam
 ```bash
 gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z
 ```
+
+If the token step fails, the app has no access to the distribution repository (step 2), or the variable
+`RELEASE_APP_CLIENT_ID` or the secret `RELEASE_APP_PRIVATE_KEY` is missing.
 
 `publish_dist.py` refuses to move a published tag. If the tag already holds another tree, the job fails with exit
 code 2 and lists the changed files. The tree is byte-reproducible, so that means the tree changed after the first

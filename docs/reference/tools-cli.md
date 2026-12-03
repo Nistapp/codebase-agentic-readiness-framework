@@ -1012,8 +1012,8 @@ It does these steps in order:
 It runs `git` with argument lists, never through a shell. The author, committer and tagger are
 `github-actions[bot]`, set in the environment of each git call, so the tool needs no git config and works with an
 empty `HOME`. No hook and no signing setting of the host applies. The tool reads no secret: the workflow gives git
-its key through `GIT_SSH_COMMAND`. It never prints the remote's address or an environment value; a git error is
-shown with the remote replaced by `<remote>`.
+the release app's token as an HTTP header, through git's configuration environment (`GIT_CONFIG_COUNT`). It never
+prints the remote's address or an environment value; a git error is shown with the remote replaced by `<remote>`.
 
 ### Synopsis
 
@@ -1028,7 +1028,7 @@ python3 dev/publish_dist.py --tree DIR --tag TAG --source-commit SHA [--remote U
 | `--tree` | The distribution tree, as `build_skills.py --dist DIR` writes it. |
 | `--tag` | The release tag, `vX.Y.Z`. It must match the tree's version. |
 | `--source-commit` | The commit of this repository that the tree was built from, in lowercase hexadecimal. The workflow passes `$GITHUB_SHA`. |
-| `--remote` | The git remote (default: `git@github.com:<distribution.repository>.git`, from `skill-bundles.json`, so the repository name is written once). The tests pass a local bare repository. |
+| `--remote` | The git remote (default: `https://github.com/<distribution.repository>.git`, from `skill-bundles.json`, so the repository name is written once). The tests pass a local bare repository. |
 | `--branch` | The branch to publish to (default: `main`). |
 | `--dry-run` | Do everything except the push: clone, compare, commit and tag in the temporary folder only. |
 
