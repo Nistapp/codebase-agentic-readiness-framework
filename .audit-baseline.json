@@ -338,9 +338,9 @@
           "long_sentences": 324,
           "pages": 66,
           "pages_without_diagram": 0,
-          "sentences": 5264,
+          "sentences": 5266,
           "vague_words": 8,
-          "words": 65847
+          "words": 65884
         },
         "kind": "counter",
         "unit": "long sentences",
@@ -352,7 +352,7 @@
       "scored": true,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "324/5264 sentences over the limit (6.2%), 8 vague word(s) (0.12 per 1,000 words), 0 explanation or tutorial page(s) without a diagram, in 66 page(s)",
+      "summary": "324/5266 sentences over the limit (6.2%), 8 vague word(s) (0.12 per 1,000 words), 0 explanation or tutorial page(s) without a diagram, in 66 page(s)",
       "tier": "B",
       "title": "Docs are readable",
       "verdict": "PASS"
@@ -504,7 +504,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "security -> make security-secrets && make security-deps; runs `go -C dev/tools/osv tool osv-scanner scan source --no-call-analysis=go $(foreach f,dev/tools/uv.lock dev/tools/package-lock.json dev/tools/osv/go.mod dev/tools/actionlint/go.mod,--lockfile=$(CURDIR)/$(f))` (target security-deps); CI: .github/workflows/ci.yml:205 name: security-deps (osv-scanner); .github/workflows/ci.yml:216 security-deps (go -C dev/tools/osv tool osv-scanner $(OSV_SCAN_ARGS)); .github/workflows/release.yml:112 security (make security-secrets && make security-deps)",
+      "summary": "security -> make security-secrets && make security-deps; runs `go -C dev/tools/osv tool osv-scanner scan source --no-call-analysis=go $(foreach f,dev/tools/uv.lock dev/tools/package-lock.json dev/tools/osv/go.mod dev/tools/actionlint/go.mod,--lockfile=$(CURDIR)/$(f))` (target security-deps); CI: .github/workflows/ci.yml:205 name: security-deps (osv-scanner); .github/workflows/ci.yml:216 security-deps (go -C dev/tools/osv tool osv-scanner $(OSV_SCAN_ARGS)); .github/workflows/release.yml:113 security (make security-secrets && make security-deps)",
       "tier": "A",
       "title": "Dependency / security scan verb",
       "verdict": "PASS"
@@ -739,7 +739,7 @@
       "scored": true,
       "severity": "BLOCKER",
       "status": "implemented",
-      "summary": "the prohibitions section of AGENTS.md names paths that exist: CONTRIBUTING.md, audit/engine/dist/audit.pyz, Makefile, .python-version, dev/tools/pyproject.toml, dev/tools/package.json, dev/tools/osv/go.mod, dev/tools/actionlint/go.mod (+63 more)",
+      "summary": "the prohibitions section of AGENTS.md names paths that exist: CONTRIBUTING.md, Makefile, .python-version, dev/tools/pyproject.toml, dev/tools/package.json, dev/tools/osv/go.mod, dev/tools/actionlint/go.mod, lefthook.yml (+61 more)",
       "tier": "B",
       "title": "Allow/deny artifact present",
       "verdict": "PASS"
@@ -916,7 +916,7 @@
       "scored": true,
       "severity": "BLOCKER",
       "status": "implemented",
-      "summary": "test verb on Makefile ($(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_TARGETS)); 221 test file(s)",
+      "summary": "test verb on Makefile ($(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_TARGETS)); 222 test file(s)",
       "tier": "A",
       "title": "Test verb exists, suite non-empty",
       "verdict": "PASS"
@@ -949,7 +949,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "skip/xfail census across 221 test file(s): python 10; total 10",
+      "summary": "skip/xfail census across 222 test file(s): python 10; total 10",
       "tier": "B",
       "title": "Skip / xfail census",
       "verdict": "PASS"
@@ -1034,10 +1034,10 @@
     },
     {
       "data": {
-        "denominator": 1468,
+        "denominator": 1471,
         "kind": "ratio",
         "method": "python: module-level def/class and the methods of public classes, names not starting with '_', test files left out (ast; a file that does not parse falls back to column-0 def/class)",
-        "numerator": 996,
+        "numerator": 998,
         "unit": "public symbols"
       },
       "id": "NAV-05",
@@ -1046,7 +1046,7 @@
       "scored": false,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "996/1468 public symbols documented (68%); method: python: module-level def/class and the methods of public classes, names not starting with '_', test files left out (ast; a file that does not parse falls back to column-0 def/class)",
+      "summary": "998/1471 public symbols documented (68%); method: python: module-level def/class and the methods of public classes, names not starting with '_', test files left out (ast; a file that does not parse falls back to column-0 def/class)",
       "tier": "B",
       "title": "Public-symbol documentation coverage",
       "verdict": "PARTIAL"
@@ -1460,7 +1460,7 @@
     }
   ],
   "inventory": {
-    "files_inspected": 744,
+    "files_inspected": 746,
     "files_set_aside": 821,
     "files_skipped": 2,
     "ignored_dirs": [],
@@ -1528,15 +1528,15 @@
     }
   ],
   "provenance": {
-    "framework_revision": "d74b12d51edaa8c227658d5b477f3c35b1a8ed05",
-    "git_branch": "feat/distribution-logo",
+    "framework_revision": "5d0f3dbb7a0f5537721a7b4fc5c0f031be654c67",
+    "git_branch": "docs/self-audit-before-v0.5.0",
     "git_dirty": false,
-    "git_sha": "d74b12d51edaa8c227658d5b477f3c35b1a8ed05",
+    "git_sha": "5d0f3dbb7a0f5537721a7b4fc5c0f031be654c67",
     "phase": 1,
     "probes_enabled": false,
     "ruleset_hash": "34bba6464eac63ff",
     "ruleset_revision": "2026-12-02.1",
-    "scanned_at": "2026-12-03T11:27:08+00:00",
+    "scanned_at": "2026-12-03T12:25:16+00:00",
     "target": ".",
     "tool": "python-agentic-audit",
     "user_config": {
