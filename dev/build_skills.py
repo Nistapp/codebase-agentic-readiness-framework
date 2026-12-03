@@ -80,7 +80,7 @@ and no extra field, comment, owner or user ID. So nothing of the build host leak
 mtimes, its umask or its user. Two builds of the same commit with the same Python and zlib give the same bytes.
 
 ``--dist DIR`` also writes the distribution tree into ``DIR``, after the bundles are built, with or without
-``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness``. It holds ``README.md``,
+``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness-skills``. It holds ``README.md``,
 ``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, the
 Agent Plugins 1.0 ``plugin.json``, the Gemini CLI ``gemini-extension.json``, the Cursor
 ``.cursor-plugin/plugin.json``, and each bundle in ``skills/<bundle name>/``, file for file. ``dev/skill_dist.py``

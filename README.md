@@ -110,18 +110,18 @@ One audit of a non-critical repository is a safe first step. You need
 1. Install the two skills with one command. For Claude Code, install the plugin:
 
    ```bash
-   claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness
+   claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness-skills
    ```
 
    For another agent, use the GitHub CLI or `npx skills`. Replace `claude-code` with your agent and `vX.Y.Z` with
    the release tag. These two forms are inferred from the docs, not yet run:
 
    ```bash
-   gh skill install Nistapp/agentic-readiness --all --pin vX.Y.Z --agent claude-code --scope user
-   npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a claude-code -y
+   gh skill install Nistapp/agentic-readiness-skills --all --pin vX.Y.Z --agent claude-code --scope user
+   npx skills add Nistapp/agentic-readiness-skills@vX.Y.Z --skill '*' -g -a claude-code -y
    ```
 
-   These commands work from the first release that publishes `Nistapp/agentic-readiness`. Until then, clone the
+   These commands work from the first release that publishes `Nistapp/agentic-readiness-skills`. Until then, clone the
    latest release (the `main` branch) and start Claude Code in it:
 
    ```bash

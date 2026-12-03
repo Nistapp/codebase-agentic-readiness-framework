@@ -922,7 +922,7 @@ attaches to a release. Each zip holds the bundle's folder at its root. The zips 
 Two builds of the same commit with the same Python and zlib give the same bytes, so the same `SHA256SUMS`.
 
 `--dist DIR` also writes the distribution tree into `DIR`, after the bundles are built, with or without `--archive`.
-The tree is the content of the distribution repository `Nistapp/agentic-readiness`, which the release workflow
+The tree is the content of the distribution repository `Nistapp/agentic-readiness-skills`, which the release workflow
 fills. [`skill_dist.py`](../../dev/skill_dist.py) writes it:
 
 ```text
@@ -984,7 +984,8 @@ With `--dist`, `data.dist` holds `path` (the tree's folder) and `files` (how man
 ## publish_dist.py
 
 Publishes the distribution tree that `build_skills.py --dist` writes to the distribution repository
-`Nistapp/agentic-readiness`: one commit and one annotated tag per release. The `publish` job of `release.yml` runs it
+`Nistapp/agentic-readiness-skills`: one commit and one annotated tag per release. The `publish` job
+of `release.yml` runs it
 ([Set up the distribution repository](../../RELEASE_PROCESS.md#set-up-the-distribution-repository-one-time-the-maintainer)).
 The source is [`publish_dist.py`](../../dev/publish_dist.py). It is a dev tool. Unlike the skill tools, it uses the
 network, and its `--describe` says `"network": true`.

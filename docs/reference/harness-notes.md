@@ -115,7 +115,7 @@ commands in full, with the scope flags, are in
 
 | Harness | Docs read | Install command, as the docs state it | Status |
 |---|---|---|---|
-| Claude Code | `code.claude.com/docs/en/plugins` and the CLI help | `claude plugin install` from the marketplace `Nistapp/agentic-readiness`, in one or two steps | Untested. The tree ran from a local folder with `--plugin-dir` ([Claude Code](#claude-code)) |
+| Claude Code | `code.claude.com/docs/en/plugins` and the CLI help | `claude plugin install` from the marketplace `Nistapp/agentic-readiness-skills`, in one or two steps | Untested. The tree ran from a local folder with `--plugin-dir` ([Claude Code](#claude-code)) |
 | GitHub CLI (any harness) | `cli.github.com/manual` | `gh skill install` with `--agent` and `--scope user`; public preview | Untested |
 | `npx skills` (any harness) | `github.com/vercel-labs/skills` | `npx skills add` with `-a` and `-g` | Untested |
 | GitHub Copilot CLI | `docs.github.com` | `copilot plugin install`, or a marketplace add and then an install | Untested |

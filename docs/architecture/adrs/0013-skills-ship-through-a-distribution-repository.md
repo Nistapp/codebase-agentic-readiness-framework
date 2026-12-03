@@ -19,10 +19,10 @@ or a plugin cache path. A skill cannot count on its sibling being beside it.
 
 ## Decision
 
-1. **A separate distribution repository.** The built skills are published to `Nistapp/agentic-readiness`. Only the
-   release workflow, [`release.yml`](../../../.github/workflows/release.yml), writes it. Each publish replaces the
-   whole tree and tags it `vX.Y.Z`, the tag of the source release. The repository is output only: nobody edits it
-   by hand, and every change starts in this repository.
+1. **A separate distribution repository.** The built skills are published to `Nistapp/agentic-readiness-skills`.
+   Only the release workflow, [`release.yml`](../../../.github/workflows/release.yml), writes it. Each publish
+   replaces the whole tree and tags it `vX.Y.Z`, the tag of the source release. The repository is output only:
+   nobody edits it by hand, and every change starts in this repository.
 2. **One neutral tree plus generated adapters.** `python3 dev/build_skills.py --dist DIR` writes the tree:
    `README.md`, `LICENSE`, `skills/<name>/` for each skill, and one small manifest per harness that needs one. No
    skill holds a harness-specific path or key. The layout and the adapter list are in
@@ -55,7 +55,7 @@ flowchart LR
     S["Source repository, tag vX.Y.Z on main"] --> R["release.yml"]
     R --> Z["Release zips, checksums, provenance"]
     R --> T["build_skills.py --dist: the distribution tree"]
-    T --> D["Distribution repository Nistapp/agentic-readiness, same tag"]
+    T --> D["Distribution repository Nistapp/agentic-readiness-skills, same tag"]
     D --> H["One-command installers of each harness"]
 ```
 

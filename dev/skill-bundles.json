@@ -104,7 +104,7 @@
     "marketplace_name": "nistapp",
     "owner": "Nistapp",
     "plugin_name": "agentic-readiness",
-    "repository": "Nistapp/agentic-readiness",
+    "repository": "Nistapp/agentic-readiness-skills",
     "source_repository": "Nistapp/codebase-agentic-readiness-framework"
   },
   "excluded": [
