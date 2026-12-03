@@ -284,7 +284,8 @@ After the next promotion, the release pull request uses that version.
 7. It signs build provenance for the two files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
    the attestation. The signed bundle is written to `vX.Y.Z.sigstore.json`.
 8. It attaches the four files to the GitHub release. If the tag has no release (a run started by hand), it creates
-   one.
+   one. Then `dev/release_notes.py` puts a short "Which file do I need?" guide on top of the release notes, above the
+   changelog entry. A re-run finds the guide there and changes nothing.
 9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
    tree with `python3 dev/build_skills.py --dist <folder>`. Then `dev/publish_dist.py` replaces the whole content of
    the distribution repository `Nistapp/agentic-readiness-skills` with the tree. It makes one commit that names

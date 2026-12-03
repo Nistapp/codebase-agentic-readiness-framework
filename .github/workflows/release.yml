@@ -6,6 +6,7 @@
 # same gates as CI first. Then it signs build provenance for the two files (actions/attest,
 # public Sigstore) and attaches the signed bundle, so a user can check that a file came from this workflow and tag:
 # `gh attestation verify <file> --repo <owner/repo> --source-ref refs/tags/<tag> --bundle <tag>.sigstore.json`.
+# The release notes get a short guide on top that says which file a reader needs (dev/release_notes.py).
 # After the files are attached, a second job, `publish`, builds the distribution tree (`build_skills.py --dist`) and
 # publishes it to the distribution repository with dev/publish_dist.py: one commit and the same tag (ADR 0013). It
 # skips with a notice until the repository variable DIST_PUBLISH is `required`. A re-run for a published tag changes
@@ -153,6 +154,20 @@ jobs:
           else
             gh release create "$TAG" "$RELEASE_DIR"/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --verify-tag \
               --notes "See CHANGELOG.md. Verify a download with: sha256sum -c SHA256SUMS (provenance: docs/how-to/install-the-skills.md)"
+          fi
+      # Puts a "Which file do I need?" guide on top of the release notes (dev/release_notes.py). The notes keep the
+      # changelog entry below the guide. A re-run finds the guide there and changes nothing.
+      - name: Add the file guide to the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$notes"
+          python3 dev/release_notes.py --tag "$TAG" < "$notes" > "$notes.new"
+          if ! cmp -s "$notes" "$notes.new"; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$notes.new"
           fi
 
   # Publishes the distribution tree to the distribution repository, after the release files are attached. A job of
