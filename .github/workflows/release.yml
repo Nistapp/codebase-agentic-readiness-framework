@@ -2,8 +2,8 @@
 # Copyright (C) 2026 K. C. Ramakrishna
 #
 # Builds the release files for a tag `vX.Y.Z` on `main` and attaches them to its GitHub release: the single-file
-# engine (audit.pyz), the agentic-readiness-audit and agentic-readiness-implement skill bundles as zips, and their
-# SHA-256 sums. Runs the same gates as CI first. Then it signs build provenance for the three files (actions/attest,
+# engine (audit.pyz), one zip of both skills (agentic-readiness-skills-<tag>.zip), and their SHA-256 sums. Runs the
+# same gates as CI first. Then it signs build provenance for the two files (actions/attest,
 # public Sigstore) and attaches the signed bundle, so a user can check that a file came from this workflow and tag:
 # `gh attestation verify <file> --repo <owner/repo> --source-ref refs/tags/<tag> --bundle <tag>.sigstore.json`.
 # After the files are attached, a second job, `publish`, builds the distribution tree (`build_skills.py --dist`) and
@@ -122,12 +122,13 @@ jobs:
           out="$RUNNER_TEMP/release"
           mkdir -p "$out"
           cp audit/engine/dist/audit.pyz "$out/audit.pyz"
-          # Byte-reproducible zips: sorted entries, one fixed timestamp, fixed permissions (dev/build_skills.py).
+          # One byte-reproducible zip of both skills: sorted entries, one fixed timestamp, fixed permissions
+          # (dev/build_skills.py).
           python3 dev/build_skills.py --archive "$out" --tag "$TAG"
-          (cd "$out" && sha256sum audit.pyz "agentic-readiness-audit-$TAG.zip" "agentic-readiness-implement-$TAG.zip" > SHA256SUMS)
+          (cd "$out" && sha256sum audit.pyz "agentic-readiness-skills-$TAG.zip" > SHA256SUMS)
           cat "$out/SHA256SUMS"
           echo "RELEASE_DIR=$out" >> "$GITHUB_ENV"
-      # One signed SLSA build provenance statement for the three files in SHA256SUMS, stored in the repository's
+      # One signed SLSA build provenance statement for the two files in SHA256SUMS, stored in the repository's
       # attestations. The bundle is attached to the release too, so a user can verify without a GitHub login.
       - name: Sign build provenance
         id: attest

@@ -199,7 +199,7 @@ Point every installer at `Nistapp/agentic-readiness-skills`, never at this repos
 
 ## Install from the release zips (verified and offline)
 
-This path needs no installer. You check each zip with its checksum and, if you like, with its signed build
+This path needs no installer. You check the zip with its checksum and, if you like, with its signed build
 provenance. After the download, it needs no network.
 
 ### Zip prerequisites
@@ -210,11 +210,13 @@ provenance. After the download, it needs no network.
 ### Step 1: Download the release files
 
 Open the [releases page](https://github.com/Nistapp/codebase-agentic-readiness-framework/releases) and pick a tag,
-for example `v0.3.0`. Download three files into an empty folder:
+for example `v0.3.0`. Download two files into an empty folder:
 
-- `agentic-readiness-audit-<tag>.zip`
-- `agentic-readiness-implement-<tag>.zip`
+- `agentic-readiness-skills-<tag>.zip`, which holds both skills
 - `SHA256SUMS`
+
+Releases up to v0.4.2 have two zips instead, one per skill: `agentic-readiness-audit-<tag>.zip` and
+`agentic-readiness-implement-<tag>.zip`. Download both, and treat each one as the steps below treat the one zip.
 
 ### Step 2: Check the files
 
@@ -222,7 +224,7 @@ for example `v0.3.0`. Download three files into an empty folder:
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-Expect `OK` for each zip. On macOS, use `shasum -a 256 --ignore-missing -c SHA256SUMS`. Do not use a zip that fails
+Expect `OK` for the zip. On macOS, use `shasum -a 256 --ignore-missing -c SHA256SUMS`. Do not use a zip that fails
 this check.
 
 ### Step 2b (optional): Check the build provenance
@@ -231,10 +233,10 @@ The checksums prove that a file was not damaged. The build provenance also prove
 repository's release workflow, from the tag you picked.
 
 1. Also download `<tag>.sigstore.json` from the release page.
-2. Run this command for each zip. Replace `<tag>` with the tag, for example `v0.3.3`:
+2. Run this command. Replace `<tag>` with the tag you downloaded:
 
    ```bash
-   gh attestation verify agentic-readiness-audit-<tag>.zip \
+   gh attestation verify agentic-readiness-skills-<tag>.zip \
      --repo Nistapp/codebase-agentic-readiness-framework \
      --source-ref refs/tags/<tag> \
      --bundle <tag>.sigstore.json
@@ -283,14 +285,14 @@ flowchart TD
 Install the skills into one folder only. Cursor and opencode read both folders, so a second copy may list each skill
 twice. This is inferred from their docs, not tested.
 
-### Step 4: Unzip the bundles
+### Step 4: Unzip the skills
 
-Unzip each zip into the skills folder you picked. This example uses the `.claude/skills/` folder of a project:
+Unzip the zip into the skills folder you picked. It holds both skill folders, `agentic-readiness-audit/` and
+`agentic-readiness-implement/`. This example uses the `.claude/skills/` folder of a project:
 
 ```bash
 mkdir -p /path/to/project/.claude/skills
-unzip agentic-readiness-audit-<tag>.zip -d /path/to/project/.claude/skills
-unzip agentic-readiness-implement-<tag>.zip -d /path/to/project/.claude/skills
+unzip agentic-readiness-skills-<tag>.zip -d /path/to/project/.claude/skills
 ```
 
 For another folder, change the path only:

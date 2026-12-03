@@ -71,9 +71,9 @@ framework path, so no link leaves the bundle.
 Every file is a file copy or a deterministic text rewrite, so two builds from the same source tree are byte-for-byte
 identical.
 
-``--archive DIR --tag TAG`` also zips each bundle into ``DIR/<bundle name>-<TAG>.zip`` (for example
-``agentic-readiness-audit-v0.4.0.zip``): the release files that ``.github/workflows/release.yml`` attaches. Each zip
-holds the bundle's folder at its root, so it unzips straight into a skills folder. The zips are byte-reproducible too
+``--archive DIR --tag TAG`` also zips both bundles into one ``DIR/agentic-readiness-skills-<TAG>.zip`` (for example
+``agentic-readiness-skills-v0.4.0.zip``): the release file that ``.github/workflows/release.yml`` attaches. The zip
+holds each bundle's folder at its root, so it unzips straight into a skills folder. The zip is byte-reproducible too
 (:func:`write_archive`): entries in sorted path order, every timestamp fixed at :data:`ARCHIVE_DATE_TIME`, fixed Unix
 permissions (``0o644`` for a file, ``0o755`` for a folder or an executable file), Deflate at level 9 for every file,
 and no extra field, comment, owner or user ID. So nothing of the build host leaks in: not its file-system order, its
@@ -136,7 +136,7 @@ INFO = _common.ToolInfo(
         "dev/dist/skills/agentic-readiness-audit/ and dev/dist/skills/agentic-readiness-implement/ (SKILL.md, LICENSE, "
         "references/, scripts/), each replaced whole on each run; "
         "--out-dir changes where skills/ itself goes; "
-        "--archive DIR --tag TAG also writes DIR/<bundle name>-<TAG>.zip for each bundle, byte-reproducible; "
+        "--archive DIR --tag TAG also writes DIR/agentic-readiness-skills-<TAG>.zip, both bundles, byte-reproducible; "
         "--dist DIR also writes the distribution tree (README.md, LICENSE, .claude-plugin/marketplace.json, "
         ".claude-plugin/plugin.json, plugin.json, gemini-extension.json, .cursor-plugin/plugin.json, "
         "skills/<bundle name>/) into DIR, replaced whole, byte-reproducible."
@@ -643,9 +643,13 @@ ARCHIVE_COMPRESSLEVEL = 9
 _TAG = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]*$")
 
 
-def archive_name(bundle_name: str, tag: str) -> str:
-    """The release file name of a bundle's zip: ``agentic-readiness-audit-v0.4.0.zip`` for tag ``v0.4.0``."""
-    return f"{bundle_name}-{tag}.zip"
+#: The release zip's name before the tag. It matches the distribution repository's name.
+ARCHIVE_STEM = "agentic-readiness-skills"
+
+
+def archive_name(tag: str) -> str:
+    """The release file name of the skills zip: ``agentic-readiness-skills-v0.4.0.zip`` for tag ``v0.4.0``."""
+    return f"{ARCHIVE_STEM}-{tag}.zip"
 
 
 def _archive_info(name: str, mode: int, *, is_dir: bool) -> zipfile.ZipInfo:
@@ -660,26 +664,31 @@ def _archive_info(name: str, mode: int, *, is_dir: bool) -> zipfile.ZipInfo:
     return info
 
 
-def write_archive(bundle_dir: Path, archive: Path) -> Path:
-    """Zip `bundle_dir` into `archive`, with the bundle's folder at the zip's root, byte-reproducibly.
+def write_archive(bundle_dirs: Sequence[Path], archive: Path) -> Path:
+    """Zip the bundles into one `archive`, each bundle's folder at the zip's root, byte-reproducibly.
 
     Every entry is written from a fresh `ZipInfo`, never from the file's own `stat`, so only the path, the
-    content and whether the file is executable reach the zip. Entries go in sorted path order, a folder before
-    what it holds. An existing `archive` is replaced.
+    content and whether the file is executable reach the zip. The bundles go in name order; inside each, entries
+    go in sorted path order, a folder before what it holds. Two bundles with one folder name are refused. An
+    existing `archive` is replaced.
     """
-    root = bundle_dir.name
-    paths = sorted(bundle_dir.rglob("*"), key=lambda p: p.relative_to(bundle_dir).parts)
+    names = [bundle.name for bundle in bundle_dirs]
+    if len(set(names)) != len(names):
+        raise _common.ToolError(f"two bundles share a folder name: {', '.join(sorted(names))}")
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "w") as zf:
-        zf.writestr(_archive_info(f"{root}/", ARCHIVE_DIR_MODE, is_dir=True), b"")
-        for path in paths:
-            name = f"{root}/{path.relative_to(bundle_dir).as_posix()}"
-            if path.is_dir():
-                zf.writestr(_archive_info(f"{name}/", ARCHIVE_DIR_MODE, is_dir=True), b"")
-                continue
-            mode = ARCHIVE_EXEC_MODE if path.stat().st_mode & 0o111 else ARCHIVE_FILE_MODE
-            info = _archive_info(name, mode, is_dir=False)
-            zf.writestr(info, path.read_bytes(), compresslevel=ARCHIVE_COMPRESSLEVEL)
+        for bundle_dir in sorted(bundle_dirs, key=lambda d: d.name):
+            root = bundle_dir.name
+            paths = sorted(bundle_dir.rglob("*"), key=lambda p: p.relative_to(bundle_dir).parts)
+            zf.writestr(_archive_info(f"{root}/", ARCHIVE_DIR_MODE, is_dir=True), b"")
+            for path in paths:
+                name = f"{root}/{path.relative_to(bundle_dir).as_posix()}"
+                if path.is_dir():
+                    zf.writestr(_archive_info(f"{name}/", ARCHIVE_DIR_MODE, is_dir=True), b"")
+                    continue
+                mode = ARCHIVE_EXEC_MODE if path.stat().st_mode & 0o111 else ARCHIVE_FILE_MODE
+                info = _archive_info(name, mode, is_dir=False)
+                zf.writestr(info, path.read_bytes(), compresslevel=ARCHIVE_COMPRESSLEVEL)
     return archive
 
 
@@ -694,7 +703,7 @@ def build_parser() -> _common.ToolParser:
     parser.add_argument(
         "--archive",
         metavar="DIR",
-        help="also zip each bundle into DIR/<bundle name>-<TAG>.zip, byte-reproducibly (needs --tag)",
+        help=f"also zip both bundles into DIR/{ARCHIVE_STEM}-<TAG>.zip, byte-reproducibly (needs --tag)",
     )
     parser.add_argument("--tag", metavar="TAG", help="the release tag in the zip names, for example v0.4.0")
     parser.add_argument(
@@ -721,12 +730,11 @@ def handler(argv: Sequence[str]) -> _common.Result:
         {"name": d.name, "bundle": str(d), "files": _file_count(d)} for d in (bundle_dir, implement_dir)
     ]
     summary = "build_skills: wrote " + "; ".join(f"{b['files']} files to {b['bundle']}" for b in bundles)
-    if args.archive is not None:
-        archive_dir = Path(args.archive).expanduser().resolve()
-        for bundle, directory in zip(bundles, (bundle_dir, implement_dir), strict=True):
-            bundle["archive"] = str(write_archive(directory, archive_dir / archive_name(directory.name, args.tag)))
-        summary += f"; zipped both into {archive_dir}"
     data: dict[str, object] = {"bundle": str(bundle_dir), "files": bundles[0]["files"], "bundles": bundles}
+    if args.archive is not None:
+        archive = Path(args.archive).expanduser().resolve() / archive_name(args.tag)
+        data["archive"] = str(write_archive((bundle_dir, implement_dir), archive))
+        summary += f"; zipped both into {archive}"
     if dist_dir is not None:
         files = skill_dist.write_dist(
             dist_dir,
