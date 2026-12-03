@@ -94,6 +94,7 @@
     "description": "Audit how ready a codebase is for AI coding agents, then close the findings step by step, with the agentic-readiness-audit and agentic-readiness-implement skills.",
     "display_name": "Agentic Readiness",
     "homepage": "https://github.com/Nistapp/codebase-agentic-readiness-framework",
+    "icon": "dev/distribution/icon.png",
     "keywords": [
       "agent-skills",
       "agentic-readiness",

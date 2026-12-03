@@ -932,19 +932,21 @@ LICENSE                             the bytes of LICENSE-CODE
 .claude-plugin/plugin.json          the plugin manifest; version = the release version
 plugin.json                         the Agent Plugins 1.0 manifest: GitHub Copilot CLI, Codex, Cursor
 gemini-extension.json               the Gemini CLI extension manifest
-.cursor-plugin/plugin.json          the Cursor plugin manifest
+.cursor-plugin/plugin.json          the Cursor plugin manifest; its logo is assets/icon.png
+assets/icon.png                     the plugin icon, the bytes of distribution.icon; Claude Code's icon too
 skills/agentic-readiness-audit/     the audit bundle, file for file
 skills/agentic-readiness-implement/ the implement bundle, file for file
 ```
 
 One data file drives every manifest. The `distribution` key of `skill-bundles.json` holds the plugin metadata once:
-the plugin and marketplace names, the description, the owner, the licence, the homepage, the keywords, and the source
-and distribution repositories. Each generated file reads its values there; the version comes from
-`.release-please-manifest.json`. A missing or wrongly typed value stops the build. So does a plugin name that is not
-lowercase kebab-case: Cursor requires that form, and Gemini CLI allows only letters, digits and dashes. Each
-generated manifest is an
-adapter in `skill_dist.ADAPTERS`: its path in the tree and a function that returns its text. To serve one more
-harness, add one function and one entry.
+the plugin and marketplace names, the description, the owner, the licence, the homepage, the keywords, the source
+and distribution repositories, and the path of the plugin icon (`dev/distribution/icon.png`). Each generated file
+reads its values there; the version comes from `.release-please-manifest.json`. A missing or wrongly typed value
+stops the build. So does an icon that Anthropic's directory would refuse: it must be a square PNG, 512 to 2048
+pixels a side, under 2 MiB. So does a plugin name that is not lowercase kebab-case: Cursor requires that form, and
+Gemini CLI allows only letters, digits and dashes. Each generated manifest is an adapter in `skill_dist.ADAPTERS`:
+its path in the tree and a function that returns its text. To serve one more harness, add one function and one
+entry.
 
 `DIR` is replaced whole, so no stale file survives. An existing `DIR` must be empty or an earlier tree, one that
 holds `.claude-plugin/plugin.json`; any other folder is refused, so a mistyped path cannot wipe other work. Two

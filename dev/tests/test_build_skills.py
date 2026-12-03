@@ -698,6 +698,14 @@ class ManifestTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(_common.ToolError):
                 self._load(self._with_distribution(change))
 
+    def test_an_icon_path_outside_the_repository_or_not_a_png_is_refused(self) -> None:
+        for icon in ("/abs/icon.png", "../icon.png", "dev/../../icon.png", "dev/distribution/icon.svg"):
+            with self.subTest(icon=icon), self.assertRaisesRegex(_common.ToolError, "distribution.icon"):
+                self._load(self._with_distribution({"icon": icon}))
+
+    def test_the_icon_names_a_file_of_this_repository(self) -> None:
+        self.assertTrue((bs.REPO / bs.DISTRIBUTION["icon"]).is_file())
+
     def test_a_distribution_that_is_not_an_object_is_refused(self) -> None:
         data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
         data["distribution"] = ["agentic-readiness"]

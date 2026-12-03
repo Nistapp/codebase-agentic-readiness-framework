@@ -12,6 +12,8 @@
     plugin.json                         an adapter: Agent Plugins 1.0 (GitHub Copilot CLI, Codex, Cursor)
     gemini-extension.json               an adapter: the Gemini CLI extension
     .cursor-plugin/plugin.json          an adapter: the Cursor plugin
+    assets/icon.png                     the bytes of the plugin icon (``distribution.icon``), checked by
+                                        :func:`check_icon`
     skills/<bundle name>/               each bundle, file for file
 
 One data file drives every manifest: each adapter and the README take their values from the ``distribution`` key
@@ -34,6 +36,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import struct
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -47,6 +50,14 @@ GENERATED_MODE = 0o644
 
 Metadata = Mapping[str, Any]
 Adapter = Callable[[Metadata, str], str]
+
+#: Where the plugin icon sits in the tree. Claude Code's `icon` and Cursor's `logo` point here.
+ICON_PATH = "assets/icon.png"
+#: Anthropic's directory takes a square PNG of this many pixels a side, at least and at most, below this size.
+ICON_MIN_SIDE = 512
+ICON_MAX_SIDE = 2048
+ICON_MAX_BYTES = 2 * 1024 * 1024
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def json_text(value: object) -> str:
@@ -96,8 +107,8 @@ def _plugin_fields(metadata: Metadata, version: str) -> dict[str, Any]:
 
 
 def plugin_json(metadata: Metadata, version: str) -> str:
-    """`.claude-plugin/plugin.json`: the plugin manifest of Claude Code and Anthropic's directory."""
-    return json_text(_plugin_fields(metadata, version))
+    """`.claude-plugin/plugin.json`: the plugin manifest of Claude Code and Anthropic's directory, with its icon."""
+    return json_text({**_plugin_fields(metadata, version), "icon": ICON_PATH})
 
 
 #: The schema that an Agent Plugins 1.0 `plugin.json` names in its required `$schema` key.
@@ -118,8 +129,8 @@ def gemini_extension_json(metadata: Metadata, version: str) -> str:
 
 
 def cursor_plugin_json(metadata: Metadata, version: str) -> str:
-    """`.cursor-plugin/plugin.json`: the Cursor plugin manifest, with no `logo` (the repository has none)."""
-    return json_text(_plugin_fields(metadata, version))
+    """`.cursor-plugin/plugin.json`: the Cursor plugin manifest, with the icon as its `logo`."""
+    return json_text({**_plugin_fields(metadata, version), "logo": ICON_PATH})
 
 
 #: Each generated manifest of the tree, in write order: its POSIX path in the tree and the function that writes it.
@@ -280,6 +291,35 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
     )
 
 
+def png_size(data: bytes) -> tuple[int, int] | None:
+    """The width and height of a PNG image, from its header; None when `data` is not a PNG."""
+    if len(data) < 24 or not data.startswith(_PNG_SIGNATURE) or data[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    return width, height
+
+
+def check_icon(icon_file: Path) -> bytes:
+    """The bytes of the plugin icon, after the checks of Anthropic's directory: a square PNG, 512 to 2048 pixels a
+    side, smaller than 2 MiB. Any other file stops the build."""
+    try:
+        data = icon_file.read_bytes()
+    except OSError as exc:
+        raise _common.ToolError(f"cannot read the plugin icon {icon_file}: {exc}") from exc
+    size = png_size(data)
+    if size is None:
+        raise _common.ToolError(f"the plugin icon {icon_file} is not a PNG image")
+    width, height = size
+    if width != height or not ICON_MIN_SIDE <= width <= ICON_MAX_SIDE:
+        raise _common.ToolError(
+            f"the plugin icon {icon_file} is {width}x{height} pixels; it must be square, "
+            f"{ICON_MIN_SIDE} to {ICON_MAX_SIDE} pixels a side"
+        )
+    if len(data) >= ICON_MAX_BYTES:
+        raise _common.ToolError(f"the plugin icon {icon_file} is {len(data)} bytes; it must be under {ICON_MAX_BYTES}")
+    return data
+
+
 #: The file that marks a folder as an earlier distribution tree: only such a folder is replaced when it is not empty.
 TREE_MARKER = ".claude-plugin/plugin.json"
 
@@ -317,12 +357,15 @@ def write_dist(
     *,
     metadata: Metadata,
     license_file: Path,
+    icon_file: Path,
 ) -> list[str]:
     """Replace `dist_dir` whole with the distribution tree and return the POSIX path of each file in it, sorted.
 
-    Each bundle goes to `skills/<bundle folder name>/`, file for file; `license_file`'s bytes become `LICENSE`.
+    Each bundle goes to `skills/<bundle folder name>/`, file for file; `license_file`'s bytes become `LICENSE`, and
+    `icon_file`'s bytes become :data:`ICON_PATH`, after :func:`check_icon`.
     """
     check_dist_dir(dist_dir, bundle_dirs)
+    icon = check_icon(icon_file)
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
     dist_dir.mkdir(parents=True)
@@ -332,6 +375,9 @@ def write_dist(
         skills.append((bundle.name, skill_summary(bundle / "SKILL.md")))
     (dist_dir / "LICENSE").write_bytes(license_file.read_bytes())
     (dist_dir / "LICENSE").chmod(GENERATED_MODE)
+    (dist_dir / ICON_PATH).parent.mkdir(parents=True)
+    (dist_dir / ICON_PATH).write_bytes(icon)
+    (dist_dir / ICON_PATH).chmod(GENERATED_MODE)
     for relative, adapter in ADAPTERS:
         _write_generated(dist_dir / relative, adapter(metadata, version))
     _write_generated(dist_dir / "README.md", readme_text(metadata, version, skills))

@@ -236,7 +236,12 @@ class PublishRealTreeTests(unittest.TestCase):
             version = bs.release_version()
             dist = tmp / "dist"
             files = skill_dist.write_dist(
-                dist, bundles, version, metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+                dist,
+                bundles,
+                version,
+                metadata=bs.DISTRIBUTION,
+                license_file=bs.LICENSE_CODE,
+                icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
             )
             remote = tmp / "remote.git"
             run_git(["init", "--quiet", "--bare", str(remote)], cwd=tmp)
