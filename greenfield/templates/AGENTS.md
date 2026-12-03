@@ -106,19 +106,21 @@ commitlint on each one. The workflow for people is in `CONTRIBUTING.md`.
 
 5.1 These rules apply to chat replies, plans, reports, commit messages, pull request descriptions and docs. The
 long form, with report layouts and decision requests, is
-[`docs/COMMUNICATION_RULES.md`](docs/COMMUNICATION_RULES.md).
+[`docs/COMMUNICATION_RULES.md`](docs/COMMUNICATION_RULES.md). Read it before you write a report, a plan, a pull
+request description or a docs page.
 
 5.2 **Reader:** write for a new engineer who knows TypeScript and Node, but not this repository or its terms.
 
 5.3 **Bottom line first:** put the answer, the result or the decision you need in the first two lines.
 
-5.4 **Plain language:** short sentences (at most 25 words; 20 in a step), active voice, one term per meaning.
+5.4 **Plain language:** short sentences (at most 25 words; 20 in a step), active voice, one term per meaning
+(`docs/COMMUNICATION_RULES.md` §2).
 
 5.5 **Form:** choose the form from the content: numbered rules, tables, diagrams or alerts
 (`docs/STYLE_GUIDE.md` §3.1).
 
 5.6 **Reports:** a status report says what is done, not done, blocked and next. A done report says what changed,
-how it was checked and what was not done.
+how it was checked and what was not done. Mark each claim as checked, inferred or assumed.
 
 5.7 **Decisions:** give the context, two to four options with pros and cons, your recommendation and the default.
 

@@ -84,7 +84,8 @@ DOCS_LINT_PATHS := 'implement/SKILL.md' 'implement/state.md' 'implement/playbook
 	'audit/engine/docs/how-to/read-the-report.md' 'docs/reference/versions.md' 'docs/how-to/implement-an-audit-report.md' \
 	'docs/how-to/resume-an-interrupted-run.md' 'docs/glossary.md' 'AGENTS.md' 'audit/prompts/talking-to-the-user.md' \
 	'docs/how-to/run-the-evals.md' 'docs/explanation/user-overview/02-how-the-recipes-work.md' \
-	'greenfield/bootstrap/README.md' 'greenfield/bootstrap/DESIGN.md'
+	'greenfield/bootstrap/README.md' 'greenfield/bootstrap/DESIGN.md' \
+	'docs/start/*.md' 'README.md' 'GOVERNANCE.md' 'CODE_OF_CONDUCT.md'
 
 # The prose check (dev/prose_check.py, the plain-language rules of docs/COMMUNICATION_RULES.md) is advisory: it
 # reports warnings and notices and never fails a target. `make docs-prose` runs it; CI annotates changed Markdown.
@@ -120,13 +121,13 @@ endif
 ifndef TEST_SUITES_SUBMAKE
 .NOTPARALLEL:
 endif
-.PHONY: help setup format format-check format\:check lint typecheck test $(TEST_SUITES) test-engine-shard test-audit-tools-shard test-dev-shard test-part gate coverage coverage-engine coverage-engine-shard coverage-audit-tools-shard coverage-part coverage-audit-tools coverage-implement-tools coverage-greenfield coverage-combine verify-rules crosscheck recipe-lint recipe-paths adr-lint consistency-map catalogue-check update-catalogue new-check masters-check eval-expected-check update-masters golden check security security-secrets security-deps update-secrets-baseline self-audit update-audit-baseline update-skip-baseline validate-skills ruleset-renumber docs-lint docs-lint-all docs-prose docs-mermaid changelog-fix workflow-lint commit-lint spell spell-fix
+.PHONY: help setup format format-check format\:check lint typecheck test $(TEST_SUITES) test-engine-shard test-audit-tools-shard test-dev-shard test-part gate coverage coverage-engine coverage-engine-shard coverage-audit-tools-shard coverage-part coverage-audit-tools coverage-implement-tools coverage-greenfield coverage-combine verify-rules crosscheck recipe-lint recipe-paths adr-lint consistency-map catalogue-check update-catalogue new-check masters-check eval-expected-check update-masters templates-check update-templates golden check security security-secrets security-deps update-secrets-baseline self-audit update-audit-baseline update-skip-baseline validate-skills ruleset-renumber docs-lint docs-lint-all docs-prose docs-mermaid changelog-fix workflow-lint commit-lint spell spell-fix
 
 help:
 	@echo "verbs: format  format:check (format-check)  lint  typecheck  test  check  security"
 	@echo "parts: test-engine  test-audit-tools  test-implement-tools  test-greenfield  test-dev  test-<suite>-local-<i> (LOCAL_SHARDS=4)  coverage-engine  coverage-audit-tools  coverage-implement-tools  coverage-greenfield  coverage-<suite>-local-<i>  coverage-combine"
 	@echo "ci:    test-part SHARD=<i>  coverage-part SHARD=<i>  coverage-combine SHARDED=1  (and test-<suite>-shard, coverage-<suite>-shard)"
-	@echo "extra: gate (check, security, docs-lint, commit-lint, self-audit, then coverage: the one command before a change)  setup (checks prerequisites, installs nothing)  coverage self-audit  update-audit-baseline  update-skip-baseline  verify-rules  crosscheck  recipe-lint  recipe-paths  adr-lint  consistency-map [CMAP_ARGS=...]  golden GOLDEN_ARGS=...  catalogue-check  update-catalogue  new-check ID=... TITLE=...  masters-check  eval-expected-check  update-masters  workflow-lint  commit-lint  spell  spell-fix  update-secrets-baseline  validate-skills  ruleset-renumber [RULESET_ARGS=check]"
+	@echo "extra: gate (check, security, docs-lint, commit-lint, self-audit, then coverage: the one command before a change)  setup (checks prerequisites, installs nothing)  coverage self-audit  update-audit-baseline  update-skip-baseline  verify-rules  crosscheck  recipe-lint  recipe-paths  adr-lint  consistency-map [CMAP_ARGS=...]  golden GOLDEN_ARGS=...  catalogue-check  update-catalogue  new-check ID=... TITLE=...  masters-check  eval-expected-check  update-masters  templates-check  update-templates  workflow-lint  commit-lint  spell  spell-fix  update-secrets-baseline  validate-skills  ruleset-renumber [RULESET_ARGS=check]"
 	@echo "docs:  docs-lint  docs-lint-all  docs-prose [FILES=...]  docs-mermaid FILES=...  changelog-fix"
 
 # There is nothing to install into the project: the runtime code is standard-library Python and the dev tools run
@@ -429,6 +430,15 @@ masters-check: catalogue-check
 update-masters:
 	$(PYTHON) dev/build_masters.py --write
 
+# The target templates (greenfield/templates/docs/COMMUNICATION_RULES.md) are generated from the portable parts of
+# this repository's pages, by the jobs in dev/portable/. templates-check fails when a template is stale or a job no
+# longer matches its source; update-templates rewrites them. Never edit a generated template by hand.
+templates-check:
+	$(PYTHON) dev/build_templates.py --check
+
+update-templates:
+	$(PYTHON) dev/build_templates.py --write
+
 # The eval-expected files (dev/eval/expected/fixtures/) are generated from the engine's fixture matrix by running the
 # engine on each fixture (a few seconds). eval-expected-check fails when one is stale; run the script without --check
 # to rewrite them.
@@ -455,7 +465,7 @@ RANGE ?= origin/dev..HEAD
 commit-lint:
 	$(PYTHON) dev/commit_lint.py --range $(RANGE)
 
-check: format-check typecheck test verify-rules crosscheck recipe-lint recipe-paths adr-lint masters-check eval-expected-check workflow-lint spell
+check: format-check typecheck test verify-rules crosscheck recipe-lint recipe-paths adr-lint masters-check templates-check eval-expected-check workflow-lint spell
 
 # The gate has two parts. The secrets scan: the baseline lists the deliberate key-shaped strings in the fixtures
 # and tests; a new hit fails the scan. It stays in `security` here, and root AGENTS.md ("Commands") says why; the
@@ -481,13 +491,23 @@ security-deps:
 update-secrets-baseline:
 	$(DETECT_SECRETS) scan --baseline .secrets.baseline
 
-# Builds the agentic-readiness-audit and agentic-readiness-implement skill bundles fresh and validates both
-# against the Agent Skills specification (S4.5.2). Not part of `check`: it is not one of the framework's seven verbs, and the
-# validator needs the network the first time, same as `crosscheck`'s reference package.
+# Builds the agentic-readiness-audit and agentic-readiness-implement skill bundles fresh, and the distribution tree
+# that users install (dev/dist/skill-dist/). Validates both skills inside the tree against the Agent Skills
+# specification (S4.5.2, SD1.2.3); they equal the bundles file for file. Then `claude plugin validate --strict` checks
+# the tree's Claude Code manifests when the `claude` command exists; without it the step prints a notice and passes,
+# because CI and release.yml have no `claude`. Not part of `check`: it is not one of the framework's seven verbs, and
+# the validator needs the network the first time, same as `crosscheck`'s reference package.
+SKILL_DIST := dev/dist/skill-dist
 validate-skills:
-	$(PYTHON) dev/build_skills.py
-	$(SKILLS_REF) validate dev/dist/skills/agentic-readiness-audit
-	$(SKILLS_REF) validate dev/dist/skills/agentic-readiness-implement
+	$(PYTHON) dev/build_skills.py --dist $(SKILL_DIST)
+	$(SKILLS_REF) validate $(SKILL_DIST)/skills/agentic-readiness-audit
+	$(SKILLS_REF) validate $(SKILL_DIST)/skills/agentic-readiness-implement
+	@if command -v claude >/dev/null 2>&1; then \
+		echo "claude plugin validate --strict $(SKILL_DIST)"; \
+		claude plugin validate --strict $(SKILL_DIST); \
+	else \
+		echo "validate-skills: skipped claude plugin validate, because the claude command is not installed"; \
+	fi
 
 # Lints the Markdown in DOCS_LINT_PATHS; fails on any violation. Then compares the full-tree count with
 # .quality-baseline.json. The prose check is not part of it: see docs-prose. Needs Node (npx); the first run

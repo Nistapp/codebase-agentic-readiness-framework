@@ -115,10 +115,9 @@ Goal: know that the tools run, that the report is usable, how far the repository
 and that a state file exists in the workspace. Change nothing in the target.
 
 1. **Tools.** Run `python3 implement/tools/progress.py --describe` and
-   `python3 audit/tools/engine.py --describe`. Expect exit 0 from both. From an installed skill,
-   `engine.py` comes from the `agentic-readiness-audit` skill, which must be installed in the same skills folder
-   as this one, from the same framework release (Stage 4 and Stage 5 run it, and `validate_report.py` reads its
-   credential patterns). If either call fails, stop and ask the owner to install it; do not work around it.
+   `python3 audit/tools/engine.py --describe`. Expect exit 0 from both. An installed skill carries its own engine
+   copy, which Stage 3 and Stage 4 run and `validate_report.py` reads. If either call fails, stop and ask the owner
+   to reinstall the skill; do not work around it.
 2. **Workspace.** The workspace is the folder that holds the final report's `.json` and `.md`. It is normally the
    audit run's output folder. `<report>` is that `.json`, and `<workspace>` is its folder. The workspace must be
    outside the target; `init` refuses one inside. Do not copy the report anywhere. Tell the owner to keep the
@@ -488,10 +487,11 @@ Goal: a second audit shows what the run changed, and the owner sees every skip, 
 | `engine.py` | Stage 3, step 3; Stage 4, step 1 | Exit 0; a report under `--out-dir`, outside the target | Exit 1: fix the argument. Exit 3: the engine failed; verify with the playbook's own commands and say so |
 | `check_regressions.py` | Stage 4, step 1 | Exit 0; `data.status` `clean` or `lost`; `data.stops`, `data.moves`, `data.evidence_changes` | Exit 1: fix the argument. Exit 2: refused, the reports differ in their settings; say the lost-pass check did not run |
 | `compare_reports.py` | Stage 5, step 4 | Exit 0; moved checks and findings, each labelled from the state | Exit 1: a missing file. Exit 2: a report or the state is invalid. Compare by hand from the two Markdown reports and say so |
+| `render_template.py` | [`adapt-agents-md`](playbooks/adapt-agents-md.md), Steps 11 | Exit 0; the rendered file at `--out`, in the workspace | Exit 1: fix the argument; it never writes inside the target. Exit 2: a slot has no value; give each slot it names |
 
 `progress.py` is the only writer of the state; the [state contract](state.md#files-and-paths) gives its rules and
 the [tools reference](../docs/reference/tools-cli.md#progresspy) every option. `check_drift.py`, `compare_reports.py`
-and `check_regressions.py` are described in the same [tools reference](../docs/reference/tools-cli.md#check_driftpy).
+`check_regressions.py` and `render_template.py` are described in the same [tools reference](../docs/reference/tools-cli.md#check_driftpy).
 
 Not tools of this skill: formatters, linters, coverage and hooks. Those belong to the target repository and
 are chosen per repository by the owner.

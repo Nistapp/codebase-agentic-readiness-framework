@@ -42,18 +42,20 @@ Rules:
 
 ### 3.1 Form follows content
 
+<!-- generated:start form-follows-content -->
+
 Choose the form from the kind of content, not from habit. A reader scans a table or a diagram faster than a long
 paragraph.
 
 | Content | Form | Example |
 |---|---|---|
-| Steps in a fixed order | Numbered steps, each with a check | Deploy, release |
-| Rules people cite in review | Nested numbers: `## 2.`, `### 2.1`, `2.1.1`, then `a.` | `AGENTS.md`, `CONVENTIONS.md`, this guide |
-| Rules that vary along one axis | A table | Path to "token needed"; action to result |
-| A flow or a decision | A Mermaid diagram (§9) | Request to handler; input to error type |
-| A reason or an edge case | A `[!NOTE]` alert or a `<details>` block | Why a default is safe |
-| A warning that breaks things | A `[!IMPORTANT]` alert | "Send the tenant header on every call" |
-| A setting | A one-line table row, with a link to numbered details | `docs/reference/configuration.md` |
+| Steps in a fixed order | Numbered steps, each with a check | <example_ordered_steps> |
+| Rules people cite in review | Nested numbers: `## 2.`, `### 2.1`, `2.1.1`, then `a.` | `AGENTS.md`, a style guide |
+| Rules that vary along one axis | A table | Tool to what it checks; path to its rules |
+| A flow or a decision | A Mermaid diagram | <example_flows> |
+| A reason or an edge case | A `[!NOTE]` alert or a `<details>` block | <example_edge_case> |
+| A warning that breaks things | A `[!IMPORTANT]` alert | <example_warning> |
+| A setting | A one-line table row, with a link to numbered details | A tool option |
 
 3.1.1 A lettered item (`a.`) is one full sentence: a capital first, a full stop last. End every lettered line but
 the last with a backslash (`\`), so each item renders on its own line. Use a table when the items share columns.
@@ -62,8 +64,12 @@ the last with a backslash (`\`), so each item renders on its own line. Use a tab
 
 3.1.3 A paragraph holds at most three sentences. More than that becomes numbered items or a table.
 
-3.1.4 Some files keep their own shape: ADRs ([`ADR_POLICY.md`](ADR_POLICY.md)), the glossary, tutorials, the
+3.1.4 Some files keep their own shape: ADRs ([`ADR_POLICY.md`](ADR_POLICY.md)), glossaries, tutorials, the
 changelog and the issue templates.
+
+3.1.5 An existing page changes to this form only when it is touched for another reason.
+
+<!-- generated:end form-follows-content -->
 
 ---
 
@@ -87,20 +93,24 @@ New documents MUST start from the matching template in `docs/templates/`.
 
 ### 4.1 A README is a landing page
 
-4.1.1 The root `README.md` holds four things: what the project is, the setup command, how to start it, and links
-into `docs/`.
+<!-- generated:start readme-landing-page -->
+
+4.1.1 A repository's root `README.md` holds four things: what the project is, the setup command, how to start it,
+and links into `docs/`. A folder's `README.md` is an index page.
 
 4.1.2 Two commands stay in a root file: the setup command, and the command that runs one test. Two audit checks
 look for them in `README.md`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`, never in `docs/`:\
 a. `EXEC-03` non-interactive setup path reads the setup command.\
 b. `TST-04` fast path documented reads the single-test command.
 
-4.1.3 Everything else moves to `docs/`, by type:\
-a. Deployment and operations go to a how-to guide in `docs/how-to/`.\
-b. Settings go to a reference page in `docs/reference/`.\
-c. Design and behaviour go to an explanation page in `docs/architecture/`.
+4.1.3 Everything else moves to `docs/`, by kind of page (<page_kinds_section>):\
+a. Deployment and operations go to a how-to guide.\
+b. Settings go to a reference page.\
+c. Design and behaviour go to an explanation page.
 
 4.1.4 A section that moves leaves a link table behind in the README, so old readers still find it.
+
+<!-- generated:end readme-landing-page -->
 
 ---
 
@@ -153,48 +163,16 @@ delete one: [`ADR_POLICY.md`](ADR_POLICY.md).
 
 ## 8. Plain Language
 
-Write for the reader that [`AGENTS.md`](../AGENTS.md) §5 names. These rules come from ASD-STE100 (Simplified
-Technical English), without its fixed word list: technical names are fine. The audit check `DOC-05` docs are
-readable measures rules 2 and 6 over every page under `docs/`.
-
-1. **Bottom line first.** Put the answer, the result or the decision in the first two lines.
-2. **Short sentences.** At most 20 words in a step of a procedure. At most 25 words in other text.
-3. **One instruction per sentence.** Write steps in the imperative: "Run the tests", not "You should run them".
-4. **Active voice.** Say who does what: "The service reads the file", not "The file is read".
-5. **One word, one meaning.** Use the same term every time. Do not change words for variety.
-6. **No vague or padded words.** Do not write `simply`, `just`, `obviously`, `clearly`, `basically`, `easily`,
-   `utilize`, `leverage`, `in order to`, `and/or` or `etc.`. Name the real items instead of `etc.`.
-
+The plain-language rules are in [`COMMUNICATION_RULES.md` § 2](COMMUNICATION_RULES.md#2-plain-language-rules).
+They apply to every page under `docs/`. The audit check "`DOC-05` Docs are readable" measures rules 2 and 6 there.
 Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only warns: it never fails.
-
-Example (the "before" text breaks rules 2, 4 and 6 on purpose, so the check skips it):
-
-<!-- prose-check off -->
-
-> Before: In order to ensure that the build is green, it is recommended that the tests are run by the
-> contributor prior to the proposal of a change.
->
-> After: Run the tests before you propose a change.
-
-<!-- prose-check on -->
 
 ---
 
 ## 9. Diagrams
 
-A diagram often explains a flow faster than text. Every page under `docs/explanation/` and `docs/tutorials/`
-(an index page excepted) has at least one Mermaid diagram. Pick the type by what you show:
-
-| You show | Mermaid type |
-|---|---|
-| Steps and choices in a process | `flowchart` |
-| Who calls whom, in order | `sequenceDiagram` |
-| The states of one thing and how it moves between them | `stateDiagram-v2` |
-| Data shapes and how they relate | `classDiagram` or `erDiagram` |
-
-- Keep a diagram to about 12 nodes. Split a larger one.
-- Write one sentence before the diagram that says what it shows.
-- Validate every block before you commit it: render it with the Mermaid CLI, or a Mermaid validator.
+The diagram rules are in [`COMMUNICATION_RULES.md` § 3](COMMUNICATION_RULES.md#3-diagrams). Every page under
+`docs/explanation/` and `docs/tutorials/` (an index page excepted) has at least one Mermaid diagram.
 
 ---
 
@@ -215,7 +193,8 @@ commands, the boundaries and the never-rules. It links for the rest.
 | Branches, commits, pull requests | `CONTRIBUTING.md` | `AGENTS.md` keeps what an agent may push, and links |
 | Releases | `RELEASE_PROCESS.md` | `AGENTS.md` and `CONTRIBUTING.md` link |
 | Code conventions | [`CONVENTIONS.md`](../CONVENTIONS.md) | `AGENTS.md` and `CONTRIBUTING.md` link |
-| Writing rules | This file (pages) and [`COMMUNICATION_RULES.md`](COMMUNICATION_RULES.md) (messages) | `AGENTS.md` keeps a summary |
+| Plain language and diagrams | [`COMMUNICATION_RULES.md`](COMMUNICATION_RULES.md) § 2 and § 3 | This file (§ 8 and § 9) links; `AGENTS.md` keeps a summary |
+| Other writing rules | This file (pages) and [`COMMUNICATION_RULES.md`](COMMUNICATION_RULES.md) (messages) | `AGENTS.md` keeps a summary |
 | Definition of done | `AGENTS.md` | `CONTRIBUTING.md` links |
 | Domain terms | `docs/architecture/glossary.md` | Others link |
 | Decisions | `docs/architecture/adrs/` | Others link |

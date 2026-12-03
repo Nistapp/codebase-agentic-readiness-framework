@@ -9,6 +9,17 @@ To audit a repository, open Claude Code at the root of this repository and say "
 output to `<output-path>`". To fix the findings, say "Start implementing the fixes on `<repo-path>` based on
 `<audit-json-path>`".
 
+## Start here, by reader
+
+Short pages for a decision, in plain words. Each links to the detail.
+
+| You are | Start with | Then |
+| --- | --- | --- |
+| A CTO or CIO deciding whether to try it | [The brief](start/brief.md) | [Questions and answers](start/faq.md), [The evidence](start/evidence.md) |
+| An engineer judging how it works | [How it works](start/how-it-works.md) | [Run a pilot](start/run-a-pilot.md), [Cost and time](start/cost-and-time.md) |
+| A security reviewer | [Security and data](start/security-and-data.md) | [Governance](../GOVERNANCE.md) |
+| A lawyer | [Licence in plain words](start/licence-in-plain-words.md) | [Licensing](reference/licensing.md) |
+
 ## Tutorials
 
 | Page | What it teaches |
@@ -24,6 +35,7 @@ output to `<output-path>`". To fix the findings, say "Start implementing the fix
 | [Install the skills](how-to/install-the-skills.md) | Put both skills from a release into a project, with no clone |
 | [Run an audit](how-to/run-an-audit.md) | Produce a confirmed report through the agent and the audit recipe |
 | [Implement an audit report](how-to/implement-an-audit-report.md) | Apply the confirmed findings, one theme per branch |
+| [Audit and implement a monorepo](how-to/audit-and-implement-a-monorepo.md) | Audit a repository of several services and hand its fixes to the implement recipe |
 | [Resume an interrupted run](how-to/resume-an-interrupted-run.md) | Continue an audit or an implementation after a stop |
 | [Add a stack profile](how-to/add-a-stack-profile.md) | Add support for a new toolchain |
 | [Run the evals](how-to/run-the-evals.md) | Evaluate the recipes headlessly |
@@ -68,7 +80,7 @@ The framework is normative. If a tool disagrees with it, the tool is wrong.
 | Page | What it holds |
 | --- | --- |
 | [Overview](framework/overview.md) | What an agentic-ready codebase is |
-| [Phased approach](framework/phased-approach.md) | The four phases; the recipes implement Phase 1 |
+| [Phased approach](framework/phased-approach.md) | Four foundation phases and three later ones; the recipes implement Phase 1 |
 | [Brownfield track](framework/brownfield-track.md) | How to make a legacy codebase agentic-ready |
 | [Tool ecosystem](framework/tool-ecosystem.md) | Index tools and other tools the framework uses |
 | [Risks and mitigations](framework/risks-and-mitigations.md) | The risk register |

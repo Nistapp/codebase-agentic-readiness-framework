@@ -90,6 +90,24 @@
     "implement/playbooks/templates",
     "implement/tools"
   ],
+  "distribution": {
+    "description": "Audit how ready a codebase is for AI coding agents, then close the findings step by step, with the agentic-readiness-audit and agentic-readiness-implement skills.",
+    "display_name": "Agentic Readiness",
+    "homepage": "https://github.com/Nistapp/codebase-agentic-readiness-framework",
+    "icon": "dev/distribution/icon.png",
+    "keywords": [
+      "agent-skills",
+      "agentic-readiness",
+      "audit",
+      "ai-coding-agents"
+    ],
+    "license": "AGPL-3.0-or-later",
+    "marketplace_name": "nistapp",
+    "owner": "Nistapp",
+    "plugin_name": "agentic-readiness",
+    "repository": "Nistapp/agentic-readiness-skills",
+    "source_repository": "Nistapp/codebase-agentic-readiness-framework"
+  },
   "excluded": [
     "audit/prompts/kickoff.md",
     "audit/schema/eval-expected.schema.json",
@@ -99,10 +117,6 @@
   "implement": {
     "command_rewrites": [
       {
-        "from": "python3 audit/tools/engine.py",
-        "to": "python3 ../{audit_bundle}/scripts/tools/engine.py"
-      },
-      {
         "from": "python3 audit/tools/",
         "to": "python3 scripts/tools/"
       },
@@ -110,6 +124,9 @@
         "from": "python3 implement/tools/",
         "to": "python3 scripts/tools/"
       }
+    ],
+    "greenfield_template_files": [
+      "docs/COMMUNICATION_RULES.md"
     ],
     "name": "agentic-readiness-implement",
     "own_tool_files": [
@@ -128,6 +145,7 @@
       "compare_reports.py",
       "check_regressions.py",
       "check_gates.py",
+      "render_template.py",
       "_audit_tools_path.py"
     ],
     "references": [
@@ -216,12 +234,14 @@
         "place": "references/tools-cli.md",
         "sections": [
           "Every tool",
+          "engine.py",
           "validate_report.py",
           "progress.py",
           "check_drift.py",
           "compare_reports.py",
           "check_regressions.py",
-          "check_gates.py"
+          "check_gates.py",
+          "render_template.py"
         ],
         "source": "docs/reference/tools-cli.md"
       }
@@ -233,6 +253,7 @@
     ],
     "shared_tool_files": [
       "validate_report.py",
+      "engine.py",
       "_common.py",
       "_jsonschema_subset.py",
       "_summary.py"

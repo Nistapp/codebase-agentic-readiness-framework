@@ -4,6 +4,8 @@
 > **Audience:** Operators / Engineers
 > **Status:** Live. The [implementation recipe](../../implement/SKILL.md) runs all six stages; start it with
 > [`implement/prompts/kickoff.md`](../../implement/prompts/kickoff.md).
+> **See also:** [Audit and implement a monorepo](audit-and-implement-a-monorepo.md), for a repository of several
+> services.
 
 ---
 
@@ -78,10 +80,12 @@ going on with yours. It upgrades nothing without your yes, and it accepts "go on
 report and pull request names it, since local results may then differ from CI.
 
 Two themes bring the framework's writing rules to your repository. The `AGENTS.md` theme (T7) adds a "How to write
-for people" section; the agent drafts the reader persona and you confirm it. The docs theme (T6) adds "Plain
+for people" section; the agent drafts the reader persona and you confirm it. The theme also adds the full
+communication rules as a file under `docs/`. A tool fills that file with your repository's values, and the agent
+copies it without rewording it. Tell the agent if you do not want the file. The docs theme (T6) adds "Plain
 language" and "Diagrams" sections to your style guide. It records the prose debt of your existing pages and never
-rewrites them, unless you name pages for a rewrite. It can also copy a prose check with a ratchet, but only under a
-licence you name; by default it adds no tool.
+rewrites them, unless you name pages for a rewrite. It can also copy a prose check with a ratchet. The copy takes
+your repository's own licence; by default the theme adds no tool.
 
 ### Step 4: Review the theme branch and merge it yourself
 

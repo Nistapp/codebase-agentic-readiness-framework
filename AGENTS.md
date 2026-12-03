@@ -33,12 +33,13 @@ make test           # the engine's, the audit tools', the implement tools', the 
                     # checks' suites (on Linux at once, the slow three in LOCAL_SHARDS=4 shards each;
                     # TEST_JOBS= runs them one by one and whole)
 make check          # THE gate: format:check, typecheck, test, the engine's --verify-rules, the schema
-                    # cross-check, recipe-lint, recipe-paths, adr-lint, masters-check, eval-expected-check,
-                    # workflow-lint (actionlint, zizmor, check-jsonschema), spell (typos)
+                    # cross-check, recipe-lint, recipe-paths, adr-lint, masters-check, templates-check,
+                    # eval-expected-check, workflow-lint (actionlint, zizmor, check-jsonschema), spell (typos)
 make security       # secrets scan, then the dependency audit (osv-scanner; needs Go and the network)
 make commit-lint    # Conventional Commits subjects on this branch (RANGE=origin/dev..HEAD); CI runs it on each PR
 make gate           # check, security, docs-lint, commit-lint, self-audit, then coverage: every gate CI needs
 make update-masters # regenerate docs/reference/audit-master.md and implement-master.md (check runs masters-check)
+make update-templates # regenerate the target templates from their source pages (check runs templates-check)
 make golden GOLDEN_ARGS="record --out DIR"   # then "compare DIR": prove a change altered no output (not in check)
 ```
 
@@ -113,6 +114,12 @@ No vendor-specific instruction file exists beside it.
 - The audit and implement master lists (`docs/reference/audit-master.md`, `docs/reference/implement-master.md`) are
   generated from `audit/catalogue.json`, `audit/checks/` and `implement/playbooks/`. After you change one of those,
   run `make update-masters` and commit the pages in the same change. Never edit the pages by hand.
+- The communication rules template in `greenfield/templates/docs/` is generated from the parts of
+  `docs/COMMUNICATION_RULES.md` between the `portable` markers, by the jobs in `dev/portable/`. After you change
+  that page or a job, run `make update-templates` and commit the template in the same change. Never edit a
+  generated template by hand. A job with `"write": "regions"` writes only between the
+  `<!-- generated:start <name> -->` and `<!-- generated:end <name> -->` markers of a hand-kept template, from
+  the named `portable` parts of its source. Edit the rest of that template by hand, never the text inside a region.
 - After a deliberate change to a fixture or test that holds a key-shaped string, run `make update-secrets-baseline`
   and review the diff.
 - Never weaken a gate to get green: no `.skip`, no rule turned off, no assertion relaxed. If you cannot pass a gate,
@@ -141,9 +148,11 @@ strictest.
 ## How to write for people
 
 Full rules: [`docs/COMMUNICATION_RULES.md`](docs/COMMUNICATION_RULES.md). They apply to chat replies, plans,
-reports, commit messages, pull request descriptions and docs.
+reports, commit messages, pull request descriptions and docs. Read them before you write a report, a plan, a pull
+request description or a docs page.
 
-- Write for a new engineer who knows Git, Python and Markdown, but not this repository or its terms.
+- Write for a new engineer who knows Git, Python and Markdown, but not this repository or its terms. A page for a
+  decision maker follows the reader ladder and its extra rules (sections 1.1 and 2.1 of the rules).
 - Put the bottom line first: the answer, the result or the decision you need.
 - Use short sentences (at most 25 words; 20 in a step), active voice and one term per meaning.
 - Never leave a code alone. Write "T7 AGENTS.md and governance", not `T7`; "`IDX-01` codebase-memory-mcp

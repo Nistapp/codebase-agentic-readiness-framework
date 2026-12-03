@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,8 +104,72 @@ class SubstitutionTests(unittest.TestCase):
                 "<author>": "Ada Lovelace <ada@example.com>",
                 "<org>": "ada",
                 "[@github-handle]": "@ada",
+                "<reader_persona>": "a new engineer who knows TypeScript and Node, but not this repository or its terms",
+                "<check_command>": "npm run check",
+                "<glossary_links>": "[`docs/architecture/glossary.md`](architecture/glossary.md)",
+                "<example_codes>": "`ENG-142` or `ADR-0001`",
+                "<example_code_names>": '"ENG-142 login timeout" and "ADR-0001 initial architecture"',
+                "<mermaid_check>": "render it with the Mermaid CLI, or a Mermaid validator",
+                "<scratch_folder>": "artefacts/",
+                "<framework_version>": bootstrap.framework_version(),
+                "<example_ordered_steps>": "Deploy, release",
+                "<example_flows>": "Request to handler; input to error type",
+                "<example_edge_case>": "Why a default is safe",
+                "<example_warning>": '"Send the tenant header on every call"',
+                "<page_kinds_section>": "section 4",
             },
         )
+
+    def test_the_framework_version_is_the_release_manifest_entry(self) -> None:
+        manifest = json.loads(bootstrap.RELEASE_MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(bootstrap.framework_version(), manifest["."])
+        self.assertRegex(bootstrap.framework_version(), r"^\d+\.\d+\.\d+")
+
+    def test_the_framework_version_is_unknown_without_a_usable_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / ".release-please-manifest.json"
+            self.assertEqual(bootstrap.framework_version(manifest), "unknown")
+            for text in ("{not json", "[]", '{".": 4}', '{".": "v1"}', '{"other": "1.0.0"}'):
+                manifest.write_text(text, encoding="utf-8")
+                self.assertEqual(bootstrap.framework_version(manifest), "unknown", text)
+            manifest.write_text('{".": "1.2.3"}', encoding="utf-8")
+            self.assertEqual(bootstrap.framework_version(manifest), "1.2.3")
+
+    def test_every_slot_of_the_style_guide_regions_has_a_value(self) -> None:
+        # dev/build_templates.py writes the generated regions; a slot added to its map needs a scaffold value here.
+        text = (TEMPLATES / "docs" / "STYLE_GUIDE.md").read_text(encoding="utf-8")
+        slots = set(re.findall(r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>", text))
+        self.assertEqual(slots, set(bootstrap.STYLE_GUIDE_SLOTS))
+        self.assertLessEqual(slots, set(bootstrap.PLACEHOLDER_TOKENS))
+        rendered = bootstrap.apply_substitutions(text, bootstrap.build_substitutions(namespace()), False)
+        self.assertFalse([token for token in bootstrap.PLACEHOLDER_TOKENS if token in rendered])
+
+    def test_the_generated_region_markers_are_dropped_with_their_blank_line(self) -> None:
+        text = (
+            "## 3.1 Form\n\n<!-- generated:start form-rules -->\n\nRule.\n\n<!-- generated:end form-rules -->\n\n---\n"
+        )
+        self.assertEqual(bootstrap.strip_generated_markers(text), "## 3.1 Form\n\nRule.\n\n---\n")
+
+    def test_a_marker_inside_a_line_is_kept(self) -> None:
+        text = "See `<!-- generated:start x -->` here.\n"
+        self.assertEqual(bootstrap.strip_generated_markers(text), text)
+
+    def test_the_style_guide_template_leaves_no_marker_in_a_project(self) -> None:
+        text = (TEMPLATES / "docs" / "STYLE_GUIDE.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- generated:start form-follows-content -->", text)
+        stripped = bootstrap.strip_generated_markers(text)
+        self.assertNotIn("generated:", stripped)
+        self.assertNotIn("\n\n\n", stripped)
+        self.assertIn("### 3.1 Form follows content\n\nChoose the form", stripped)
+
+    def test_every_slot_of_the_communication_template_has_a_value(self) -> None:
+        # dev/build_templates.py writes the template; a slot added to its map needs a scaffold value here.
+        text = (TEMPLATES / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        slots = set(re.findall(r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>", text))
+        self.assertEqual(slots, set(bootstrap.COMMUNICATION_SLOTS))
+        self.assertLessEqual(slots, set(bootstrap.PLACEHOLDER_TOKENS))
+        rendered = bootstrap.apply_substitutions(text, bootstrap.build_substitutions(namespace()), False)
+        self.assertFalse([token for token in bootstrap.PLACEHOLDER_TOKENS if token in rendered])
 
     def test_without_an_email_the_author_has_no_address(self) -> None:
         subs = bootstrap.build_substitutions(namespace(email=""))

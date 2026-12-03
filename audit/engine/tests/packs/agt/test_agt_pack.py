@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import support  # noqa: E402
 from audit.rules.checks.agt import MIN_INSTRUCTION_CHARS, _trivial_reason  # noqa: E402
 from audit.rules.checks.agt import check_agt12 as CHECK_AGT12  # noqa: E402
+from audit.rules.checks.agt.agt_12 import _COMMUNICATION_ELEMENTS  # noqa: E402
 from audit.rules.checks.agt import check_agt08 as CHECK_AGT08  # noqa: E402
 from audit.rules.checks.agt import instruction_paths  # noqa: E402
 from audit.rules.registry import REGISTRY_BY_ID  # noqa: E402
@@ -37,6 +38,7 @@ FIXTURES: dict[str, tuple[str, str]] = {
     "agt-09-no-release": ("AGT-09", "PARTIAL"),
     "agt-09-ruleset-branch-unnamed": ("AGT-09", "PARTIAL"),
     "agt-12-no-rules": ("AGT-12", "FAIL"),
+    "agt-12-three-elements": ("AGT-12", "PARTIAL"),
     "agt-13-no-conventions": ("AGT-13", "FAIL"),
 }
 
@@ -292,19 +294,42 @@ This file governs how AI coding agents work in this repository. Treat it as auth
 Run `make check` before you propose a change.
 """
 
-SECTION = """
+#: The five elements after the reader, one line each: a done report, what was not done, evidence labels, the
+#: decision request and the default.
+OTHER_FIVE = """- A done report says what changed and how it was checked.
+- Report failures and skipped steps plainly.
+- Mark each claim as checked, inferred or assumed.
+- For a decision, give the options with their pros and cons, and your recommendation.
+- **Default:** what you do if no answer comes.
+"""
+
+SECTION = (
+    """
 ## How to write for people
 
 - Write for a new engineer who knows Python but not this repository.
-- Put the bottom line first. A done report says what changed and how it was checked.
-- For a decision, give the options, your recommendation and the default.
 """
+    + OTHER_FIVE
+)
 
 RULES_FILE = """# Communication rules
 
-Write for a new engineer. Put the bottom line first in every report.
+Write for a new engineer. Put the bottom line first. A status report says what is done, not done, blocked and next.
+Mark each claim as checked, inferred or assumed.
 When the reader must decide, give the options, a recommendation and a default.
 """
+
+#: Each of the six elements in plain words, as a finding names it.
+ELEMENTS = (
+    "who the reader is",
+    "the layout of a status or done report",
+    "what was not done",
+    "how to mark a claim as checked, inferred or assumed",
+    "how to ask for a decision",
+    "the default if no answer comes",
+)
+#: The remediation hint of each element, in the same order.
+HINTS = tuple(hint for _, hint, _ in _COMMUNICATION_ELEMENTS)
 
 
 class Agt12CommunicationRulesTests(unittest.TestCase):
@@ -344,12 +369,81 @@ class Agt12CommunicationRulesTests(unittest.TestCase):
         self.assertEqual(check["verdict"], "FAIL")
         self.assertEqual(len(check["findings"]), 1)
         self.assertIn("has no section on writing for people", check["findings"][0]["statement"])
+        self.assertIn("; ".join(ELEMENTS[:-1]) + "; and " + ELEMENTS[-1], check["findings"][0]["remediation"])
 
-    def test_a_section_that_names_all_three_passes(self):
+    def test_a_section_that_names_all_six_passes(self):
         check = self.check({"AGENTS.md": PREAMBLE + SECTION})
         self.assertEqual(check["verdict"], "PASS")
         self.assertIn("AGENTS.md § How to write for people", check["summary"])
+        self.assertIn("cover all six elements", check["summary"])
         self.assertEqual(check["findings"], [])
+
+    def test_each_missing_element_is_named_in_the_finding(self):
+        lines = SECTION.strip("\n").splitlines()
+        # line 2 of the section is the reader; lines 3 to 7 hold the other five elements, in the order of ELEMENTS.
+        for index, element in enumerate(ELEMENTS):
+            with self.subTest(element=element):
+                kept = "\n".join(line for number, line in enumerate(lines) if number != index + 2)
+                check = self.check({"AGENTS.md": PREAMBLE + "\n" + kept + "\n"})
+                self.assertEqual(check["verdict"], "PARTIAL")
+                self.assertTrue(check["summary"].endswith(f"do not say {element}"), check["summary"])
+                self.assertIn(f"do not say {element}", check["findings"][0]["statement"])
+                hint = HINTS[index]
+                self.assertEqual(
+                    check["findings"][0]["remediation"],
+                    f"Complete the communication rules. {hint[0].upper()}{hint[1:]}.",
+                )
+
+    def test_a_three_element_section_is_partial_and_names_the_other_three(self):
+        section = (
+            "\n## How to write for people\n\n- Write for a new engineer.\n"
+            "- A status report says what is finished and what comes next.\n"
+            "- For a decision, give the options with their pros and cons, and your recommendation.\n"
+        )
+        check = self.check({"AGENTS.md": PREAMBLE + section})
+        self.assertEqual(check["verdict"], "PARTIAL")
+        self.assertIn(
+            "do not say what was not done; how to mark a claim as checked, inferred or assumed; the default if no "
+            "answer comes",
+            check["summary"],
+        )
+        remediation = check["findings"][0]["remediation"]
+        for hint in ("what was not done", "checked, inferred or assumed", "if no answer comes"):
+            self.assertIn(hint, remediation)
+        self.assertNotIn("name the reader", remediation)
+
+    def test_bare_words_that_are_not_rules_do_not_count(self):
+        section = (
+            "\n## How to write for people\n\n"
+            "Test the page with a screen reader. File a bug report in the tracker. Formatting is not done by hand.\n"
+            "Tick the box when it is checked; it is assumed to be safe. Use the recommended Node version.\n"
+            "Record each decision in an ADR. Branch from the default branch and keep the default timeout.\n"
+        )
+        check = self.check({"AGENTS.md": PREAMBLE + section})
+        self.assertEqual(check["verdict"], "PARTIAL")
+        self.assertIn("do not say " + "; ".join(ELEMENTS), check["summary"])
+
+    def test_equivalent_wordings_count(self):
+        section = (
+            "\n## How to write for people\n\n"
+            "Our audience is a newcomer. Report what changed. List known gaps. Use evidence labels.\n"
+            "Write a decision request with a recommendation. If the owner does not answer, take the default option.\n"
+        )
+        self.assertEqual(self.check({"AGENTS.md": PREAMBLE + section})["verdict"], "PASS")
+
+    def test_evidence_labels_in_the_linked_file_complete_a_short_section(self):
+        section = (
+            "\n## How to write for people\n\nThe long form is [the rules](docs/COMMUNICATION_RULES.md).\n\n"
+            "- Write for a new engineer.\n"
+            "- A done report says what changed, how it was checked and what was not done.\n"
+            "- For a decision, give the options, your recommendation and the default.\n"
+        )
+        rules = "# Rules\n\n## Evidence\n\n- *Checked*: you ran a command.\n- *Inferred*: you concluded it.\n"
+        rules += "\nMark each claim that matters.\n"
+        files = {"AGENTS.md": PREAMBLE + section}
+        self.assertEqual(self.check(files)["verdict"], "PARTIAL")
+        files["docs/COMMUNICATION_RULES.md"] = rules
+        self.assertEqual(self.check(files)["verdict"], "PASS")
 
     def test_other_heading_words_open_a_section(self):
         for heading in ("Communication", "Reporting to the owner", "Talking to the user", "Writing for humans"):
@@ -358,13 +452,13 @@ class Agt12CommunicationRulesTests(unittest.TestCase):
                 self.assertEqual(self.check({"AGENTS.md": text})["verdict"], "PASS")
 
     def test_the_section_ends_at_the_next_heading_of_its_level(self):
-        text = PREAMBLE + "\n## Communication\n\nWrite for a new engineer.\n\n## Reviews\n\nReport each decision.\n"
+        text = PREAMBLE + "\n## Communication\n\nWrite for a new engineer.\n\n## Reviews\n\n" + OTHER_FIVE
         check = self.check({"AGENTS.md": text})
         self.assertEqual(check["verdict"], "PARTIAL")
-        self.assertIn("how to report, how to ask for a decision", check["summary"])
+        self.assertIn("do not say " + "; ".join(ELEMENTS[1:]), check["summary"])
 
     def test_a_subsection_belongs_to_its_section(self):
-        text = PREAMBLE + "\n## Communication\n\nWrite for a new engineer.\n\n### Layouts\n\nReport the decision.\n"
+        text = PREAMBLE + "\n## Communication\n\nWrite for a new engineer.\n\n### Layouts\n\n" + OTHER_FIVE
         self.assertEqual(self.check({"AGENTS.md": text})["verdict"], "PASS")
 
     def test_a_heading_in_a_fenced_block_is_not_a_section(self):
@@ -372,10 +466,10 @@ class Agt12CommunicationRulesTests(unittest.TestCase):
         self.assertEqual(self.check({"AGENTS.md": text})["verdict"], "FAIL")
 
     def test_a_section_missing_one_element_is_partial(self):
-        text = PREAMBLE + "\n## How to write for people\n\nWrite for a new engineer. Put the bottom line first.\n"
+        text = PREAMBLE + SECTION.replace("- **Default:** what you do if no answer comes.\n", "")
         check = self.check({"AGENTS.md": text})
         self.assertEqual(check["verdict"], "PARTIAL")
-        self.assertIn("do not say how to ask for a decision", check["summary"])
+        self.assertTrue(check["summary"].endswith("do not say the default if no answer comes"), check["summary"])
         self.assertEqual(check["findings"][0]["evidence"][0]["line"], 9)
 
     def test_a_linked_rules_file_alone_passes(self):
@@ -390,11 +484,13 @@ class Agt12CommunicationRulesTests(unittest.TestCase):
         self.assertEqual(check["verdict"], "PASS")
 
     def test_the_section_and_the_named_file_are_read_together(self):
-        section = "\n## How to write for people\n\nSee [the rules](docs/COMMUNICATION_RULES.md).\n"
-        rules = "# Rules\n\nWrite for a new engineer. Report the status.\n"
+        section = "\n## How to write for people\n\nSee [the rules](docs/COMMUNICATION_RULES.md); the reader is a new engineer.\n"
+        rules = "# Rules\n\n" + OTHER_FIVE.replace(
+            "- For a decision, give the options with their pros and cons, and your recommendation.\n", ""
+        )
         check = self.check({"AGENTS.md": PREAMBLE + section, "docs/COMMUNICATION_RULES.md": rules})
         self.assertEqual(check["verdict"], "PARTIAL")
-        self.assertIn("how to ask for a decision", check["summary"])
+        self.assertTrue(check["summary"].endswith("do not say how to ask for a decision"), check["summary"])
         notes = [e.get("note") for e in check["findings"][0]["evidence"]]
         self.assertIn("section: How to write for people", notes)
         self.assertIn("rules file named at AGENTS.md:11", notes)
@@ -404,6 +500,7 @@ class Agt12CommunicationRulesTests(unittest.TestCase):
         check = self.check({"AGENTS.md": text})
         self.assertEqual(check["verdict"], "PARTIAL")
         self.assertIn("names docs/COMMUNICATION_RULES.md, which does not exist", check["summary"])
+        self.assertIn("Write docs/COMMUNICATION_RULES.md, or point the link", check["findings"][0]["remediation"])
 
     def test_only_a_missing_rules_file_is_partial_not_fail(self):
         text = PREAMBLE + "\nFollow `docs/COMMUNICATION_RULES.md`.\n"

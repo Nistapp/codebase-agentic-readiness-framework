@@ -15,10 +15,10 @@ not moved.
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
 | DOC-01 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-01--docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
-| DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds a one-page `docs/STYLE_GUIDE.md` with the form rules and one line in the instruction file that names it. An existing guide gets the form rules only by the owner's choice (Steps 9) |
+| DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text and gets the form rules only by the owner's choice (Steps 9) |
 | DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
-| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
+| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
 | NAV-01 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-01--declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | NAV-02 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-02--obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | NAV-03 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-03--structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
@@ -37,7 +37,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   (the pages the owner named for a prose rewrite), `layout.command_runner`, `ci.edits_authorised` (needed to add the
   docs CI job), `agents_md.pointer_section` (where the one instruction-file line goes), `docs.prose_check` and
   `docs.prose_check_licence` (Inputs 6), `docs.style_guide_update` (`ask`, `yes` or `no`; default `ask`; Inputs 8),
-  `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9),
+  `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9), `agents_md.comm_long_form` (`no` is the
+  owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
   `extra.*`.
 - The `DOC-05` steps run on a confirmed `DOC-05` finding. They also run when the owner asked for them by name in
@@ -75,9 +76,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    > rather than implementing it. See the owner-facing comparison in the track research note
    > (`node-vs-java-docs-lint`, not part of the recipe). An owner who asks "why not Java" gets this answer; the
    > docs job stays separate from the build, so the build toolchain is unchanged.
-2. **Style guide source.** Default: adapt the greenfield
-   [`docs/STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) (Diátaxis) to one page. The alternative
-   (the owner's own house rules) is allowed only when those rules are not private to a different repository.
+2. **Style guide source.** Default: the full greenfield
+   [`docs/STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) (Diátaxis), with its placeholders filled
+   and the sections that do not apply removed (Steps 3). The alternative (the owner's own house rules) is allowed
+   only when those rules are not private to a different repository.
    Either way, the guide gains the "Plain language" and "Diagrams" sections (Steps 3) when DOC-05 is in the theme.
    A new guide also carries the form rules and the README landing-page rule (Steps 3). A guide that already exists
    gets them only by the owner's answer to Inputs 8.
@@ -95,15 +97,22 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    "`AGT-10` Instruction indirection resolved" reads that as a deferral. Keep the line out of the prohibitions
    section, whose code spans "`CON-01` Allow/deny artifact present" reads.
 6. **Prose check (DOC-05).** The framework has a stdlib Python template that checks the style guide's rules and can
-   fail above a count: [`templates/docs_prose_check.py`](templates/docs_prose_check.py). It is code under the
-   framework's own licence, and a copy never carries that licence. So flag the option, and offer two answers as a
-   [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests):
+   fail above a count: [`templates/docs_prose_check.py`](templates/docs_prose_check.py). A copy takes the
+   repository's own licence in place of the framework's: the framework
+   [grants that](../../docs/reference/licensing.md#what-an-implement-run-puts-into-your-repository). Offer two
+   answers as a [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests):
    - a. **Skip (default).** Add no tool. The `DOC-05` counts are recorded as debt (`docs.prose_check=skip`).
-   - b. **Copy it under a licence the owner picks from this list:** `MIT`, `Apache-2.0` or `BSD-3-Clause`. These
-     are the licences the template's copyright holder grants for a copy. Offer no other licence, and never the
-     framework's own. When the owner wants another licence, record skip (a). Record `docs.prose_check=template` and
-     `docs.prose_check_licence=<id>`. The copy needs Python 3.11 or newer where it runs, and
-     `ci.edits_authorised` for the runner command and the CI step.
+   - b. **Copy it under the repository's own licence.** Record `docs.prose_check=template`. The copy needs Python
+     3.11 or newer where it runs, and `ci.edits_authorised` for the runner command and the CI step.
+
+   With answer b, find the repository's licence. Never offer a list of licences to pick from.
+   - Read the root licence file (`LICENSE*`, `LICENCE*`, `COPYING*` or `UNLICENSE*`). Then read the licence field
+     of the root manifest (`package.json`, `pyproject.toml` and the like).
+   - When they name one licence, tell the owner the SPDX identifier you read and where you read it. Record it with
+     `pref set docs.prose_check_licence <id>`, and give the file as the reason.
+   - Ask the owner when no licence file exists, when the two disagree, or when the text is a custom or proprietary
+     licence with no SPDX identifier. Ask for the identifier or the header line the repository's own files carry.
+     Record the owner's words. Never guess a licence, and never fall back to the framework's own.
 7. **NAV-03 findings.** The owner chooses per path: document (default), or skip as by-design. Moving or
    untracking a file is a separate owner decision and, for generated output, belongs to the
    [`untrack-generated`](untrack-generated.md) playbook.
@@ -134,20 +143,57 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    listed in one line as "frozen first-audit report, not current"; it is not moved, edited or restructured. Use
    flat `docs/` plus `docs/architecture/` and `docs/architecture/adrs/`; do not impose a Diátaxis folder tree on a
    handful of files.
-3. **Style guide (DOC-02).** Write `docs/STYLE_GUIDE.md`, one page: where permanent knowledge lives and where
-   scratch lives, heading and table rules, line length (match the lint config), Mermaid in fenced blocks and
-   validated before saving, relative links, "no values from env files, credentials or keystores", "cite code by
-   path", "decisions go in `docs/architecture/adrs/`". Link to the lint config instead of restating its rules. Add
-   the instruction-file line (Inputs 5) once the pages it names exist; [Commits](#commits) row 8 orders it. The
+3. **Style guide (DOC-02).** A new `docs/STYLE_GUIDE.md` starts from the full greenfield
+   [`STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) template. Never cut it down to one page, and
+   never reword a rule. A guide that already exists keeps its text (the rules below, and step 9).
+   1. Copy the template whole. Delete each `<!-- generated:start <name> -->` and `<!-- generated:end <name> -->`
+      line and the blank line after it. They mark text the framework generates; they mean nothing at the target.
+   2. Fill each placeholder. The slots of § 3.1 and § 4.1 take the target's own examples: `<example_ordered_steps>`,
+      `<example_flows>`, `<example_edge_case>` and `<example_warning>`. `<page_kinds_section>` names the section
+      that lists the kinds of page, `section 4` in the template.
+   3. A path, a folder or a command that names the scaffold's layout becomes the target's. Examples: the
+      `orchestrator.ts` link of § 1 and `npm run docs:prose` of § 8. That fills a placeholder; it rewords no rule.
+   4. Remove only what names a tool, a folder or a file the target does not have. Remove it whole: a section, a
+      numbered item or a table row. Examples:
+      - the `codebase-memory-mcp` items of § 5, when no code index is registered;
+      - the `docs/api/` row of § 4, when nothing generates reference pages;
+      - a § 10 row for a missing `CONVENTIONS.md`.
+   5. Never remove § 3.1 Form follows content, § 4.1 A README is a landing page or § 6 ADRs. The `DOC-05`
+      paragraph below says what § 8 Plain Language and § 9 Diagrams hold. Without `DOC-05` in the theme, keep them
+      only when the communication rules file exists. A link is never written before its file exists.
+   6. Add a rule the target needs and the template lacks under the matching section. An example is the line
+      length of the lint config. Link to the lint config instead of restating its rules.
+   7. Name each removal and its reason in the pull request, under "What changed". For example: "§ 5.1 item 1
+      removed: no code index is registered".
+
+   Add the instruction-file line (Inputs 5) once the pages it names exist; [Commits](#commits) row 8 orders it. The
    check reads the literal string `STYLE_GUIDE.md`.
 
-   **Plain language and diagrams (DOC-05).** Add two sections to the style guide. The template is the greenfield
-   style guide: [§ 8 Plain Language](../../greenfield/templates/docs/STYLE_GUIDE.md#8-plain-language) and
-   [§ 9 Diagrams](../../greenfield/templates/docs/STYLE_GUIDE.md#9-diagrams). They hold rules 1 to 6 of the
-   framework's [communication rules](../../docs/COMMUNICATION_RULES.md#2-plain-language-rules) and the diagram rule,
-   with the limits `DOC-05` measures (25 words, 20 in a step, the same vague words). Rules:
+   **Plain language and diagrams (DOC-05).** Add two sections to the style guide, headed "Plain language" and
+   "Diagrams". Each rule has one home, and at a target that home is the long-form communication rules file. The
+   AGENTS.md theme (T7, [`adapt-agents-md`](adapt-agents-md.md) Steps 11) writes that file by default, and T7 runs
+   after this theme. So pick the form of the two sections from what exists when this step runs:
+   - **Link lines.** A communication rules file already exists under `docs/` (its name holds `communicat`), and it
+     has a plain-language section and a diagram section. Write each heading with one or two lines that link to the
+     matching section of that file. Keep the docs-only facts beside the link: the prose check command, if one
+     exists, and which pages need a diagram. The template is the greenfield style guide:
+     [§ 8 Plain Language](../../greenfield/templates/docs/STYLE_GUIDE.md#8-plain-language) and
+     [§ 9 Diagrams](../../greenfield/templates/docs/STYLE_GUIDE.md#9-diagrams). Record
+     `pref set docs.plain_language_home communication`.
+   - **Full rules.** No such file exists yet, or the owner opted out of the long form
+     (`agents_md.comm_long_form=no`). Write the full rules in the two sections. Take rules 1 to 6 of the greenfield
+     [communication rules](../../greenfield/templates/docs/COMMUNICATION_RULES.md#2-plain-language-rules) and its
+     [diagram rules](../../greenfield/templates/docs/COMMUNICATION_RULES.md#3-diagrams). Keep the limits `DOC-05`
+     measures: 25 words, 20 in a step, the same vague words. Record `pref set docs.plain_language_home style_guide`.
+     When T7 later writes the long-form file, it replaces these two sections with link lines in the same commit.
+     That is the default; the full rules stay only when the owner opted out.
+     A link is never written before its file exists, so no run ends with a dangling link.
+
+   Rules:
    - A style guide that already exists keeps its text. Add only the missing sections or rules, in the file's own
      heading style. A limit of its own (for example 30 words) stays; tell the owner how it differs from the check.
+     When the guide already has both sections, write nothing and record no `docs.plain_language_home`, so T7
+     leaves the owner's text alone.
    - Keep the "before" example inside `<!-- prose-check off -->` and `<!-- prose-check on -->`, or the check counts
      it.
    - With a non-English `docs.language`, the owner supplies the rules in that language. `DOC-05` then reads
@@ -156,13 +202,12 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    - Every page this theme writes follows the rules: the index, the style guide, the ADR policy page, the ADRs and
      the architecture page. Re-run the engine before the theme closes: `DOC-05` cites no line on those pages.
 
-   **Form rules and the README landing page (a new style guide).** A guide that this step writes also carries two more
-   greenfield sections:
+   **Form rules and the README landing page (a new style guide).** A guide that this step writes carries them in
    [§ 3.1 Form follows content](../../greenfield/templates/docs/STYLE_GUIDE.md#31-form-follows-content) and
-   [§ 4.1 A README is a landing page](../../greenfield/templates/docs/STYLE_GUIDE.md#41-a-readme-is-a-landing-page).
-   Adapt them to the target's heading style and docs layout. Keep the rule that the setup command and the
-   single-test command stay in a root file, because `EXEC-03` and `TST-04` read them there. A guide that already
-   exists gets these sections only through step 9.
+   [§ 4.1 A README is a landing page](../../greenfield/templates/docs/STYLE_GUIDE.md#41-a-readme-is-a-landing-page),
+   word for word. The framework generates both from its own style guide, so a rewording drifts from it. The rule
+   that the setup command and the single-test command stay in a root file stays too: `EXEC-03` and `TST-04` read
+   them there. A guide that already exists gets these sections only through step 9.
 4. **ADRs (DOC-04).** Create `docs/architecture/adrs/` with four parts:
    - `README.md`, the index: a table of number, title and a one-line summary, linking every file by its path.
    - `0000-template.md`, copied from the greenfield
@@ -230,9 +275,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    4. If `lychee` was chosen: relative links only, report-only at first.
    5. **Prose check (only with `docs.prose_check=template`).** Copy the template to the place and name the
       repository uses for its scripts, for example `scripts/docs_prose_check.py`. Replace its SPDX line with
-      the licence the owner picked (`docs.prose_check_licence`). Keep the copyright line: the template's author keeps
-      the copyright, and the owner gets the licence. Remove nothing else. Where the repository keeps a list of
-      third-party code (a `THIRD_PARTY_NOTICES` file or similar), add the copy to it.
+      the repository's own licence (`docs.prose_check_licence`, Inputs 6). Keep the copyright line: the template's
+      author keeps the copyright, and the repository gets the copy under its own licence. Remove nothing else.
+      Where the repository keeps a list of third-party code (a `THIRD_PARTY_NOTICES` file or similar), add the copy
+      to it.
       Wire it as a ratchet, as for the lint. Both runs count warnings only (`--min-severity warning`): a sentence
       over 40 words, a step over 20, a vague word, a page without its diagram. A sentence of 26 to 40 words stays a
       notice, shown but not counted: a long sentence is often the clearest one (the framework's own
@@ -348,8 +394,8 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | Docs index, `docs/README.md` (only when missing) | `DOC-01` | hand |
-| 2 | Style guide, `docs/STYLE_GUIDE.md` | `DOC-02` | hand |
-| 3 | Plain language and Diagrams sections in the style guide (only for DOC-05) | `DOC-05` | hand |
+| 2 | Style guide, `docs/STYLE_GUIDE.md`, from the full greenfield template: placeholders filled, removed sections named in the pull request | `DOC-02` | hand |
+| 3 | Plain language and Diagrams sections in the style guide: link lines or the full rules (only for DOC-05) | `DOC-05` | hand |
 | 4 | Form rules section appended to an existing style guide (only with `docs.style_guide_update=yes`) | `DOC-02` | hand |
 | 5 | Decision log: `docs/architecture/adrs/` index, template, ADR policy page, first records | `DOC-04` | hand |
 | 6 | Architecture overview with its diagram | `NAV-02`, `NAV-04` | hand |
@@ -362,7 +408,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 13 | Lint ratchet: the gating and report commands, with the baseline | - | wiring |
 | 14 | Docs CI job: lint and Mermaid render | - | wiring |
 | 15 | Link check in the docs CI job (only when the owner chose `lychee`) | - | wiring |
-| 16 | Prose check copy with the owner's licence line (only with `docs.prose_check=template`) | `DOC-05` | bulk |
+| 16 | Prose check copy with the repository's licence line (only with `docs.prose_check=template`) | `DOC-05` | bulk |
 | 17 | Third-party notice entry for the copy (only where the repository keeps such a list) | `DOC-05` | hand |
 | 18 | Prose ratchet: the runner command and the full-tree run (same condition as 16) | `DOC-05` | wiring |
 | 19 | Prose runs in the docs CI job (same condition as 16) | `DOC-05` | wiring |
@@ -404,9 +450,11 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 |---|---|---|
 | DOC-01 | `git ls-files 'docs/*.md' 'docs/**/*.md'` | At least one file; `docs/README.md` links every page; no second docs home |
 | DOC-02 | `test -f docs/STYLE_GUIDE.md` and `grep -n STYLE_GUIDE.md <instruction file>` | File exists; the instruction file names it |
+| DOC-02 new guide | `grep -n -E '<[a-z]+(_[a-z0-9]+)+>\|generated:' docs/STYLE_GUIDE.md`; compare its headings with the template's | No leftover slot and no region marker. Every template heading is present, or its removal is named in the pull request with a reason |
 | DOC-02 form rules | `grep -n -i 'form follows content\|landing page' docs/STYLE_GUIDE.md`; for an existing guide, `git diff --numstat <base> -- docs/STYLE_GUIDE.md` | New guide, or `yes`: both rules present, and an existing guide shows 0 deleted lines. `no`: 0 deleted lines, no added line holds either rule, and the preference recorded. Row 3 may still add lines to an existing guide |
 | README split | After each section commit: `python3 implement/tools/compare_reports.py <before report> <after report>`; `git show --stat` | Only with `docs.split_readme=yes`. "Checks that moved" says `None.`. The commit adds one page and its `docs/README.md` row, and leaves a link table in the README. `EXEC-03` and `TST-04` still find their commands in a root file. `no`: no diff, and the preference recorded |
 | DOC-05 | `grep -n -i 'plain language\|diagram' docs/STYLE_GUIDE.md`; the engine's DOC-05 | Both sections present; no cited line on a page this theme wrote; `PASS`, or `partial` with the counts as debt |
+| DOC-05 links | With `docs.plain_language_home=communication`: `test -f docs/<communication file>` and `grep -n -i 'plain.language\|diagram' docs/<communication file>` | The file each link line names exists and has both sections, and each link's anchor matches one of those headings. With `style_guide`: the full rules are in the style guide |
 | DOC-03 | `git ls-files artefacts artifacts` and `git check-ignore -v artefacts/x` | No scratch directory, or nothing tracked and the rule matches |
 | DOC-04 | List `docs/architecture/adrs/`; read `docs/architecture/adrs/README.md`; `grep -n -i 'adr' <instruction file>` | At least one numbered file; the index links every numbered file by path, the template included; the ADR policy page exists and the instruction file names it |
 | NAV-01 | Read the components table in the overview | Every declared component listed with its manifest path |
@@ -414,7 +462,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | NAV-03 | The "Repository notes" section | Every counted path is listed with a tag; nothing moved (`git status` shows only docs and config) |
 | NAV-04 | `docs/architecture/overview.md` exists | Present, with a diagram that rendered |
 | NAV-05 | The ratio the re-audit prints | Recorded; no source edited |
-| Prose check | The runner's `docs-prose` command, then `head -2 <copy>` | Only with `docs.prose_check=template`: exit 0; the full-tree limit equals `docs.prose_ratchet`; the SPDX line is the owner's licence |
+| Prose check | The runner's `docs-prose` command, then `head -2 <copy>` | Only with `docs.prose_check=template`: exit 0; the full-tree limit equals `docs.prose_ratchet`; the SPDX line is the repository's own licence (`docs.prose_check_licence`) |
 | Lint | The repository's docs lint command and the CI job | Zero violations in the ratchet path list; baseline total not higher than recorded |
 
 ## Rollback
@@ -444,9 +492,9 @@ both with owner consent. `git revert` returns them.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one
   commit per page.
-- Do not copy the prose check template unless the owner picked `MIT`, `Apache-2.0` or `BSD-3-Clause` for the copy.
-  Never copy it under another licence, the framework's own included, and never remove or replace its copyright
-  line.
+- Do not copy the prose check template before the repository's licence is recorded (`docs.prose_check_licence`):
+  read from its licence file, or given by the owner. Never guess it, never offer a list of licences, and never
+  leave the framework's licence line on the copy. Never remove or replace the copyright line.
 - Do not add a status, date or approval line to an ADR. The owner's merge is the acceptance.
 - Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section, and
   only with `docs.style_guide_update=yes`. With `no`, do not touch the file.
@@ -479,6 +527,8 @@ python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> 
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.style_guide_update <ask|yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set docs.plain_language_home <communication|style_guide> \
+  --workspace <workspace> --phase <phase> --reason "Steps 3: <link lines or full rules>" --by agent
 python3 implement/tools/progress.py pref set docs.split_readme <ask|yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.lint_tools <markdownlint-cli2+mmdc|none> \

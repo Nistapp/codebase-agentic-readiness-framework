@@ -8,7 +8,9 @@
 ---
 
 The files in `templates/` are MIT-0 ([`LICENSE-TEMPLATES`](../LICENSE-TEMPLATES)): copy and change them freely,
-with no notice. Your project then owns its copy and picks its own licence.
+with no notice. Your project then owns its copy and picks its own licence. A copy that an implement playbook
+places in an existing repository takes that repository's licence
+([licensing](../docs/reference/licensing.md#what-an-implement-run-puts-into-your-repository)).
 
 ---
 
@@ -25,7 +27,7 @@ with no notice. Your project then owns its copy and picks its own licence.
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md                  # Bug report template
 │   │   └── feature_request.md             # Feature request template
-│   ├── PULL_REQUEST_TEMPLATE.md           # PR template
+│   ├── PULL_REQUEST_TEMPLATE.md           # PR template: the done-report headings and a checklist
 │   └── workflows/
 │       ├── ci.yml                         # Lint + Test + Build + Audit
 │       ├── enforce-dev-base.yml           # Block non-dev PRs to main
@@ -47,7 +49,7 @@ with no notice. Your project then owns its copy and picks its own licence.
 ├── commitlint.config.js                   # Conventional Commits enforcement
 ├── config.default.json                    # Committed runtime config template
 ├── docs/
-│   ├── COMMUNICATION_RULES.md             # How to write for people: reports, decisions
+│   ├── COMMUNICATION_RULES.md             # How to write for people; generated rules, a source stamp, Local rules
 │   ├── STYLE_GUIDE.md                     # Documentation writing rules
 │   ├── architecture/
 │   │   ├── README.md                      # ADR index + doc router
@@ -378,11 +380,16 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
 - **`AGENTS.md` MUST name the documentation contract:** `docs/` is the single source of truth for permanent documentation, `docs/STYLE_GUIDE.md` is the canonical authoring rule set, `artefacts/` is transient scratch that agents MUST NOT read unless a human passes an explicit path.
 - **`AGENTS.md` MUST state the definition of done:** a change that alters a public interface, observable behaviour, architecture, or an ADR updates the affected doc pages, their anchors, and the ADR index **in the same change set**. Link to the style guide — never restate its rules in `AGENTS.md`, because restated rules drift.
 - **`AGENTS.md` SHOULD state how agents write for people:** who the reader is, the bottom line first, the layout
-  of a status or done report, and how to ask for a decision (the options, a recommendation and a default). The
-  template's §5 is a short example.
+  of a status or done report, what was not done, a label on each claim (checked, inferred or assumed), and how to
+  ask for a decision (the options, a recommendation and a default). The template's §5 is a short example.
 - **The docs SHOULD read plainly:** few sentences over 25 words (20 in a numbered step), no vague or padded words
   (`simply`, `just`, `in order to` and the like), and a Mermaid diagram on each explanation or tutorial page.
-  `docs/STYLE_GUIDE.md` is the place to state these rules.
+  `docs/COMMUNICATION_RULES.md` states these rules; `docs/STYLE_GUIDE.md` links to them.
+- **`docs/COMMUNICATION_RULES.md` comes from the framework's own rules:** `dev/build_templates.py` writes the
+  template from `docs/COMMUNICATION_RULES.md` of this repository, and the scaffolder fills its slots. An HTML
+  comment near the end names the framework version. The owner adds the project's own rules under "Local rules".
+  `AGENTS.md` §5.1 links the file and says to read it before you write a report, a plan, a pull request
+  description or a docs page.
 - [**`docs/architecture/README.md`**](templates/docs/architecture/README.md) — ADR index & doc router.
 - [**`docs/architecture/glossary.md`**](templates/docs/architecture/glossary.md) — Domain glossary.
 - [**`docs/templates/adr-template.md`**](templates/docs/templates/adr-template.md) — Architectural Decision Record (living, current-state only — revised in place, never tombstoned).

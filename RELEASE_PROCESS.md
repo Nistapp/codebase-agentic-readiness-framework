@@ -275,14 +275,29 @@ After the next promotion, the release pull request uses that version.
 3. It runs `make check` and `make security`. A tag on a red commit publishes nothing.
 4. It runs `python3 audit/engine/build.py`. This builds the reproducible single-file engine, `audit.pyz`.
 5. It runs `make validate-skills`. This builds the `agentic-readiness-audit` and `agentic-readiness-implement` skill
-   bundles and validates both against the Agent Skills specification.
-6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips the two bundles. The zips are
-   byte-reproducible: sorted entries, one fixed timestamp and fixed permissions. Then it writes `SHA256SUMS` for
-   `audit.pyz` and the two zips.
-7. It signs build provenance for the three files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
+   bundles and the distribution tree (`dev/dist/skill-dist/`). It validates both skills inside the tree against the
+   Agent Skills specification. The runner has no `claude` command, so the target skips `claude plugin validate`
+   with a notice and passes.
+6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips both skills into one file,
+   `agentic-readiness-skills-vX.Y.Z.zip`. The zip is byte-reproducible: sorted entries, one fixed timestamp and fixed
+   permissions. Then it writes `SHA256SUMS` for `audit.pyz` and the zip.
+7. It signs build provenance for the two files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
    the attestation. The signed bundle is written to `vX.Y.Z.sigstore.json`.
-8. It attaches the five files to the GitHub release. If the tag has no release (a run started by hand), it creates
-   one.
+8. It attaches the four files to the GitHub release. If the tag has no release (a run started by hand), it creates
+   one. Then `dev/release_notes.py` puts a short "Which file do I need?" guide on top of the release notes, above the
+   changelog entry. A re-run finds the guide there and changes nothing.
+9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
+   tree with `python3 dev/build_skills.py --dist <folder>`. Then `dev/publish_dist.py` replaces the whole content of
+   the distribution repository `Nistapp/agentic-readiness-skills` with the tree. It makes one commit that names
+   the source repository, the tag and the source commit. It pushes the same tag
+   ([ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md)).
+   - Skip rule: until the repository variable `DIST_PUBLISH` is `required`, the job prints a notice, publishes
+     nothing and passes. So the release succeeds before the
+     [distribution repository is set up](#set-up-the-distribution-repository-one-time-the-maintainer).
+   - With `DIST_PUBLISH` set to `required`, any failure fails the job: a missing app, an app without access to the
+     distribution repository, a refused push. The release files are attached by then.
+   - It pushes with a token of the release app (the app release-please uses), valid for one hour, that can write to
+     the distribution repository only. Its own permission is `contents: read`.
 
 Every action in both workflows is pinned by commit SHA. To check a download, run `sha256sum -c SHA256SUMS` in the
 folder that holds the files. To check where a file came from, follow
@@ -309,6 +324,94 @@ with no files.
    ```
 
 Do not change the files of a published release by hand.
+
+## Set up the distribution repository (one time, the maintainer)
+
+> **Status:** steps 1 to 3 are done (2026-12-03). Until step 5 is done, the `publish` job of `release.yml` skips with
+> a notice, and the one-line install commands do not work.
+
+The release workflow publishes the skills to the distribution repository `Nistapp/agentic-readiness-skills`. It
+pushes with a token of the release app, `nistapp-release-bot`: the GitHub App whose client ID and private key
+release-please already uses (`RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`). The token lasts one hour and can
+write to the distribution repository only. The organisation has deploy keys switched off, and the app needs no
+long-lived key of its own. The reasons are in
+[ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md). Only the maintainer does
+these steps.
+
+1. Create the public repository with no files. The workflow writes the first commit. Add the topics that the skill
+   and extension listings look for (`agent-skills`, `gemini-cli-extension`):
+
+   ```bash
+   gh repo create Nistapp/agentic-readiness-skills --public --disable-wiki \
+     --description "Agentic Readiness skills: audit a codebase for AI coding agents, then close the findings."
+   gh repo edit Nistapp/agentic-readiness-skills --add-topic agent-skills --add-topic gemini-cli-extension
+   ```
+
+2. Give the release app access to the repository. Only an organisation owner can do this, on the settings page of
+   the app's installation: **Organization settings**, **GitHub Apps**, `nistapp-release-bot`, **Configure**. Under
+   **Repository access**, add `Nistapp/agentic-readiness-skills`, and save. The app needs **Contents: read and
+   write**, which it has for release-please.
+3. Protect the repository's tags and its `main` branch with two rulesets. A normal push still works; a moved or
+   deleted tag, a force push and a deleted `main` do not:
+
+   ```bash
+   gh api -X POST repos/Nistapp/agentic-readiness-skills/rulesets --input - <<'EOF'
+   {"name": "release tags", "target": "tag", "enforcement": "active",
+    "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+    "rules": [{"type": "update"}, {"type": "deletion"}], "bypass_actors": []}
+   EOF
+   gh api -X POST repos/Nistapp/agentic-readiness-skills/rulesets --input - <<'EOF'
+   {"name": "main history", "target": "branch", "enforcement": "active",
+    "conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}},
+    "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}], "bypass_actors": []}
+   EOF
+   ```
+
+   Creating a tag stays allowed, so the workflow can add the next one.
+4. Rehearse the publish from a clone of this repository, without a push. The dry run clones the distribution
+   repository, commits the tree and tags it, then stops. Use the version in `.release-please-manifest.json`:
+
+   ```bash
+   dist_dir="$(mktemp -d)/dist"
+   python3 dev/build_skills.py --dist "$dist_dir"
+   version="$(python3 -c 'import json; print(json.load(open(".release-please-manifest.json"))["."])')"
+   python3 dev/publish_dist.py --tree "$dist_dir" --tag "v$version" --source-commit "$(git rev-parse HEAD)" --dry-run
+   ```
+
+5. Turn publishing on. From the next release, the `publish` job publishes, and any failure fails it:
+
+   ```bash
+   gh variable set DIST_PUBLISH --body required --repo Nistapp/codebase-agentic-readiness-framework
+   ```
+
+6. After the next release, check the commit and the tag in the distribution repository. The commit message names
+   this repository, the tag and the source commit:
+
+   ```bash
+   git ls-remote https://github.com/Nistapp/agentic-readiness-skills.git refs/heads/main "refs/tags/vX.Y.Z*"
+   gh api repos/Nistapp/agentic-readiness-skills/commits/vX.Y.Z --jq .commit.message
+   ```
+
+   Then remove the status note at the top of this section.
+
+To stop publishing for a while, delete the variable: `gh variable delete DIST_PUBLISH`. The app's key is
+release-please's too, so a new key in `RELEASE_APP_PRIVATE_KEY` serves both workflows at once.
+
+### If the publish job fails
+
+Run the workflow again for the tag. It is safe: the release job attaches the same files again (`--clobber`), and
+`dev/publish_dist.py` changes nothing when the tag already holds the same tree.
+
+```bash
+gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z
+```
+
+If the token step fails, the app has no access to the distribution repository (step 2), or the variable
+`RELEASE_APP_CLIENT_ID` or the secret `RELEASE_APP_PRIVATE_KEY` is missing.
+
+`publish_dist.py` refuses to move a published tag. If the tag already holds another tree, the job fails with exit
+code 2 and lists the changed files. The tree is byte-reproducible, so that means the tree changed after the first
+publish. Find out why before you do anything else. Never delete or move the tag in the distribution repository.
 
 ## Hotfix
 
@@ -405,7 +508,7 @@ promotion ([Step 1](#step-1-make-sure-that-dev-is-ready)):
       a merge commit.
 - [ ] The release pull request shows the version you expect, its `CHANGELOG.md` entry reads well, and it is merged
       with a merge commit.
-- [ ] `release.yml` passed; the release lists `audit.pyz`, both skill zips, `SHA256SUMS` and `vX.Y.Z.sigstore.json`;
+- [ ] `release.yml` passed; the release lists `audit.pyz`, `agentic-readiness-skills-vX.Y.Z.zip`, `SHA256SUMS` and `vX.Y.Z.sigstore.json`;
       `sha256sum -c SHA256SUMS` passes on the downloads; and
       `gh attestation verify audit.pyz --repo Nistapp/codebase-agentic-readiness-framework --source-ref refs/tags/vX.Y.Z`
       passes.

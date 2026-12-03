@@ -1,0 +1,46 @@
+{
+  "about": "A regions job of dev/build_templates.py. The named portable parts of the source fill the generated regions of the hand-kept style guide template; the template keeps its own headings, numbers and anchors outside the regions. Section 6 of the source (one home for each rule) stays local: most of it is this repository's own ownership map. Each slot replaces an example or a pointer that is true only in this repository; the greenfield scaffolder fills it.",
+  "source": "docs/STYLE_GUIDE.md",
+  "target": "greenfield/templates/docs/STYLE_GUIDE.md",
+  "write": "regions",
+  "regions": [
+    {
+      "region": "form-follows-content",
+      "parts": ["form-intro", "form-rules"],
+      "renumber": {"5.1": "3.1"}
+    },
+    {
+      "region": "readme-landing-page",
+      "parts": ["readme-landing-page"],
+      "renumber": {"5.2": "4.1"}
+    }
+  ],
+  "slots": [
+    {
+      "local": "Install the skills, cut a release",
+      "slot": "<example_ordered_steps>"
+    },
+    {
+      "local": "Audit to implement; `dev` to `main`",
+      "slot": "<example_flows>"
+    },
+    {
+      "local": "Why a check is unscored",
+      "slot": "<example_edge_case>"
+    },
+    {
+      "local": "\"Never edit the master lists by hand\"",
+      "slot": "<example_warning>"
+    },
+    {
+      "local": "section 2",
+      "slot": "<page_kinds_section>"
+    }
+  ],
+  "drops": [
+    {
+      "local": ", like the router in [`README.md`](README.md)",
+      "reason": "The link points at this repository's docs router; a target's router has another path."
+    }
+  ]
+}

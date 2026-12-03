@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import stat
 import tempfile
 import unittest
@@ -70,6 +71,53 @@ class LibraryScaffoldTests(unittest.TestCase):
         security = (self.target / "SECURITY.md").read_text(encoding="utf-8")
         self.assertIn("ada@example.com", security)
         self.assertNotIn("<your-email>", security)
+
+    def test_the_communication_rules_carry_the_scaffold_stack(self) -> None:
+        rules = (self.target / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        self.assertIn("write for **a new engineer who knows TypeScript and Node, but not this repository", rules)
+        self.assertIn('Write steps in the imperative: "Run `npm run check`"', rules)
+        self.assertIn("Terms are defined in [`docs/architecture/glossary.md`](architecture/glossary.md).", rules)
+        self.assertIn("Temporary notes and plans go in `artefacts/`.", rules)
+        self.assertIn("Validate every block you add: render it with the Mermaid CLI, or a Mermaid validator.", rules)
+
+    def test_the_communication_rules_are_written_with_no_slot_left(self) -> None:
+        rules = self.target / "docs" / "COMMUNICATION_RULES.md"
+        self.assertIn("docs/COMMUNICATION_RULES.md", bootstrap.MANDATORY_FILES)
+        self.assertTrue(rules.is_file())
+        self.assertEqual(re.findall(r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>", rules.read_text(encoding="utf-8")), [])
+
+    def test_the_style_guide_links_the_communication_rules(self) -> None:
+        guide = (self.target / "docs" / "STYLE_GUIDE.md").read_text(encoding="utf-8")
+        rules = (self.target / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        headings = {line for line in rules.splitlines() if line.startswith("## ")}
+        for anchor, heading in (
+            ("2-plain-language-rules", "## 2. Plain-language rules"),
+            ("3-diagrams", "## 3. Diagrams"),
+        ):
+            with self.subTest(anchor=anchor):
+                self.assertIn(f"](COMMUNICATION_RULES.md#{anchor})", guide)
+                self.assertIn(heading, headings)
+
+    def test_agents_md_says_when_to_read_the_communication_rules(self) -> None:
+        agents = (self.target / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("[`docs/COMMUNICATION_RULES.md`](docs/COMMUNICATION_RULES.md)", agents)
+        trigger = "Read it before you write a report, a plan, a pull\nrequest description or a docs page."
+        self.assertIn(trigger, agents)
+
+    def test_the_communication_rules_end_with_the_stamp_and_the_local_rules(self) -> None:
+        rules = (self.target / "docs" / "COMMUNICATION_RULES.md").read_text(encoding="utf-8")
+        version = json.loads(bootstrap.RELEASE_MANIFEST.read_text(encoding="utf-8"))["."]
+        stamp = (
+            f"<!-- Source: the communication rules of the Codebase Agentic Readiness Framework, version {version}. -->"
+        )
+        tail = (
+            f"{stamp}\n\n## Local rules\n\n"
+            "This repository's own rules go here, and a later refresh from the framework keeps this section.\n"
+        )
+        self.assertTrue(rules.endswith("\n\n" + tail), rules[-400:])
+        self.assertEqual(rules.count("## Local rules"), 1)
+        self.assertNotRegex(rules, r"<[a-z][a-z0-9]*(?:_[a-z0-9]+)+>")
+        self.assertTrue((self.target / "docs" / "architecture" / "glossary.md").is_file())
 
     def test_the_hooks_are_executable(self) -> None:
         for rel in bootstrap.EXECUTABLE_FILES:

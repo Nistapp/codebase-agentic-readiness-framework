@@ -29,17 +29,85 @@ _COMMUNICATION_HEADING_RE = re.compile(
 )
 #: A Markdown file the instruction file names, in a link target or a code span, whose name says "communication".
 _COMMUNICATION_FILE_RE = re.compile(r"(?i)(?:\]\(|`)\s*(?:\./)?([\w./-]*communicat[\w.-]*\.md)(?:#[^)`]*)?\s*[)`]")
-#: The three things the rules must cover, in order: who the reader is, how to report, how to ask for a decision.
-_COMMUNICATION_ELEMENTS: tuple[tuple[str, re.Pattern[str]], ...] = (
+#: Emphasis or code marks that may wrap a label word: ``*checked*``, ``**Default:**``, ```assumed```.
+_MARK = r"[*_`]*"
+#: The six things the rules must cover, in order (decision D4 of the communication-rules track). Each is a plain-words
+#: label, a hint for the remediation, and a pattern anchored on a phrase: a bare word such as "default", "checked" or
+#: "report" stands in too many sentences that are not a rule for writing to people.
+_COMMUNICATION_ELEMENTS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     (
-        "the reader",
+        "who the reader is",
+        "name the reader, for example 'a new engineer who knows the stack but not this repository'",
         re.compile(
-            r"(?i)\b(readers?|audience|persona|write for|writing for|new (?:engineer|contributor)s?|newcomers?)\b"
+            r"(?i)(?<!screen )\b(?:readers?|audience|persona|write for|writing for|new (?:engineer|contributor)s?"
+            r"|newcomers?)\b"
         ),
     ),
-    ("how to report", re.compile(r"(?i)\b(reports?|reporting|status|summary|bottom line|what changed)\b")),
-    ("how to ask for a decision", re.compile(r"(?i)\b(decisions?|decide|recommend\w*|trade-?offs?)\b")),
+    (
+        "the layout of a status or done report",
+        "give the layout of a status report (done, not done, blocked, next) or a done report (what changed, how "
+        "it was checked)",
+        re.compile(
+            r"(?i)\b(?:status|done|progress|completion|final|hand-?off) (?:reports?|updates?)\b|\bwhat changed\b"
+            r"|\breport (?:what (?:changed|you did)|your (?:work|results?|progress))\b"
+        ),
+    ),
+    (
+        "what was not done",
+        "say that a report names what was not done: skipped steps, known gaps and failures, said plainly",
+        re.compile(
+            rf"(?i)\bwhat (?:is|was|you have|you) not (?:done|finished|checked)\b|\bnot done{_MARK}\s*:"
+            r"|(?:,|\band|\bor)\s+not done\b"
+            r"|\bskipped (?:steps?|checks?|tests?|work)\b|\bknown (?:gaps?|issues|limitations)\b"
+            r"|\b(?:report|state|say|list|name) (?:each |every |any |all )?(?:failures?|gaps?|skips?)\b"
+            r"|\bwhat (?:failed|was skipped|is left|remains)\b"
+        ),
+    ),
+    (
+        "how to mark a claim as checked, inferred or assumed",
+        "ask that each claim be marked by how it was verified: checked, inferred or assumed",
+        re.compile(
+            r"(?i)\bevidence labels?\b|\b(?:mark|label|tag)s? (?:each|every|any|all|the|your|a) (?:claims?|statements?"
+            rf"|facts?)\b|\b(?:checked|verified|confirmed){_MARK}\s*(?:,|/|\bor\b|\band\b)\s*{_MARK}"
+            r"(?:\w+\s*(?:,|/|\bor\b|\band\b)\s*)?" + _MARK + r"(?:inferred|assumed|unverified)\b"
+        ),
+    ),
+    (
+        "how to ask for a decision",
+        "say how to ask for a decision: the options with their pros and cons, and a recommendation",
+        re.compile(
+            r"(?i)\brecommendations?\b|\bdecision requests?\b|\bask (?:\w+ ){0,3}for a decision\b"
+            r"|\boptions?\b[^.\n]{0,60}\b(?:pros and cons|trade-?offs?)\b"
+        ),
+    ),
+    (
+        "the default if no answer comes",
+        "name the default: what the writer does if no answer comes",
+        re.compile(
+            r"(?i)\bif no (?:answer|reply|response|decision)\b|\bdefault (?:option|choice|action|answer)\b"
+            r"|\bif (?:the (?:owner|reader|user|person)|nobody|no one) (?:does not|doesn't) (?:answer|reply|respond)\b"
+            r"|\b(?:recommendation|options?),? (?:and|plus) (?:a|the|your) default\b"
+            rf"|\*\*default{_MARK}:"
+        ),
+    ),
 )
+
+
+#: The six elements in plain words, for a finding that names them all. A label holds commas, so semicolons part them.
+_ALL_ELEMENTS = "; ".join(label for label, _, _ in _COMMUNICATION_ELEMENTS[:-1]) + (
+    f"; and {_COMMUNICATION_ELEMENTS[-1][0]}"
+)
+
+
+def _remediation(hints: list[str], missing_files: list[str]) -> str:
+    """The fix for a PARTIAL: one hint for each missing element, then the missing files the instruction file names."""
+    steps = [f"{hint[0].upper()}{hint[1:]}." for hint in hints]
+    if missing_files:
+        steps.append(
+            f"Write {', '.join(missing_files)}, or point the link at the rules file that exists; the rules cover "
+            f"{_ALL_ELEMENTS}."
+        )
+    return "Complete the communication rules. " + " ".join(steps)
 
 
 def _communication_sections(text: str) -> list[tuple[int, str, str]]:
@@ -107,15 +175,13 @@ def check_agt12(*, spec, target, inventory, stack, components, session) -> Check
                     verdict=Verdict.FAIL,
                     statement=statement("report to people or ask them for a decision in a form they expect", why),
                     remediation="Add a short section to the instruction file, for example 'How to write for "
-                    "people': who the reader is, the bottom line first and the layout of a report, and how to "
-                    "ask for a decision (the options, a recommendation and a default). Link a longer rules file "
-                    "if the repository has one.",
+                    f"people', that covers {_ALL_ELEMENTS}. Link a longer rules file if the repository has one.",
                 ),
             ],
         )
 
     rules = "\n".join([body for _, _, body in sections] + [inventory.read(rel) or "" for rel, _ in present])
-    uncovered = [label for label, pattern in _COMMUNICATION_ELEMENTS if not pattern.search(rules)]
+    uncovered = [(label, hint) for label, hint, pattern in _COMMUNICATION_ELEMENTS if not pattern.search(rules)]
     where = [f"{name} § {title}" for _, title, _ in sections] + [rel for rel, _ in present]
 
     if not uncovered and not missing_files:
@@ -127,7 +193,7 @@ def check_agt12(*, spec, target, inventory, stack, components, session) -> Check
             spec.phase,
             Verdict.PASS,
             spec.status,
-            summary=f"communication rules ({'; '.join(where)}) name the reader, reports and decisions",
+            summary=f"communication rules ({'; '.join(where)}) cover all six elements",
         )
 
     gaps: list[str] = []
@@ -135,7 +201,7 @@ def check_agt12(*, spec, target, inventory, stack, components, session) -> Check
         gaps.append(f"{name} names {', '.join(rel for rel, _ in missing_files)}, which does not exist")
     if uncovered:
         source = "; ".join(where) if where else "the named rules file"
-        gaps.append(f"the rules ({source}) do not say {', '.join(uncovered)}")
+        gaps.append(f"the rules ({source}) do not say {'; '.join(label for label, _ in uncovered)}")
     why = "; ".join(gaps)
     evidence += [Evidence(name, line=number, note=f"names missing {rel}") for rel, number in missing_files]
     return CheckOutcome(
@@ -155,9 +221,7 @@ def check_agt12(*, spec, target, inventory, stack, components, session) -> Check
                 verdict=Verdict.PARTIAL,
                 statement=statement("report to people or ask them for a decision in a form they expect", why),
                 evidence=evidence,
-                remediation="Complete the communication rules: name the reader (for example 'a new engineer who "
-                "knows the stack but not this repository'), the layout of a status or done report, and how "
-                "to ask for a decision (the options, a recommendation and a default).",
+                remediation=_remediation([hint for _, hint in uncovered], [rel for rel, _ in missing_files]),
             ),
         ],
     )
@@ -174,11 +238,14 @@ def reads():
         ),
         what=What("word-list"),
         binding="section",
-        threshold="the reader, how to report and how to ask for a decision",
+        threshold=(
+            "the reader, a status or done report, what was not done, evidence labels, the decision request and "
+            "the default"
+        ),
         note=(
             "A heading outside a fence that matches communicat*, write for people, how to write, reporting "
             "and others opens a section with its subsections; a Markdown file whose name holds communicat, "
-            "named in a link or code span, is read whole. Three element word groups must appear in those "
-            "bodies and files together."
+            "named in a link or code span, is read whole. Six element phrase groups must appear in those "
+            "bodies and files together: a bare 'default', 'checked' or 'report' does not count."
         ),
     )

@@ -3,8 +3,8 @@
 
 """The skill bundler: each bundle has its three parts (`SKILL.md`, `references/`, `scripts/`) and a `LICENSE`,
 the frontmatter name is rewritten for the bundle, and two builds from the same source tree agree file for file.
-Neither bundle keeps a framework tool path or a link that leaves it, and the implement bundle's tools run against
-the audit bundle installed beside it.
+Neither bundle keeps a framework tool path or a link that leaves it, and the implement bundle's tools, engine
+included, run from that bundle alone.
 
 Builds for real, into a temporary directory — there is no fixture to fake this against, since the whole
 point is copying this repository's own files; a build that can run only against a double would not prove the
@@ -315,14 +315,31 @@ class ImplementBundleTests(unittest.TestCase):
             copied = self.bundle / "references" / "playbooks" / "templates" / name
             self.assertEqual(copied.read_bytes(), (bs.IMPLEMENT_TEMPLATES / name).read_bytes(), name)
 
+    def test_bundle_carries_the_greenfield_templates_the_render_tool_fills(self) -> None:
+        self.assertIn("docs/COMMUNICATION_RULES.md", bs.IMPLEMENT_GREENFIELD_FILES)
+        for name in bs.IMPLEMENT_GREENFIELD_FILES:
+            copied = self.bundle / "scripts" / "templates" / f"{name}{bs.TEMPLATE_SUFFIX}"
+            # Byte for byte: the template's links are for the target's copy, so the bundle never rewrites them.
+            self.assertEqual(copied.read_bytes(), (bs.GREENFIELD_TEMPLATES / name).read_bytes(), name)
+        files = {p.relative_to(self.bundle).as_posix() for p in self.bundle.rglob("*") if p.is_file()}
+        templates = {f for f in files if f.startswith("scripts/templates/")}
+        expected = {f"scripts/templates/{name}{bs.TEMPLATE_SUFFIX}" for name in bs.IMPLEMENT_GREENFIELD_FILES}
+        self.assertEqual(templates, expected)
+
     def test_bundle_carries_the_code_licence(self) -> None:
         self.assertEqual((self.bundle / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
 
-    def test_no_engine_copy_in_the_bundle(self) -> None:
-        self.assertFalse((self.bundle / "scripts" / "engine").exists())
+    def test_the_bundle_carries_the_same_engine_copy_as_the_audit_bundle(self) -> None:
+        engine = tree_bytes(self.bundle / "scripts" / "engine" / "audit")
+        self.assertIn("__main__.py", engine)
+        with tempfile.TemporaryDirectory() as tmp:
+            audit = bs.build_bundle(Path(tmp))
+            self.assertEqual(engine, tree_bytes(audit / "scripts" / "engine" / "audit"))
+        self.assertEqual(
+            (self.bundle / "scripts" / "tools" / "engine.py").read_bytes(), (bs.AUDIT_TOOLS / "engine.py").read_bytes()
+        )
         self.assertFalse((self.bundle / "scripts" / "deterministic-audit").exists())
-        self.assertFalse((self.bundle / "scripts" / "audit.pyz").exists())
-        self.assertEqual((self.bundle / "scripts" / "tools" / "engine.py").read_text(encoding="utf-8"), bs.ENGINE_SHIM)
+        self.assertEqual(list(self.bundle.rglob("*.pyz")), [])
 
     def test_skill_md_frontmatter_is_rewritten_for_the_bundle(self) -> None:
         text = (self.bundle / "SKILL.md").read_text(encoding="utf-8")
@@ -347,7 +364,7 @@ class ImplementBundleTests(unittest.TestCase):
                 self.assertNotIn(prefix, text, file.relative_to(self.bundle))
         skill = (self.bundle / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("python3 scripts/tools/progress.py", skill)
-        self.assertIn(f"python3 ../{bs.BUNDLE_NAME}/scripts/tools/engine.py", skill)
+        self.assertIn("python3 scripts/tools/engine.py", skill)
 
     def test_every_link_resolves_inside_the_bundle(self) -> None:
         assert_links_resolve_inside(self, self.bundle)
@@ -356,7 +373,8 @@ class ImplementBundleTests(unittest.TestCase):
         text = (self.bundle / "references" / "tools-cli.md").read_text(encoding="utf-8")
         headings = [line[3:] for line in text.splitlines() if line.startswith("## ")]
         self.assertEqual(headings, list(bs.TOOLS_CLI_SECTIONS))
-        self.assertIn(f"The engine's own section is in the {bs.BUNDLE_NAME} skill.", text)
+        self.assertIn("engine.py", bs.TOOLS_CLI_SECTIONS)
+        self.assertNotIn("engine's own section", text)
 
     def test_extract_sections_refuses_a_missing_section(self) -> None:
         with self.assertRaises(_common.ToolError):
@@ -388,24 +406,23 @@ def run_bundle_tool(script: Path, *args: str) -> subprocess.CompletedProcess[str
 
 
 class ImplementBundleRunsTests(unittest.TestCase):
-    """The bundled tools run on their own, with the engine from the audit bundle installed beside them."""
+    """The implement bundle's tools run on their own, built alone into an empty folder: no audit bundle beside it."""
 
-    def test_validate_report_runs_with_the_audit_bundle_beside_it(self) -> None:
+    def test_validate_report_validates_the_example_report_with_the_implement_bundle_alone(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            bs.build_bundle(Path(tmp))
             implement = bs.build_implement_bundle(Path(tmp))
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], [bs.IMPLEMENT_BUNDLE_NAME])
             done = run_bundle_tool(implement / "scripts" / "tools" / "validate_report.py", str(EXAMPLE_REPORT))
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertTrue(json.loads(done.stdout)["data"]["valid"])
 
-    def test_without_the_audit_bundle_the_error_names_it(self) -> None:
+    def test_engine_and_progress_describe_with_the_implement_bundle_alone(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             implement = bs.build_implement_bundle(Path(tmp))
-            done = run_bundle_tool(implement / "scripts" / "tools" / "validate_report.py", str(EXAMPLE_REPORT))
-            self.assertEqual(done.returncode, 1)
-            self.assertIn(bs.BUNDLE_NAME, done.stderr)
-            described = run_bundle_tool(implement / "scripts" / "tools" / "progress.py", "--describe")
-            self.assertEqual(described.returncode, 0, described.stderr)
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], [bs.IMPLEMENT_BUNDLE_NAME])
+            for tool in ("engine.py", "progress.py"):
+                done = run_bundle_tool(implement / "scripts" / "tools" / tool, "--describe")
+                self.assertEqual(done.returncode, 0, f"{tool}: {done.stderr}")
 
     def test_handler_builds_both_bundles(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -424,13 +441,14 @@ def tree_bytes(root: Path) -> dict[str, bytes]:
 
 
 class ArchiveTests(unittest.TestCase):
-    """`--archive DIR --tag TAG`: the release zips are byte-reproducible and unpack to the bundle folders."""
+    """`--archive DIR --tag TAG`: one release zip holds both bundles, byte-reproducibly, and unpacks to their folders."""
 
     TAG = "v9.8.7"
+    NAMES = (bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME)
     _tmp: tempfile.TemporaryDirectory[str]
     tmp: Path
     envelope: dict[str, Any]
-    zips: dict[str, bytes]
+    zip_bytes: bytes
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -441,69 +459,72 @@ class ArchiveTests(unittest.TestCase):
         )
         assert code == 0, err
         cls.envelope = envelope
-        cls.zips = {
-            name: (cls.tmp / "first" / bs.archive_name(name, cls.TAG)).read_bytes()
-            for name in (bs.BUNDLE_NAME, bs.IMPLEMENT_BUNDLE_NAME)
-        }
+        cls.zip_bytes = (cls.tmp / "first" / bs.archive_name(cls.TAG)).read_bytes()
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls._tmp.cleanup()
 
-    def test_handler_reports_each_archive_under_its_release_name(self) -> None:
-        archives = [Path(b["archive"]).name for b in self.envelope["data"]["bundles"]]
-        self.assertEqual(
-            archives, [f"agentic-readiness-audit-{self.TAG}.zip", f"agentic-readiness-implement-{self.TAG}.zip"]
-        )
+    def test_handler_reports_the_one_archive_under_its_release_name(self) -> None:
+        self.assertEqual(Path(self.envelope["data"]["archive"]).name, f"agentic-readiness-skills-{self.TAG}.zip")
+        self.assertEqual([p.name for p in (self.tmp / "first").iterdir()], [f"agentic-readiness-skills-{self.TAG}.zip"])
+        self.assertTrue(all("archive" not in bundle for bundle in self.envelope["data"]["bundles"]))
+
+    def test_the_archive_is_named_after_the_distribution_repository(self) -> None:
+        self.assertEqual(bs.ARCHIVE_STEM, bs.DISTRIBUTION["repository"].split("/")[1])
 
     def test_a_second_build_gives_the_same_bytes(self) -> None:
         argv = ["--out-dir", str(self.tmp / "skills2"), "--archive", str(self.tmp / "second"), "--tag", self.TAG]
         code, _, err = call(argv)
         self.assertEqual(code, 0, err)
-        for name, first in self.zips.items():
-            second = (self.tmp / "second" / bs.archive_name(name, self.TAG)).read_bytes()
-            self.assertEqual(first, second, name)
+        self.assertEqual(self.zip_bytes, (self.tmp / "second" / bs.archive_name(self.TAG)).read_bytes())
 
     def test_touching_every_mtime_and_mode_in_a_bundle_changes_no_byte(self) -> None:
         # A copy of each bundle with every mtime moved and every file's mode narrowed, as another host or umask would
-        # leave it: the zip of it is still the first build's, byte for byte.
+        # leave it: the zip of the copies is still the first build's, byte for byte.
         later = 2_000_000_000
-        for name, first in self.zips.items():
+        copies = []
+        for name in reversed(self.NAMES):  # another order of the arguments too
             bundle = self.tmp / "touched" / name
             shutil.copytree(self.tmp / "skills" / name, bundle)
             for path in [*bundle.rglob("*"), bundle]:
                 if path.is_file():
                     path.chmod(0o600)
                 os.utime(path, (later, later))
-            again = bs.write_archive(bundle, self.tmp / "touched" / bs.archive_name(name, self.TAG)).read_bytes()
-            self.assertEqual(first, again, name)
+            copies.append(bundle)
+        again = bs.write_archive(copies, self.tmp / "touched" / bs.archive_name(self.TAG)).read_bytes()
+        self.assertEqual(self.zip_bytes, again)
 
     def test_entries_are_sorted_with_fixed_timestamp_and_permissions(self) -> None:
-        for name, data in self.zips.items():
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                infos = zf.infolist()
-            names = [i.filename for i in infos]
-            self.assertEqual(names[0], f"{name}/")
-            self.assertEqual(names, sorted(names, key=lambda n: n.rstrip("/").split("/")), name)
-            self.assertTrue(all(n.startswith(f"{name}/") for n in names), name)
-            for info in infos:
-                self.assertEqual(info.date_time, bs.ARCHIVE_DATE_TIME, info.filename)
-                self.assertEqual(info.create_system, 3, info.filename)
-                self.assertEqual(info.extra, b"", info.filename)
-                mode = info.external_attr >> 16
-                if info.is_dir():
-                    self.assertEqual(mode, stat.S_IFDIR | 0o755, info.filename)
-                    self.assertEqual(info.compress_type, zipfile.ZIP_STORED, info.filename)
-                else:
-                    self.assertEqual(mode, stat.S_IFREG | 0o644, info.filename)
-                    self.assertEqual(info.compress_type, zipfile.ZIP_DEFLATED, info.filename)
+        with zipfile.ZipFile(io.BytesIO(self.zip_bytes)) as zf:
+            infos = zf.infolist()
+        names = [i.filename for i in infos]
+        self.assertEqual({n.split("/")[0] for n in names}, set(self.NAMES))
+        self.assertEqual(names[0], f"{self.NAMES[0]}/")
+        self.assertEqual(names, sorted(names, key=lambda n: n.rstrip("/").split("/")))
+        for info in infos:
+            self.assertEqual(info.date_time, bs.ARCHIVE_DATE_TIME, info.filename)
+            self.assertEqual(info.create_system, 3, info.filename)
+            self.assertEqual(info.extra, b"", info.filename)
+            mode = info.external_attr >> 16
+            if info.is_dir():
+                self.assertEqual(mode, stat.S_IFDIR | 0o755, info.filename)
+                self.assertEqual(info.compress_type, zipfile.ZIP_STORED, info.filename)
+            else:
+                self.assertEqual(mode, stat.S_IFREG | 0o644, info.filename)
+                self.assertEqual(info.compress_type, zipfile.ZIP_DEFLATED, info.filename)
 
-    def test_each_zip_unpacks_to_the_bundle_folder(self) -> None:
-        for name, data in self.zips.items():
-            out = self.tmp / "unpacked" / name
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                zf.extractall(out)
+    def test_the_zip_unpacks_to_both_bundle_folders(self) -> None:
+        out = self.tmp / "unpacked"
+        with zipfile.ZipFile(io.BytesIO(self.zip_bytes)) as zf:
+            zf.extractall(out)
+        self.assertEqual(sorted(p.name for p in out.iterdir()), sorted(self.NAMES))
+        for name in self.NAMES:
             self.assertEqual(tree_bytes(out / name), tree_bytes(self.tmp / "skills" / name), name)
+
+    def test_two_bundles_with_one_folder_name_are_refused(self) -> None:
+        with self.assertRaises(_common.ToolError):
+            bs.write_archive([self.tmp / "a" / "same", self.tmp / "b" / "same"], self.tmp / "dup.zip")
 
     def test_archive_ignores_creation_order_mtimes_and_permissions_but_keeps_the_exec_bit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -523,7 +544,7 @@ class ArchiveTests(unittest.TestCase):
                 tool.chmod(0o700)
                 for path in [*bundle.rglob("*"), bundle]:
                     os.utime(path, (when, when))
-                built.append(bs.write_archive(bundle, Path(tmp) / label / "bundle.zip").read_bytes())
+                built.append(bs.write_archive([bundle], Path(tmp) / label / "bundle.zip").read_bytes())
             self.assertEqual(built[0], built[1])
             with zipfile.ZipFile(io.BytesIO(built[0])) as zf:
                 self.assertEqual(
@@ -576,6 +597,7 @@ class ManifestTests(unittest.TestCase):
         shipped |= {f"implement/tools/{n}" for n in implement["own_tool_files"]}
         shipped |= {f"audit/schema/{n}" for n in audit["schema_files"] + implement["schema_files"]}
         shipped |= {f"implement/playbooks/templates/{n}" for n in implement["template_files"]}
+        shipped |= {f"greenfield/templates/{n}" for n in implement["greenfield_template_files"]}
         for bundle in (audit, implement):
             shipped |= {e["source"] for e in bundle["references"]}
         return shipped
@@ -615,12 +637,15 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(_common.ToolError):
             bs._reference_entries(bundle, "audit")
 
-    def test_the_engine_rewrite_names_the_audit_bundle_and_comes_first(self) -> None:
-        self.assertEqual(
-            bs.COMMAND_REWRITES[0],
-            ("python3 audit/tools/engine.py", f"python3 ../{bs.BUNDLE_NAME}/scripts/tools/engine.py"),
-        )
+    def test_nothing_in_the_implement_bundle_points_at_the_audit_bundle(self) -> None:
+        sibling = f"../{bs.BUNDLE_NAME}"
+        for old, new in bs.COMMAND_REWRITES:
+            self.assertNotIn(sibling, new, old)
         self.assertEqual(bs.AUDIT_COMMAND_REWRITES, (("python3 audit/tools/", "python3 scripts/tools/"),))
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = bs.build_implement_bundle(Path(tmp))
+            for file in sorted(bundle.rglob("*.md")):
+                self.assertNotIn(sibling, file.read_text(encoding="utf-8"), file.relative_to(bundle))
 
     def test_command_rewrites_must_be_from_to_pairs(self) -> None:
         with self.assertRaises(_common.ToolError):
@@ -629,6 +654,67 @@ class ManifestTests(unittest.TestCase):
     def test_a_list_of_names_must_hold_strings(self) -> None:
         with self.assertRaises(_common.ToolError):
             bs._string_list(["a", 1], "audit.tool_files")
+
+    def _with_distribution(self, change: dict[str, Any] | None = None, drop: str | None = None) -> str:
+        """The real manifest as text, its `distribution` key changed by `change` and without the key `drop`."""
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        data["distribution"].update(change or {})
+        if drop is not None:
+            data["distribution"].pop(drop)
+        return json.dumps(data)
+
+    def test_the_manifest_holds_the_plugin_metadata_once(self) -> None:
+        distribution = bs.load_manifest()["distribution"]
+        self.assertEqual(sorted(distribution), sorted((*bs.DISTRIBUTION_TEXT_KEYS, "keywords")))
+        self.assertEqual(distribution["plugin_name"], "agentic-readiness")
+        self.assertEqual(distribution["marketplace_name"], "nistapp")
+        self.assertEqual(distribution["repository"], "Nistapp/agentic-readiness-skills")
+        self.assertEqual(distribution["license"], "AGPL-3.0-or-later")
+        self.assertEqual(distribution["homepage"], f"https://github.com/{distribution['source_repository']}")
+        self.assertLessEqual(len(distribution["description"]), bs.DESCRIPTION_MAX)
+
+    def test_the_source_repository_is_the_one_the_install_page_names(self) -> None:
+        page = (bs.REPO / "docs" / "how-to" / "install-the-skills.md").read_text(encoding="utf-8")
+        source = bs.load_manifest()["distribution"]["source_repository"]
+        self.assertIn(f"--repo {source}", page)
+
+    def test_the_real_metadata_loads(self) -> None:
+        self.assertIn("distribution", self._load(self._with_distribution()))
+
+    def test_a_manifest_without_distribution_is_refused(self) -> None:
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        data.pop("distribution")
+        with self.assertRaises(_common.ToolError):
+            self._load(json.dumps(data))
+
+    def test_a_missing_distribution_value_is_refused(self) -> None:
+        for key in (*bs.DISTRIBUTION_TEXT_KEYS, "keywords"):
+            with self.subTest(key=key), self.assertRaises(_common.ToolError):
+                self._load(self._with_distribution(drop=key))
+
+    def test_a_wrongly_typed_distribution_value_is_refused(self) -> None:
+        bad: list[dict[str, Any]] = [{key: 1} for key in bs.DISTRIBUTION_TEXT_KEYS]
+        bad += [{key: ""} for key in bs.DISTRIBUTION_TEXT_KEYS]
+        bad += [{"keywords": "audit"}, {"keywords": []}, {"keywords": ["audit", 2]}, {"keywords": [""]}]
+        bad += [{"description": "x" * (bs.DESCRIPTION_MAX + 1)}]
+        bad += [{"repository": "agentic-readiness"}, {"source_repository": "a/b/c"}, {"homepage": "github.com/x"}]
+        for change in bad:
+            with self.subTest(change=change), self.assertRaises(_common.ToolError):
+                self._load(self._with_distribution(change))
+
+    def test_an_icon_path_outside_the_repository_or_not_a_png_is_refused(self) -> None:
+        for icon in ("/abs/icon.png", "../icon.png", "dev/../../icon.png", "dev/distribution/icon.svg"):
+            with self.subTest(icon=icon), self.assertRaisesRegex(_common.ToolError, "distribution.icon"):
+                self._load(self._with_distribution({"icon": icon}))
+
+    def test_the_icon_names_a_file_of_this_repository(self) -> None:
+        self.assertTrue((bs.REPO / bs.DISTRIBUTION["icon"]).is_file())
+
+    def test_a_distribution_that_is_not_an_object_is_refused(self) -> None:
+        data = json.loads(bs.BUNDLES_FILE.read_text(encoding="utf-8"))
+        data["distribution"] = ["agentic-readiness"]
+        with self.assertRaises(_common.ToolError):
+            self._load(json.dumps(data))
 
 
 if __name__ == "__main__":

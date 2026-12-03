@@ -45,6 +45,7 @@ fixtures/
   agt-09-no-release/         branches stated, no release boundary -> AGT-09 PARTIAL
   agt-09-ruleset-branch-unnamed/ a ruleset protects staging, AGENTS.md does not name it -> AGT-09 PARTIAL
   agt-12-no-rules/           no rules for writing to people       -> AGT-12 FAIL
+  agt-12-three-elements/     reader, report and decision only     -> AGT-12 PARTIAL
   agt-13-no-conventions/     no conventions file or section       -> AGT-13 FAIL
   agt-10-deferred/           AGENTS.md defers to CONVENTIONS.md   -> AGT-10 FAIL
   agt-10-deferred-dot-folder/ AGENTS.md defers to `.agents/rules.md`, which no config names -> AGT-10 FAIL

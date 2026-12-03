@@ -191,13 +191,7 @@ class RealRunTests(unittest.TestCase):
             first, second = golden.record_digest(), golden.record_digest()
             self.assertEqual(first, second)
             self.assertEqual(sorted(first["engine_reports"]), SMALL)
-            self.assertEqual(
-                sorted(first["skill_zips"]),
-                [
-                    f"agentic-readiness-audit-{golden.ARCHIVE_TAG}.zip",
-                    f"agentic-readiness-implement-{golden.ARCHIVE_TAG}.zip",
-                ],
-            )
+            self.assertEqual(sorted(first["skill_zips"]), [f"agentic-readiness-skills-{golden.ARCHIVE_TAG}.zip"])
             with tempfile.TemporaryDirectory() as tmp:
                 golden.write_digest(Path(tmp), first)
                 code, envelope = _run(["compare", tmp])
