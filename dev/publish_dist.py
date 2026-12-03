@@ -10,9 +10,10 @@ pushes the branch and the tag in one ``git push --atomic``. A file that the new 
 A published tag never moves. When the tag exists on the remote with the same tree, the tool changes nothing and
 exits 0, so a re-run of the release workflow is safe. When the tag exists with another tree, it refuses (exit 2).
 
-The tool reads no secret. The workflow gives git its key through ``GIT_SSH_COMMAND``. The author and committer
-come from the environment of each git call, so the tool needs no git config and works with an empty ``HOME``.
-It never prints the remote's address or an environment value: git's messages are shown with the remote replaced.
+The tool reads no secret. The workflow gives git the release app's token as an HTTP header, through git's
+configuration environment (``GIT_CONFIG_COUNT``). The author and committer come from the environment of each git
+call, so the tool needs no git config and works with an empty ``HOME``. It never prints the remote's address or an
+environment value: git's messages are shown with the remote replaced.
 """
 
 from __future__ import annotations
@@ -53,8 +54,8 @@ class NetworkToolInfo(_common.ToolInfo):
 REPOSITORY: str = build_skills.DISTRIBUTION["repository"]
 #: The source repository, `owner/name`, from `distribution.source_repository` in `dev/skill-bundles.json`.
 SOURCE_REPOSITORY: str = build_skills.DISTRIBUTION["source_repository"]
-#: Where the tool pushes when `--remote` is not given: the distribution repository over SSH.
-DEFAULT_REMOTE = f"git@github.com:{REPOSITORY}.git"
+#: Where the tool pushes when `--remote` is not given: the distribution repository over HTTPS.
+DEFAULT_REMOTE = f"https://github.com/{REPOSITORY}.git"
 DEFAULT_BRANCH = "main"
 
 #: The author and committer of each commit and the tagger of each tag: the bot that runs the release workflow.
@@ -214,7 +215,7 @@ def build_parser() -> _common.ToolParser:
         "--remote",
         default=DEFAULT_REMOTE,
         metavar="URL",
-        help=f"the git remote to publish to (default: the distribution repository {REPOSITORY} over SSH)",
+        help=f"the git remote to publish to (default: the distribution repository {REPOSITORY} over HTTPS)",
     )
     parser.add_argument("--tag", required=True, metavar="TAG", help="the release tag, vX.Y.Z")
     parser.add_argument(
