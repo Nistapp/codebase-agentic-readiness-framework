@@ -24,8 +24,8 @@ or a plugin cache path. A skill cannot count on its sibling being beside it.
    replaces the whole tree and tags it `vX.Y.Z`, the tag of the source release. The repository is output only:
    nobody edits it by hand, and every change starts in this repository.
 2. **One neutral tree plus generated adapters.** `python3 dev/build_skills.py --dist DIR` writes the tree:
-   `README.md`, `LICENSE`, `skills/<name>/` for each skill, and one small manifest per harness that needs one. No
-   skill holds a harness-specific path or key. The layout and the adapter list are in
+   `README.md`, `LICENSE`, the plugin icon, `skills/<name>/` for each skill, and one small manifest per harness
+   that needs one. No skill holds a harness-specific path or key. The layout and the adapter list are in
    [`tools-cli.md`](../../reference/tools-cli.md#build_skillspy).
 3. **One data file drives every manifest.** The `distribution` key of
    [`dev/skill-bundles.json`](../../../dev/skill-bundles.json) holds the plugin metadata once. The version comes

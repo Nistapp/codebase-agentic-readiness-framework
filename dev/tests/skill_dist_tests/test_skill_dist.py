@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import re
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +35,7 @@ TOP_LEVEL = {
     "plugin.json",
     "gemini-extension.json",
     ".cursor-plugin",
+    "assets",
 }
 #: The hidden folders the tree may hold: each holds one harness's manifests.
 MANIFEST_FOLDERS = {".claude-plugin", ".cursor-plugin"}
@@ -78,7 +80,12 @@ def build_dist(root: Path) -> tuple[Path, list[Path], list[str]]:
     bundles = [bs.build_bundle(root / "skills"), bs.build_implement_bundle(root / "skills")]
     dist = root / "dist"
     files = skill_dist.write_dist(
-        dist, bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+        dist,
+        bundles,
+        bs.release_version(),
+        metadata=bs.DISTRIBUTION,
+        license_file=bs.LICENSE_CODE,
+        icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
     )
     return dist, bundles, files
 
@@ -115,8 +122,9 @@ class DistTreeTests(unittest.TestCase):
         self.assertEqual(self.files, sorted(tree(self.dist)))
         self.assertEqual(
             {relative for relative in self.files if not relative.startswith("skills/")},
-            {"README.md", "LICENSE", *(relative for relative, _ in skill_dist.ADAPTERS)},
+            {"README.md", "LICENSE", skill_dist.ICON_PATH, *(relative for relative, _ in skill_dist.ADAPTERS)},
         )
+        self.assertEqual([p.name for p in (self.dist / "assets").iterdir()], ["icon.png"])
 
     def test_the_adapters_are_exactly_those_harness_facts_lists(self) -> None:
         self.assertEqual(
@@ -141,7 +149,7 @@ class DistTreeTests(unittest.TestCase):
         self.assertEqual((self.dist / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
 
     def test_generated_files_have_a_fixed_mode(self) -> None:
-        for relative in ("README.md", "LICENSE", *(r for r, _ in skill_dist.ADAPTERS)):
+        for relative in ("README.md", "LICENSE", skill_dist.ICON_PATH, *(r for r, _ in skill_dist.ADAPTERS)):
             self.assertEqual((self.dist / relative).stat().st_mode & 0o777, skill_dist.GENERATED_MODE, relative)
 
     def test_the_marketplace_lists_one_plugin_at_the_root(self) -> None:
@@ -169,8 +177,14 @@ class DistTreeTests(unittest.TestCase):
                 "repository": f"https://github.com/{meta['repository']}",
                 "license": meta["license"],
                 "keywords": meta["keywords"],
+                "icon": "assets/icon.png",
             },
         )
+
+    def test_the_icon_is_the_bytes_of_the_source_icon(self) -> None:
+        source = bs.REPO / bs.DISTRIBUTION["icon"]
+        self.assertEqual((self.dist / skill_dist.ICON_PATH).read_bytes(), source.read_bytes())
+        self.assertEqual(skill_dist.png_size(source.read_bytes()), (512, 512))
 
     def _plugin_fields(self) -> dict[str, Any]:
         meta = bs.load_manifest()["distribution"]
@@ -206,10 +220,10 @@ class DistTreeTests(unittest.TestCase):
         self.assertRegex(meta["plugin_name"], GEMINI_NAME)
         self.assertIsNotNone(GEMINI_NAME.fullmatch(self._json("gemini-extension.json")["name"]))
 
-    def test_the_cursor_manifest_takes_every_value_from_the_metadata_and_has_no_logo(self) -> None:
+    def test_the_cursor_manifest_takes_every_value_from_the_metadata_and_its_logo_is_the_icon(self) -> None:
         cursor = self._json(".cursor-plugin/plugin.json")
-        self.assertEqual(cursor, self._plugin_fields())
-        self.assertNotIn("logo", cursor)
+        self.assertEqual(cursor, {**self._plugin_fields(), "logo": "assets/icon.png"})
+        self.assertTrue((self.dist / cursor["logo"]).is_file())
         self.assertRegex(cursor["name"], r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 
     def test_every_manifest_with_a_version_has_the_release_version(self) -> None:
@@ -332,7 +346,12 @@ class DistTreeTests(unittest.TestCase):
     def test_a_second_build_agrees_byte_for_byte(self) -> None:
         again = self.tmp / "again"
         skill_dist.write_dist(
-            again, self.bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+            again,
+            self.bundles,
+            bs.release_version(),
+            metadata=bs.DISTRIBUTION,
+            license_file=bs.LICENSE_CODE,
+            icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
         )
         self.assertEqual(tree(again), tree(self.dist))
 
@@ -345,7 +364,12 @@ class DistTreeTests(unittest.TestCase):
         (used / skill_dist.TREE_MARKER).parent.mkdir()
         (used / skill_dist.TREE_MARKER).write_text("{}\n", encoding="utf-8")
         skill_dist.write_dist(
-            used, self.bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+            used,
+            self.bundles,
+            bs.release_version(),
+            metadata=bs.DISTRIBUTION,
+            license_file=bs.LICENSE_CODE,
+            icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
         )
         self.assertEqual(tree(used), tree(self.dist))
 
@@ -387,10 +411,13 @@ class AdapterTests(unittest.TestCase):
     def test_the_new_adapters_follow_the_metadata_and_the_version(self) -> None:
         meta = self._changed()
         shared = json.loads(skill_dist.plugin_json(meta, "9.8.7"))
+        self.assertEqual(shared.pop("icon"), skill_dist.ICON_PATH)
         agent = json.loads(skill_dist.agent_plugin_json(meta, "9.8.7"))
         self.assertEqual(agent.pop("$schema"), skill_dist.AGENT_PLUGINS_SCHEMA)
         self.assertEqual(agent, shared)
-        self.assertEqual(json.loads(skill_dist.cursor_plugin_json(meta, "9.8.7")), shared)
+        cursor = json.loads(skill_dist.cursor_plugin_json(meta, "9.8.7"))
+        self.assertEqual(cursor.pop("logo"), skill_dist.ICON_PATH)
+        self.assertEqual(cursor, shared)
         self.assertEqual(
             json.loads(skill_dist.gemini_extension_json(meta, "9.8.7")),
             {"name": meta["plugin_name"], "version": "9.8.7", "description": meta["description"]},
@@ -468,7 +495,12 @@ class DistDirTests(unittest.TestCase):
                 skill_dist.check_dist_dir(folder, ())
             with self.assertRaises(_common.UsageError):
                 skill_dist.write_dist(
-                    folder, (), bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+                    folder,
+                    (),
+                    bs.release_version(),
+                    metadata=bs.DISTRIBUTION,
+                    license_file=bs.LICENSE_CODE,
+                    icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
                 )
             self.assertEqual((folder / "notes.txt").read_text(encoding="utf-8"), "keep me\n")
 
@@ -561,6 +593,55 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(code, 1, envelope)
         self.assertFalse(envelope["ok"])
         self.assertEqual(sorted(p.name for p in dist.iterdir()), ["notes.txt"])
+
+
+class IconTests(unittest.TestCase):
+    """`check_icon` takes only what Anthropic's directory takes: a square PNG, 512 to 2048 pixels a side, < 2 MiB."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def _png(self, width: int, height: int, extra: int = 0) -> Path:
+        header = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", width, height)
+        path = self.tmp / f"{width}x{height}-{extra}.png"
+        path.write_bytes(header + bytes(5 + extra))
+        return path
+
+    def test_a_square_png_in_range_is_taken(self) -> None:
+        for side in (512, 1024, 2048):
+            with self.subTest(side=side):
+                path = self._png(side, side)
+                self.assertEqual(skill_dist.check_icon(path), path.read_bytes())
+
+    def test_a_wrong_size_is_refused(self) -> None:
+        for width, height in ((511, 511), (2049, 2049), (512, 600), (32, 32)):
+            with self.subTest(size=(width, height)), self.assertRaisesRegex(_common.ToolError, "square"):
+                skill_dist.check_icon(self._png(width, height))
+
+    def test_a_file_of_two_mib_or_more_is_refused(self) -> None:
+        with self.assertRaisesRegex(_common.ToolError, "under"):
+            skill_dist.check_icon(self._png(512, 512, extra=skill_dist.ICON_MAX_BYTES))
+
+    def test_a_file_that_is_not_a_png_is_refused(self) -> None:
+        other = self.tmp / "icon.png"
+        other.write_bytes(b"<svg xmlns='http://www.w3.org/2000/svg'/>")
+        with self.assertRaisesRegex(_common.ToolError, "not a PNG"):
+            skill_dist.check_icon(other)
+        self.assertIsNone(skill_dist.png_size(b"\x89PNG"))
+
+    def test_a_missing_file_is_refused(self) -> None:
+        with self.assertRaisesRegex(_common.ToolError, "cannot read"):
+            skill_dist.check_icon(self.tmp / "missing.png")
+
+    def test_a_bad_icon_stops_the_build_before_the_tree_is_touched(self) -> None:
+        dist = self.tmp / "dist"
+        with self.assertRaisesRegex(_common.ToolError, "square"):
+            skill_dist.write_dist(
+                dist, [], "1.2.3", metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE, icon_file=self._png(32, 32)
+            )
+        self.assertFalse(dist.exists())
 
 
 if __name__ == "__main__":

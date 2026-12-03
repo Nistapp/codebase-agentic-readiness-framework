@@ -123,7 +123,12 @@ def setUpModule() -> None:
     tmp = Path(_Built.tmp_dir.name).resolve()
     bundles = [bs.build_bundle(tmp / "bundles"), bs.build_implement_bundle(tmp / "bundles")]
     skill_dist.write_dist(
-        tmp / "dist", bundles, bs.release_version(), metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE
+        tmp / "dist",
+        bundles,
+        bs.release_version(),
+        metadata=bs.DISTRIBUTION,
+        license_file=bs.LICENSE_CODE,
+        icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
     )
     shutil.copy(EXAMPLE_REPORT, tmp / EXAMPLE_REPORT.name)
 

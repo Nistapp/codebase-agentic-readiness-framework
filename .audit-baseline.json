@@ -123,13 +123,13 @@
             "verb": "typecheck"
           },
           {
-            "command": "$(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_SUITES)",
+            "command": "$(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_TARGETS)",
             "resolved": true,
             "runner": "Makefile",
             "verb": "test"
           },
           {
-            "command": "make format-check && make typecheck && make test && make verify-rules && make crosscheck && make recipe-lint && make adr-lint && make masters-check && make eval-expected-check && make workflow-lint && make spell",
+            "command": "make format-check && make typecheck && make test && make verify-rules && make crosscheck && make recipe-lint && make recipe-paths && make adr-lint && make masters-check && make templates-check && make eval-expected-check && make workflow-lint && make spell",
             "resolved": true,
             "runner": "Makefile",
             "verb": "check"
@@ -223,7 +223,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "20/28 harnesses reached; AGENTS.md:61 states the supported harnesses (Anthropic Claude Code, Cursor, Google Gemini CLI, OpenAI Codex CLI, opencode)",
+      "summary": "20/28 harnesses reached; AGENTS.md:77 states the supported harnesses (Anthropic Claude Code, Cursor, Google Gemini CLI, OpenAI Codex CLI, opencode)",
       "tier": "B",
       "title": "No competing instruction files, and the reach matrix is stated",
       "verdict": "PASS"
@@ -262,7 +262,7 @@
       "scored": true,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "communication rules (AGENTS.md \u00a7 How to write for people; docs/COMMUNICATION_RULES.md) name the reader, reports and decisions",
+      "summary": "communication rules (AGENTS.md \u00a7 How to write for people; docs/COMMUNICATION_RULES.md) cover all six elements",
       "tier": "B",
       "title": "Communication rules stated",
       "verdict": "PASS"
@@ -275,7 +275,7 @@
       "scored": true,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "conventions (AGENTS.md:102 \u00a7 Code conventions) cover naming, layering, error handling and logging, and testing, and link the formatter or linter config",
+      "summary": "conventions (AGENTS.md:131 \u00a7 Code conventions) cover naming, layering, error handling and logging, and testing, and link the formatter or linter config",
       "tier": "B",
       "title": "Coding conventions written",
       "verdict": "PASS"
@@ -288,7 +288,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "56 markdown file(s) under docs/",
+      "summary": "66 markdown file(s) under docs/",
       "tier": "A",
       "title": "docs/ exists",
       "verdict": "PASS"
@@ -327,7 +327,7 @@
       "scored": true,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "12 ADR(s) indexed in docs/architecture/adrs/README.md",
+      "summary": "13 ADR(s) indexed in docs/architecture/adrs/README.md",
       "tier": "A",
       "title": "ADR directory and index",
       "verdict": "PASS"
@@ -335,16 +335,16 @@
     {
       "data": {
         "breakdown": {
-          "long_sentences": 317,
-          "pages": 56,
+          "long_sentences": 324,
+          "pages": 66,
           "pages_without_diagram": 0,
-          "sentences": 4039,
-          "vague_words": 9,
-          "words": 52619
+          "sentences": 5264,
+          "vague_words": 8,
+          "words": 65847
         },
         "kind": "counter",
         "unit": "long sentences",
-        "value": 317
+        "value": 324
       },
       "id": "DOC-05",
       "pack": "DOC",
@@ -352,7 +352,7 @@
       "scored": true,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "317/4039 sentences over the limit (7.8%), 9 vague word(s) (0.17 per 1,000 words), 0 explanation or tutorial page(s) without a diagram, in 56 page(s)",
+      "summary": "324/5264 sentences over the limit (6.2%), 8 vague word(s) (0.12 per 1,000 words), 0 explanation or tutorial page(s) without a diagram, in 66 page(s)",
       "tier": "B",
       "title": "Docs are readable",
       "verdict": "PASS"
@@ -388,13 +388,13 @@
             "verb": "typecheck"
           },
           {
-            "command": "$(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_SUITES)",
+            "command": "$(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_TARGETS)",
             "resolved": true,
             "runner": "Makefile",
             "verb": "test"
           },
           {
-            "command": "make format-check && make typecheck && make test && make verify-rules && make crosscheck && make recipe-lint && make adr-lint && make masters-check && make eval-expected-check && make workflow-lint && make spell",
+            "command": "make format-check && make typecheck && make test && make verify-rules && make crosscheck && make recipe-lint && make recipe-paths && make adr-lint && make masters-check && make templates-check && make eval-expected-check && make workflow-lint && make spell",
             "resolved": true,
             "runner": "Makefile",
             "verb": "check"
@@ -504,7 +504,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "security -> make security-secrets && make security-deps; runs `go -C dev/tools/osv tool osv-scanner scan source --no-call-analysis=go $(foreach f,dev/tools/uv.lock dev/tools/package-lock.json dev/tools/osv/go.mod dev/tools/actionlint/go.mod,--lockfile=$(CURDIR)/$(f))` (target security-deps); CI: .github/workflows/ci.yml:197 name: security-deps (osv-scanner); .github/workflows/ci.yml:208 security-deps (go -C dev/tools/osv tool osv-scanner $(OSV_SCAN_ARGS)); .github/workflows/release.yml:105 security (make security-secrets && make security-deps)",
+      "summary": "security -> make security-secrets && make security-deps; runs `go -C dev/tools/osv tool osv-scanner scan source --no-call-analysis=go $(foreach f,dev/tools/uv.lock dev/tools/package-lock.json dev/tools/osv/go.mod dev/tools/actionlint/go.mod,--lockfile=$(CURDIR)/$(f))` (target security-deps); CI: .github/workflows/ci.yml:205 name: security-deps (osv-scanner); .github/workflows/ci.yml:216 security-deps (go -C dev/tools/osv tool osv-scanner $(OSV_SCAN_ARGS)); .github/workflows/release.yml:112 security (make security-secrets && make security-deps)",
       "tier": "A",
       "title": "Dependency / security scan verb",
       "verdict": "PASS"
@@ -656,6 +656,8 @@
       "data": {
         "kind": "path_list",
         "paths": [
+          "CONTRIBUTING.md",
+          "audit/engine/dist/audit.pyz",
           "Makefile",
           ".python-version",
           "dev/tools/pyproject.toml",
@@ -672,6 +674,10 @@
           "audit/catalogue.json",
           "audit/checks/",
           "implement/playbooks/",
+          "greenfield/templates/docs/",
+          "docs/COMMUNICATION_RULES.md",
+          "portable",
+          "dev/portable/",
           ".skip",
           "greenfield/bootstrap/bootstrap.py",
           "docs/architecture/adrs/",
@@ -733,7 +739,7 @@
       "scored": true,
       "severity": "BLOCKER",
       "status": "implemented",
-      "summary": "the prohibitions section of AGENTS.md names paths that exist: Makefile, .python-version, dev/tools/pyproject.toml, dev/tools/package.json, dev/tools/osv/go.mod, dev/tools/actionlint/go.mod, lefthook.yml, dev (+56 more)",
+      "summary": "the prohibitions section of AGENTS.md names paths that exist: CONTRIBUTING.md, audit/engine/dist/audit.pyz, Makefile, .python-version, dev/tools/pyproject.toml, dev/tools/package.json, dev/tools/osv/go.mod, dev/tools/actionlint/go.mod (+63 more)",
       "tier": "B",
       "title": "Allow/deny artifact present",
       "verdict": "PASS"
@@ -871,7 +877,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "18 documented command(s) resolve",
+      "summary": "24 documented command(s) resolve",
       "tier": "B",
       "title": "Documented commands resolve",
       "verdict": "PASS"
@@ -910,7 +916,7 @@
       "scored": true,
       "severity": "BLOCKER",
       "status": "implemented",
-      "summary": "test verb on Makefile ($(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_SUITES)); 202 test file(s)",
+      "summary": "test verb on Makefile ($(MAKE) --no-print-directory TEST_SUITES_SUBMAKE=1 $(TEST_JOBS) $(TEST_TARGETS)); 221 test file(s)",
       "tier": "A",
       "title": "Test verb exists, suite non-empty",
       "verdict": "PASS"
@@ -943,7 +949,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "skip/xfail census across 202 test file(s): python 10; total 10",
+      "summary": "skip/xfail census across 221 test file(s): python 10; total 10",
       "tier": "B",
       "title": "Skip / xfail census",
       "verdict": "PASS"
@@ -956,7 +962,7 @@
       "scored": true,
       "severity": "DEGRADER",
       "status": "implemented",
-      "summary": "fast path documented: AGENTS.md:50 `python3 -m unittest tests.packs.cmd.test_cmd_pack -k verbs` (scope: README.md, AGENTS.md, CONTRIBUTING.md)",
+      "summary": "fast path documented: AGENTS.md:57 `python3 -m unittest tests.packs.cmd.test_cmd_pack -k verbs` (scope: README.md, AGENTS.md, CONTRIBUTING.md)",
       "tier": "B",
       "title": "Fast path documented",
       "verdict": "PASS"
@@ -1008,10 +1014,10 @@
       "scored": true,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "oversized(>524288 B): 0; catch-all dirs(>50 files): 0; binaries: 0; minified: 0",
+      "summary": "oversized(>524288 B): 0; catch-all dirs(>50 files): 0; binaries: 1; minified: 0",
       "tier": "B",
       "title": "Structural red flags",
-      "verdict": "PASS"
+      "verdict": "PARTIAL"
     },
     {
       "data": {},
@@ -1021,17 +1027,17 @@
       "scored": false,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "docs/architecture/; an ADR directory",
+      "summary": "docs/architecture/; an ADR directory; 1 diagram(s)",
       "tier": "A",
       "title": "Architecture orientation artifact",
       "verdict": "PASS"
     },
     {
       "data": {
-        "denominator": 1344,
+        "denominator": 1468,
         "kind": "ratio",
         "method": "python: module-level def/class and the methods of public classes, names not starting with '_', test files left out (ast; a file that does not parse falls back to column-0 def/class)",
-        "numerator": 893,
+        "numerator": 996,
         "unit": "public symbols"
       },
       "id": "NAV-05",
@@ -1040,7 +1046,7 @@
       "scored": false,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "893/1344 public symbols documented (66%); method: python: module-level def/class and the methods of public classes, names not starting with '_', test files left out (ast; a file that does not parse falls back to column-0 def/class)",
+      "summary": "996/1468 public symbols documented (68%); method: python: module-level def/class and the methods of public classes, names not starting with '_', test files left out (ast; a file that does not parse falls back to column-0 def/class)",
       "tier": "B",
       "title": "Public-symbol documentation coverage",
       "verdict": "PARTIAL"
@@ -1313,7 +1319,7 @@
       "scored": false,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "CHANGELOG.md last changed 3 day(s) before HEAD",
+      "summary": "CHANGELOG.md last changed 10 day(s) before HEAD",
       "tier": "A",
       "title": "CHANGELOG present and recent",
       "verdict": "PASS"
@@ -1378,7 +1384,7 @@
       "scored": false,
       "severity": "COSMETIC",
       "status": "implemented",
-      "summary": "CONTRIBUTING.md holds a pointer to the setup command, the gate command, and that CI runs the same, the rules for branches, commits and pull requests (setup pointer at CONTRIBUTING.md:5; gate command at CONTRIBUTING.md:4; CI runs it at CONTRIBUTING.md:30; branches at CONTRIBUTING.md:44; commits at CONTRIBUTING.md:52; pull requests at CONTRIBUTING.md:52)",
+      "summary": "CONTRIBUTING.md holds a pointer to the setup command, the gate command, and that CI runs the same, the rules for branches, commits and pull requests (setup pointer at CONTRIBUTING.md:5; gate command at CONTRIBUTING.md:4; CI runs it at CONTRIBUTING.md:30; branches at CONTRIBUTING.md:44; commits at CONTRIBUTING.md:50; pull requests at CONTRIBUTING.md:54)",
       "tier": "B",
       "title": "Contributing rules written",
       "verdict": "PASS"
@@ -1435,23 +1441,36 @@
       "severity": "DEGRADER",
       "statement": "An agent cannot state how many violations exist today because a counting surface exists but no numeric violation budget or count is committed.",
       "verdict": "PARTIAL"
+    },
+    {
+      "check": "NAV-03",
+      "evidence": [
+        {
+          "line": null,
+          "note": null,
+          "path": "dev/distribution/icon.png"
+        }
+      ],
+      "id": "NAV-03",
+      "phase": 1,
+      "remediation": "Split oversized files, break up catch-all directories, and keep binaries and minified assets out of the tree (generate them in the build).",
+      "severity": "COSMETIC",
+      "statement": "An agent cannot work in a codebase without obvious structural traps because 0 oversized file(s), 0 catch-all director(y/ies), 1 checked-in binary file(s) and 0 minified asset(s).",
+      "verdict": "PARTIAL"
     }
   ],
   "inventory": {
-    "files_inspected": 654,
-    "files_set_aside": 815,
+    "files_inspected": 744,
+    "files_set_aside": 821,
     "files_skipped": 2,
-    "ignored_dirs": [
-      ".agentic-readiness",
-      "artefacts/17Nov26-Refactoring"
-    ],
+    "ignored_dirs": [],
     "set_aside": [
       {
         "files": 3,
         "path": "audit/engine/examples"
       },
       {
-        "files": 542,
+        "files": 547,
         "path": "audit/engine/tests/fixtures"
       },
       {
@@ -1459,7 +1478,7 @@
         "path": "audit/schema/examples"
       },
       {
-        "files": 157,
+        "files": 158,
         "path": "dev/eval/expected/fixtures"
       },
       {
@@ -1497,7 +1516,7 @@
         "--no-print-directory",
         "TEST_SUITES_SUBMAKE=1",
         "$(TEST_JOBS)",
-        "$(TEST_SUITES)"
+        "$(TEST_TARGETS)"
       ],
       "duration_s": 0.0,
       "exit_code": null,
@@ -1509,22 +1528,22 @@
     }
   ],
   "provenance": {
-    "framework_revision": "ed3a56540658587c39105a85adbcf0116ad10265",
-    "git_branch": "refactor/engine-check-modules",
+    "framework_revision": "d74b12d51edaa8c227658d5b477f3c35b1a8ed05",
+    "git_branch": "feat/distribution-logo",
     "git_dirty": false,
-    "git_sha": "ed3a56540658587c39105a85adbcf0116ad10265",
+    "git_sha": "d74b12d51edaa8c227658d5b477f3c35b1a8ed05",
     "phase": 1,
     "probes_enabled": false,
     "ruleset_hash": "34bba6464eac63ff",
-    "ruleset_revision": "2026-11-20.25",
-    "scanned_at": "2026-11-22T05:50:18+00:00",
+    "ruleset_revision": "2026-12-02.1",
+    "scanned_at": "2026-12-03T11:27:08+00:00",
     "target": ".",
     "tool": "python-agentic-audit",
     "user_config": {
       "paths_read": [],
       "read_allowed": false
     },
-    "version": "0.4.1"
+    "version": "0.4.2"
   },
   "schema_version": "2",
   "stack": {
@@ -1552,17 +1571,17 @@
     "checks": {
       "attest": 0,
       "fail": 0,
-      "partial": 2,
-      "pass": 69,
+      "partial": 3,
+      "pass": 68,
       "unknown": 5
     },
     "checks_applicable": 76,
     "checks_implemented": 76,
     "checks_scoreable": 61,
-    "cosmetic": 0,
+    "cosmetic": 1,
     "coverage_note": "61 of 61 scoreable checks are implemented in this ruleset revision; every other check reports UNKNOWN and earns no credit, so this report understates readiness rather than certifying it",
     "degraders": 1,
-    "phase1_score": 0.9231
+    "phase1_score": 0.9192
   },
   "unattested": [
     "index-in-use",

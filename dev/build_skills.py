@@ -106,7 +106,7 @@ import shutil
 import stat
 import sys
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Sequence
 
 REPO = Path(__file__).resolve().parent.parent
@@ -180,6 +180,7 @@ DISTRIBUTION_TEXT_KEYS = (
     "repository",
     "source_repository",
     "homepage",
+    "icon",
 )
 #: Anthropic's directory shows at most this many characters of a plugin's description.
 DESCRIPTION_MAX = 200
@@ -207,6 +208,11 @@ def _check_distribution(value: object, name: str) -> None:
             raise _common.ToolError(f"{name}: distribution.{key} must be 'owner/name', not {value[key]!r}")
     if not value["homepage"].startswith("https://"):
         raise _common.ToolError(f"{name}: distribution.homepage must be an https:// URL")
+    icon = PurePosixPath(value["icon"])
+    if icon.is_absolute() or ".." in icon.parts or icon.suffix != ".png":
+        raise _common.ToolError(
+            f"{name}: distribution.icon must be a relative path to a .png file in this repository, not {value['icon']!r}"
+        )
     keywords = value.get("keywords")
     if not isinstance(keywords, list) or not keywords or not all(isinstance(k, str) and k for k in keywords):
         raise _common.ToolError(f"{name}: distribution.keywords must be a non-empty list of non-empty strings")
@@ -728,6 +734,7 @@ def handler(argv: Sequence[str]) -> _common.Result:
             release_version(),
             metadata=DISTRIBUTION,
             license_file=LICENSE_CODE,
+            icon_file=REPO / DISTRIBUTION["icon"],
         )
         data["dist"] = {"path": str(dist_dir), "files": len(files)}
         summary += f"; wrote the distribution tree, {len(files)} files, to {dist_dir}"
