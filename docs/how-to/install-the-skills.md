@@ -25,10 +25,10 @@ want the skills inside another project instead.
 
 ## Install with one command
 
-> **Status:** these commands work from the first release that publishes `Nistapp/agentic-readiness`. Until then,
+> **Status:** these commands work from the first release that publishes `Nistapp/agentic-readiness-skills`. Until then,
 > use the [release zips](#install-from-the-release-zips-verified-and-offline).
 
-Each command installs both skills from the distribution repository, `Nistapp/agentic-readiness`. This project's
+Each command installs both skills from the distribution repository, `Nistapp/agentic-readiness-skills`. This project's
 release workflow writes that repository at each release, with the same tag. It holds the built skills and their
 manifests, and no unreleased work. Replace `vX.Y.Z` with the tag of a release that published it.
 
@@ -58,27 +58,27 @@ someone may commit them by mistake.
 One step, with Claude Code 2.1.292 or newer (checked in the docs):
 
 ```bash
-claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness
+claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness-skills
 ```
 
 Two steps, with any version (checked in the docs):
 
 ```bash
-claude plugin marketplace add Nistapp/agentic-readiness
+claude plugin marketplace add Nistapp/agentic-readiness-skills
 claude plugin install agentic-readiness@nistapp
 ```
 
 In a running session, type the same two steps (checked in the docs):
 
 ```text
-/plugin marketplace add Nistapp/agentic-readiness
+/plugin marketplace add Nistapp/agentic-readiness-skills
 /plugin install agentic-readiness@nistapp
 ```
 
 To pin a release, add the marketplace with the tag (checked in the docs; the CLI help does not show it):
 
 ```bash
-claude plugin marketplace add Nistapp/agentic-readiness#vX.Y.Z
+claude plugin marketplace add Nistapp/agentic-readiness-skills#vX.Y.Z
 ```
 
 - **Invoke:** a plugin skill has the plugin's name in front, for example `/agentic-readiness:agentic-readiness-audit`.
@@ -92,7 +92,7 @@ claude plugin marketplace add Nistapp/agentic-readiness#vX.Y.Z
 `gh skill` needs GitHub CLI 2.90.0 or newer. It is a public preview, so its flags may change. Inferred, not yet run:
 
 ```bash
-gh skill install Nistapp/agentic-readiness --all --pin vX.Y.Z --agent claude-code --scope user
+gh skill install Nistapp/agentic-readiness-skills --all --pin vX.Y.Z --agent claude-code --scope user
 ```
 
 Give one `--agent` per call. Without `--agent`, and outside a terminal, it installs for GitHub Copilot.
@@ -113,7 +113,7 @@ Give one `--agent` per call. Without `--agent`, and outside a terminal, it insta
 `npx skills` needs Node 22.20 or newer. Inferred, not yet run:
 
 ```bash
-npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a claude-code -y
+npx skills add Nistapp/agentic-readiness-skills@vX.Y.Z --skill '*' -g -a claude-code -y
 ```
 
 `-a` takes the same agent names as `gh skill --agent` in the table above. `-g` installs into your user folder.
@@ -123,13 +123,13 @@ npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a claude-code -y
 As a plugin, in one step (checked in the docs):
 
 ```bash
-copilot plugin install Nistapp/agentic-readiness
+copilot plugin install Nistapp/agentic-readiness-skills
 ```
 
 Or in two steps, through the marketplace (checked in the docs):
 
 ```bash
-copilot plugin marketplace add Nistapp/agentic-readiness
+copilot plugin marketplace add Nistapp/agentic-readiness-skills
 copilot plugin install agentic-readiness@nistapp
 ```
 
@@ -140,14 +140,14 @@ As plain skills, use `gh skill` with `--agent github-copilot`.
 As skills (checked in the docs). Add `--scope user` for a user install (inferred, not yet run):
 
 ```bash
-gemini skills install https://github.com/Nistapp/agentic-readiness.git --path skills
+gemini skills install https://github.com/Nistapp/agentic-readiness-skills.git --path skills
 ```
 
 This form cannot pin a release: it installs from the default branch. To pin one, install the skills as an extension
 (checked in the docs):
 
 ```bash
-gemini extensions install https://github.com/Nistapp/agentic-readiness --ref vX.Y.Z
+gemini extensions install https://github.com/Nistapp/agentic-readiness-skills --ref vX.Y.Z
 ```
 
 ### Codex
@@ -155,15 +155,15 @@ gemini extensions install https://github.com/Nistapp/agentic-readiness --ref vX.
 Install the skills with `gh skill` or `npx skills` (inferred, not yet run). Both write to `~/.agents/skills`:
 
 ```bash
-gh skill install Nistapp/agentic-readiness --all --pin vX.Y.Z --agent codex --scope user
-npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a codex -y
+gh skill install Nistapp/agentic-readiness-skills --all --pin vX.Y.Z --agent codex --scope user
+npx skills add Nistapp/agentic-readiness-skills@vX.Y.Z --skill '*' -g -a codex -y
 ```
 
 Codex also has a plugin install (inferred, not yet run). Nobody has confirmed that it works end to end with this
 repository:
 
 ```bash
-codex plugin marketplace add Nistapp/agentic-readiness --ref vX.Y.Z
+codex plugin marketplace add Nistapp/agentic-readiness-skills --ref vX.Y.Z
 codex plugin add agentic-readiness@nistapp
 ```
 
@@ -173,8 +173,8 @@ Install the skills with `gh skill` or `npx skills` (inferred, not yet run). Curs
 of its own:
 
 ```bash
-gh skill install Nistapp/agentic-readiness --all --pin vX.Y.Z --agent cursor --scope user
-npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a cursor -y
+gh skill install Nistapp/agentic-readiness-skills --all --pin vX.Y.Z --agent cursor --scope user
+npx skills add Nistapp/agentic-readiness-skills@vX.Y.Z --skill '*' -g -a cursor -y
 ```
 
 ### opencode
@@ -183,13 +183,13 @@ Install the skills with `gh skill` or `npx skills` (inferred, not yet run). open
 for skills:
 
 ```bash
-gh skill install Nistapp/agentic-readiness --all --pin vX.Y.Z --agent opencode --scope user
-npx skills add Nistapp/agentic-readiness@vX.Y.Z --skill '*' -g -a opencode -y
+gh skill install Nistapp/agentic-readiness-skills --all --pin vX.Y.Z --agent opencode --scope user
+npx skills add Nistapp/agentic-readiness-skills@vX.Y.Z --skill '*' -g -a opencode -y
 ```
 
 ### Do not install from the source repository
 
-Point every installer at `Nistapp/agentic-readiness`, never at this repository. Two reasons:
+Point every installer at `Nistapp/agentic-readiness-skills`, never at this repository. Two reasons:
 
 - This repository's default branch, `dev`, holds unreleased work.
 - Its `.claude/skills/` folder holds pointer skills. They work only inside a clone of this repository. A git

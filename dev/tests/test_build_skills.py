@@ -664,7 +664,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(sorted(distribution), sorted((*bs.DISTRIBUTION_TEXT_KEYS, "keywords")))
         self.assertEqual(distribution["plugin_name"], "agentic-readiness")
         self.assertEqual(distribution["marketplace_name"], "nistapp")
-        self.assertEqual(distribution["repository"], "Nistapp/agentic-readiness")
+        self.assertEqual(distribution["repository"], "Nistapp/agentic-readiness-skills")
         self.assertEqual(distribution["license"], "AGPL-3.0-or-later")
         self.assertEqual(distribution["homepage"], f"https://github.com/{distribution['source_repository']}")
         self.assertLessEqual(len(distribution["description"]), bs.DESCRIPTION_MAX)

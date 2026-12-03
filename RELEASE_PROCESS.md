@@ -287,8 +287,8 @@ After the next promotion, the release pull request uses that version.
    one.
 9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
    tree with `python3 dev/build_skills.py --dist <folder>`. Then `dev/publish_dist.py` replaces the whole content of
-   the distribution repository `Nistapp/agentic-readiness` with the tree. It makes one commit that names the source
-   repository, the tag and the source commit. It pushes the same tag
+   the distribution repository `Nistapp/agentic-readiness-skills` with the tree. It makes one commit that names
+   the source repository, the tag and the source commit. It pushes the same tag
    ([ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md)).
    - Skip rule: while the secret `DIST_DEPLOY_KEY` is empty, the job prints a notice, publishes nothing and passes.
      So the release succeeds before the
@@ -327,9 +327,9 @@ Do not change the files of a published release by hand.
 > **Status:** not done yet. Until these steps are done, the `publish` job of `release.yml` skips with a notice, and
 > the one-line install commands do not work.
 
-The release workflow publishes the skills to the distribution repository `Nistapp/agentic-readiness`. It pushes with
-a deploy key that can write to that repository only, stored as the Actions secret `DIST_DEPLOY_KEY` of this
-repository. The reasons are in
+The release workflow publishes the skills to the distribution repository `Nistapp/agentic-readiness-skills`. It
+pushes with a deploy key that can write to that repository only, stored as the Actions secret `DIST_DEPLOY_KEY`
+of this repository. The reasons are in
 [ADR 0013](docs/architecture/adrs/0013-skills-ship-through-a-distribution-repository.md). Only the maintainer does
 these steps; an AI agent never does.
 
@@ -337,9 +337,9 @@ these steps; an AI agent never does.
    skill and extension listings look for (`agent-skills`, `gemini-cli-extension`):
 
    ```bash
-   gh repo create Nistapp/agentic-readiness --public \
+   gh repo create Nistapp/agentic-readiness-skills --public \
      --description "Agentic Readiness skills: audit a codebase for AI coding agents, then close the findings."
-   gh repo edit Nistapp/agentic-readiness --add-topic agent-skills --add-topic gemini-cli-extension
+   gh repo edit Nistapp/agentic-readiness-skills --add-topic agent-skills --add-topic gemini-cli-extension
    ```
 
 2. Make a key pair in a new temporary folder, outside any repository:
@@ -352,7 +352,7 @@ these steps; an AI agent never does.
 3. Add the public key to the distribution repository as a deploy key with write access:
 
    ```bash
-   gh repo deploy-key add "$key_dir/dist_deploy_key.pub" --repo Nistapp/agentic-readiness \
+   gh repo deploy-key add "$key_dir/dist_deploy_key.pub" --repo Nistapp/agentic-readiness-skills \
      --allow-write --title release-workflow
    ```
 
@@ -364,7 +364,7 @@ these steps; an AI agent never does.
    ```
 
 5. Protect the release tags of the distribution repository. `gh` has no command to create a ruleset, so use the
-   settings page <https://github.com/Nistapp/agentic-readiness/settings/rules>:
+   settings page <https://github.com/Nistapp/agentic-readiness-skills/settings/rules>:
    1. Choose **New ruleset**, then **New tag ruleset**. Name it `release tags`, and set **Enforcement status** to
       **Active**.
    2. Under **Target tags**, add the pattern `v*`.
@@ -385,8 +385,8 @@ these steps; an AI agent never does.
    this repository, the tag and the source commit:
 
    ```bash
-   git ls-remote https://github.com/Nistapp/agentic-readiness.git refs/heads/main "refs/tags/vX.Y.Z*"
-   gh api repos/Nistapp/agentic-readiness/commits/vX.Y.Z --jq .commit.message
+   git ls-remote https://github.com/Nistapp/agentic-readiness-skills.git refs/heads/main "refs/tags/vX.Y.Z*"
+   gh api repos/Nistapp/agentic-readiness-skills/commits/vX.Y.Z --jq .commit.message
    ```
 
    Then remove the status note at the top of this section.
@@ -396,8 +396,8 @@ these steps; an AI agent never does.
 Repeat steps 2 to 4: they make a new key, add it, and replace the secret. Then delete the old deploy key:
 
 ```bash
-gh repo deploy-key list --repo Nistapp/agentic-readiness
-gh repo deploy-key delete <id of the old key> --repo Nistapp/agentic-readiness
+gh repo deploy-key list --repo Nistapp/agentic-readiness-skills
+gh repo deploy-key delete <id of the old key> --repo Nistapp/agentic-readiness-skills
 ```
 
 ### If the publish job fails
