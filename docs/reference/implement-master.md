@@ -442,16 +442,27 @@ Full playbook: [`add-deny-rules.md`](../../implement/playbooks/add-deny-rules.md
 
 ### `add-repo-hygiene`
 
-The repository tells a newcomer, human or agent, who owns what (CODEOWNERS), how to contribute (README,
-CONTRIBUTING, pull-request and issue templates), how to report a vulnerability (SECURITY), how releases happen
-(a release-process page and, where the release tool writes one, the changelog), and where the rules for merging
-live (the rules as code, and a branch-protection page that summarises them). Each file is small, true against the
-repository, and sits where the audit reads it.
+The repository tells a newcomer, human or agent:
 
-**The rule this playbook enforces: write only what is true, and only what the repository needs.** All twelve checks
-are cosmetic and unscored, so a long, generic template that nobody keeps true is worse than a short page that is.
-A value the playbook cannot know (a mailbox, a response time, a second reviewer) is a named placeholder plus an owner
-action in the state, never an invented contact.
+- who owns what (CODEOWNERS);
+- how to contribute (README, CONTRIBUTING, pull-request and issue templates);
+- how to report a vulnerability (SECURITY);
+- how releases happen: a release-process page, and a changelog. The release tool writes the changelog; with no
+  release tool, a keep-a-changelog skeleton is the default;
+- where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
+
+Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
+reads it. A file that exists stays the owner's.
+
+**The rule this playbook enforces: start each new page from its full template, and never reword it.**
+
+Take the file from [`greenfield/templates/`](../../greenfield/templates). Fill each of its slots from the
+repository's own facts. Remove only a whole section that does not apply to this repository, such as a paragraph that
+names a tool the repository does not use. Do not reword, shorten or summarise the text that stays. The template
+holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
+know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
+action in the state, never an invented contact. A page that exists is never replaced by a template; a change to it
+is a diff the owner reviews.
 
 | Check | What the playbook does |
 |---|---|
@@ -471,6 +482,7 @@ action in the state, never an invented contact.
 **What it never does:**
 
 - Do not overwrite an existing hygiene file with a template; propose a diff.
+- Do not reword, shorten or summarise a template's text. Fill its slots and remove only whole sections.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
 - Do not overwrite, rewrite or move an existing changelog. Do not add release automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.

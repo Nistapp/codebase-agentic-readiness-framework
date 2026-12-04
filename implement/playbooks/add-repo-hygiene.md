@@ -6,16 +6,27 @@
 
 ## Goal
 
-The repository tells a newcomer, human or agent, who owns what (CODEOWNERS), how to contribute (README,
-CONTRIBUTING, pull-request and issue templates), how to report a vulnerability (SECURITY), how releases happen
-(a release-process page and, where the release tool writes one, the changelog), and where the rules for merging
-live (the rules as code, and a branch-protection page that summarises them). Each file is small, true against the
-repository, and sits where the audit reads it.
+The repository tells a newcomer, human or agent:
 
-**The rule this playbook enforces: write only what is true, and only what the repository needs.** All twelve checks
-are cosmetic and unscored, so a long, generic template that nobody keeps true is worse than a short page that is.
-A value the playbook cannot know (a mailbox, a response time, a second reviewer) is a named placeholder plus an owner
-action in the state, never an invented contact.
+- who owns what (CODEOWNERS);
+- how to contribute (README, CONTRIBUTING, pull-request and issue templates);
+- how to report a vulnerability (SECURITY);
+- how releases happen: a release-process page, and a changelog. The release tool writes the changelog; with no
+  release tool, a keep-a-changelog skeleton is the default;
+- where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
+
+Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
+reads it. A file that exists stays the owner's.
+
+**The rule this playbook enforces: start each new page from its full template, and never reword it.**
+
+Take the file from [`greenfield/templates/`](../../greenfield/templates/). Fill each of its slots from the
+repository's own facts. Remove only a whole section that does not apply to this repository, such as a paragraph that
+names a tool the repository does not use. Do not reword, shorten or summarise the text that stays. The template
+holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
+know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
+action in the state, never an invented contact. A page that exists is never replaced by a template; a change to it
+is a diff the owner reviews.
 
 ## Checks resolved
 
@@ -74,14 +85,16 @@ observation.
 
 ## Inputs to ask
 
-No tool is installed. Ask once, as one batch: the playbook writes every file below from
-the repository's own facts, adapted from [`greenfield/templates/`](../../greenfield/templates/)
-(`SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `RELEASE_PROCESS.md`, and `github/` for `CODEOWNERS`, the
-pull-request template and the issue templates), shows them together, and takes one review. The owner is asked only for
+No tool is installed. Ask once, as one batch. The playbook starts every new file below from its full template.
+The templates are in [`greenfield/templates/`](../../greenfield/templates/): `SECURITY.md`, `CONTRIBUTING.md`,
+`CHANGELOG.md`, `RELEASE_PROCESS.md`, and `github/` for `CODEOWNERS`, the pull-request template and the issue
+templates. The playbook fills the slots from the repository's own facts and removes only whole sections that do not
+apply. It shows the files together and takes one review. The owner is asked only for
 the policy files and the changelog opt-out, and for nothing else:
 
 1. **Show the batch.** The list of files to create or change, each with the check it closes and whether it already
-   exists. Offer item-by-item review only if the owner asks for it.
+   exists. For a new file, name the template it starts from and each whole section removed, with the reason.
+   Offer item-by-item review only if the owner asks for it.
 2. **CODEOWNERS (HYG-02).** Confirm the owner handle for this repository, even when the state holds one for another
    repository: a handle is per repository. Default shape: keep the existing path rules, add a default `*` line for the
    owner, and add the second-reviewer line as a comment. **Required code-owner review stays off** when the branch
@@ -438,6 +451,10 @@ One commit per file or concern. A check that already passes makes no commit.
 
 ## Verification
 
+**Every new file from a template.** Run `diff` between the file and its template in `greenfield/templates/`.
+Expected: each change fills a slot, or removes a whole section that the batch named. No sentence that stays is
+reworded. A file that existed before the run shows only the diff the owner accepted.
+
 | Check | Command or file | Expected |
 |---|---|---|
 | [`HYG-01`](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | `wc -m README.md`; read the first lines; grep for the marker words | Root file, 200+ characters of body, no marker, not a bare title; `PASS` |
@@ -465,6 +482,7 @@ Rows 16 and 17 name the branch that row 9 protects: revert them with row 9, befo
 ## Do-not-do
 
 - Do not overwrite an existing hygiene file with a template; propose a diff.
+- Do not reword, shorten or summarise a template's text. Fill its slots and remove only whole sections.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
 - Do not overwrite, rewrite or move an existing changelog. Do not add release automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
