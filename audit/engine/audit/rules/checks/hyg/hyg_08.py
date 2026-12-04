@@ -13,7 +13,7 @@ from audit.rules.spec import declare
 from audit.scan import Inventory
 from audit.rules.checks.hyg._shared import _DOC_SUFFIXES, _basename, _finding, _outcome, _repository_level
 
-SPEC = declare("HYG-08", "Release process documented", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-08", "Release process documented", "A", Severity.COSMETIC)
 
 
 def _documents_containing(inventory: Inventory, needle: str) -> list[str]:

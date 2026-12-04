@@ -19,7 +19,7 @@ score from falling.
 | Phase-1 score | **0.9192** |
 | Date | 2026-12-03 |
 | Engine | `python-agentic-audit` 0.4.2 |
-| Ruleset | `2026-12-04.5` (hash `32f3d3f01faa1771`) |
+| Ruleset | `2026-12-04.6` (hash `89efe7b20e576afd`) |
 | Applicable checks | 76 (61 scoreable) |
 | Findings | 2: one DEGRADER, one COSMETIC |
 | Scope | the whole repository except `artefacts/` and `dist/`; the walk skips git-ignored folders such as the agent worktrees under `.claude/worktrees/`; no user-level configuration read |
@@ -77,8 +77,11 @@ process documented" now needs numbered release steps, a versioning rule and who 
 holds all three. Ruleset `2026-12-04.4` moves no verdict here: "`BASE-04` Coverage floor configured" now passes
 only on a threshold other than zero that no comment hides, and `.coveragerc` holds `fail_under = 92`. Ruleset
 `2026-12-04.5` moves no verdict here: "`TOOL-05` Local hook chain active" now passes only when a wired hook runs a
-check, and `lefthook.yml` runs `make format-check`, the secrets scan and the commit-message check. The tables change
-when the report is next regenerated (see
+check, and `lefthook.yml` runs `make format-check`, the secrets scan and the commit-message check. Ruleset
+`2026-12-04.6` scores the twelve hygiene checks (`HYG`), each at severity COSMETIC. All twelve pass here, so no
+verdict moves, but the number does: 77 applicable checks (74 scoreable), 69 of them `PASS` (with the `NAV-03` change
+above), score 0.9271. The tables
+change when the report is next regenerated (see
 [Keep it true](#keep-it-true)).
 
 The score was 0.6762 on 2026-11-05, before the repository adopted the Phase 1 requirements it asks of others

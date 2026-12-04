@@ -6,7 +6,7 @@ Check IDs and severities are those of the [check catalogue](../audit/catalogue.j
 
 ## Checks to requirements
 
-79 checks: 77 of the audit engine and 2 that only an agent runs. 64 scored checks trace to at least one requirement. Of the other 15, informational or an emitter, `HYG-13` traces to one requirement and the rest trace to none.
+79 checks: 77 of the audit engine and 2 that only an agent runs. 76 are scored, and 65 of them trace to at least one requirement. The other 11 scored checks are the hygiene checks `HYG-01` to `HYG-11`, scored since ruleset `2026-12-04.6`: they are team practice, and no requirement asks for them. The last 3 checks, informational or an emitter, trace to none.
 
 | Check | Title | Severity | Scored | Requirements |
 |---|---|---|---|---|
@@ -77,18 +77,18 @@ Check IDs and severities are those of the [check catalogue](../audit/catalogue.j
 | `SEC-02` | No key-shaped strings in tracked files | BLOCKER | yes | [REQ-SH-055](readiness-requirements.md#req-sh-055--no-credential-shaped-strings) |
 | `SEC-03` | Ignore patterns cover secret shapes | DEGRADER | yes | [REQ-SH-056](readiness-requirements.md#req-sh-056--ignore-rules-cover-secret-shapes) |
 | `SEC-04` | Secret scanner wired in a hook or CI | DEGRADER | yes | [REQ-SH-064](readiness-requirements.md#req-sh-064--secret-scanner-runs-in-a-hook-or-ci) |
-| `HYG-01` | README present and non-placeholder | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-02` | CODEOWNERS present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-03` | Pull-request template present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-04` | Issue templates present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-05` | CONTRIBUTING present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-06` | SECURITY present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-07` | CHANGELOG present and recent | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-08` | Release process documented | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-09` | Dependency update automation configured | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-10` | License present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-11` | Branch protection declared as code | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-13` | Contributing rules written | COSMETIC | no (informational) | [REQ-SH-063](readiness-requirements.md#req-sh-063--contributing-rules-written) |
+| `HYG-01` | README present and non-placeholder | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-02` | CODEOWNERS present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-03` | Pull-request template present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-04` | Issue templates present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-05` | CONTRIBUTING present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-06` | SECURITY present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-07` | CHANGELOG present and recent | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-08` | Release process documented | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-09` | Dependency update automation configured | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-10` | License present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-11` | Branch protection declared as code | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-13` | Contributing rules written | COSMETIC | yes | [REQ-SH-063](readiness-requirements.md#req-sh-063--contributing-rules-written) |
 
 ## Requirements without a check
 

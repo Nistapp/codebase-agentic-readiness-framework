@@ -12,7 +12,7 @@ from audit.findings import Evidence, Severity, Verdict
 from audit.rules.spec import declare
 from audit.rules.checks.hyg._shared import _finding, _named_documents, _outcome
 
-SPEC = declare("HYG-06", "SECURITY present", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-06", "SECURITY present", "A", Severity.COSMETIC)
 
 
 #: Words that stand for a value the owner has not supplied yet. Each counts as a whole word in any case, so the

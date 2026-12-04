@@ -6,7 +6,7 @@
 The items are the steps that cut a release (two or more numbered steps), how the version is chosen (a named scheme, or
 the word version beside major, minor, patch, bump or Conventional Commits) and who releases (a maintainer, a release
 manager, or "who releases"). Text in a fenced code block never counts. All three is `PASS`, one or two `PARTIAL`, none
-`FAIL`. The check is informational and never scored.
+`FAIL`. The check is scored at severity COSMETIC since ruleset 2026-12-04.6.
 """
 
 from __future__ import annotations
@@ -172,9 +172,9 @@ class Hyg08ReleaseTests(unittest.TestCase):
                 outcome = self.run_check({"RELEASE_PROCESS.md": path.read_text(encoding="utf-8")})
                 self.assertEqual(outcome.verdict.value, "PASS", outcome.summary)
 
-    def test_the_check_is_informational_cosmetic_and_implemented(self):
+    def test_the_check_is_scored_cosmetic_and_implemented(self):
         spec = REGISTRY_BY_ID[CHECK_ID]
-        self.assertEqual((spec.scored, spec.severity.value, spec.status), (False, "COSMETIC", "implemented"))
+        self.assertEqual((spec.scored, spec.severity.value, spec.status), (True, "COSMETIC", "implemented"))
 
     def test_the_result_is_the_same_on_two_runs(self):
         files: dict[str, str | bytes] = {"RELEASE.md": STEPS, "docs/RELEASE_NOTES.md": RELEASE_NOTES}

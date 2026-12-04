@@ -208,11 +208,14 @@ class ChecksTests(unittest.TestCase):
                 check = self.one(er.check("TOOL-01", verdict))
                 self.assertEqual((check["verdict"], check["engine_verdict"]), (verdict, verdict))
 
-    def test_a_check_the_engine_ran_is_scored_as_the_engine_scores_it(self) -> None:
+    def test_a_check_the_engine_ran_is_scored_as_the_catalogue_scores_it(self) -> None:
         for status in ("implemented", "planned"):
             for scored in (True, False):
                 with self.subTest(scored=scored, status=status):
-                    self.assertIs(self.one(er.check("TOOL-01", scored=scored, status=status))["scored"], scored)
+                    self.assertIs(
+                        self.one(er.check("TOOL-01", scored=scored, status=status))["scored"],
+                        CATALOGUE_SCORED["TOOL-01"],
+                    )
 
     def test_a_check_the_engine_blocked_is_unknown_and_scored_as_the_catalogue_scores_it(self) -> None:
         # What an engine before ruleset 2026-10-11.1 reported for CON-01: blocked, unscored, UNKNOWN.

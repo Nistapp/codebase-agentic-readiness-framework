@@ -63,8 +63,8 @@ class RegistryTests(unittest.TestCase):
     def test_every_catalogued_check_is_implemented_and_none_is_blocked(self):
         self.assertEqual({s.status for s in REGISTRY}, {"implemented"})
 
-    def test_there_are_sixty_two_scoreable_checks_and_con_01_is_one_of_them(self):
-        self.assertEqual(len(scoreable()), 62)
+    def test_there_are_seventy_four_scoreable_checks_and_con_01_is_one_of_them(self):
+        self.assertEqual(len(scoreable()), 74)
         self.assertEqual(len(REGISTRY), 77)
         con_01 = REGISTRY_BY_ID["CON-01"]
         self.assertEqual(

@@ -25,6 +25,7 @@ ignore rule would hide is force-added, exactly as the owning pack tests do.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -112,7 +113,23 @@ NEEDS_GIT = frozenset(
         "stack-python-uv-inline-version",
         "stack-ruby-bundler",
         "stack-rust-cargo",
+        "hyg-ok",
     }
+)
+
+#: Fixtures that also need one commit: ``HYG-07`` dates the changelog against ``HEAD`` from git history, so with no
+#: commit it is ``UNKNOWN``. The commit has a fixed identity and date and runs no hook.
+NEEDS_COMMIT = frozenset({"hyg-ok"})
+
+_COMMIT_IDENTITY = (
+    "-c",
+    "user.name=fixture-matrix",
+    "-c",
+    "user.email=fixture-matrix@agentic-readiness.invalid",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "commit.gpgsign=false",
 )
 
 #: Fixtures where an ignore rule hides the tracked defect; the defect is force-added after `add -A`.
@@ -159,6 +176,7 @@ GOVERNED_FIXTURES = (
     "con-02-protected",
     "tst-03-skip-markers",
     "tst-05-no-coverage",
+    "hyg-ok",
 )
 
 #: Scoreable checks that cannot PASS without executed Tier-C probes or machine-local state.
@@ -192,6 +210,14 @@ def prepare(name: str) -> Path:
     forced = FORCE_ADD.get(name)
     if forced:
         assert _git(target, "add", "-f", forced).returncode == 0
+    if name in NEEDS_COMMIT:
+        committed = subprocess.run(
+            ["git", *_COMMIT_IDENTITY, "-C", str(target), "commit", "--quiet", "-m", "fixture snapshot"],
+            text=True,
+            capture_output=True,
+            env={**os.environ, "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"},
+        )
+        assert committed.returncode == 0, committed.stderr
     return target
 
 

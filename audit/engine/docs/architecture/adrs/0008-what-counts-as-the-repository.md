@@ -111,4 +111,4 @@ vendored trees). Template, example and fixture directories do not need it.
   scripts give the repository no verb, and `CMD-03` sees no second runner in them. Declaring components for
   `DOC-01/02`, `EXEC-04/07` and `NAV-01` is GitHub issue #20.
 * **Hygiene presence is stricter.** A repository that keeps its only `CONTRIBUTING.md` in `packages/web/` fails
-  `HYG-05`. These checks are informational and never score.
+  `HYG-05`. These checks are scored at severity COSMETIC, so such a repository loses a little score.

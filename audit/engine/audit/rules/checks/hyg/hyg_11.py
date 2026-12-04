@@ -15,7 +15,7 @@ from audit.scan import Inventory
 from audit.stack import CI_PROVIDERS
 from audit.rules.checks.hyg._shared import _DOC_SUFFIXES, _basename, _finding, _outcome
 
-SPEC = declare("HYG-11", "Branch protection declared as code", "B", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-11", "Branch protection declared as code", "B", Severity.COSMETIC)
 
 
 #: CI providers that expose branch protection as configuration-as-code.

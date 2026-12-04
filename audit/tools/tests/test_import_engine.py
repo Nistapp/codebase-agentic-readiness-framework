@@ -724,11 +724,24 @@ class ImportUnattestedTests(ImportCase):
         document = read_json(self.imported(er.report(self.target, [er.check("TOOL-02")]))[0])
         self.assertIn("TOOL-01", rb.missing_checks(document)["TOOL"])
 
+    def test_whether_a_check_is_scored_comes_from_the_catalogue_not_the_engines_report(self) -> None:
+        """An engine of an older ruleset says a check is not scored that the catalogue now scores: the draft scores it."""
+        self.assertTrue(er.CATALOGUE["HYG-01"]["scored"])
+        draft, envelope = self.imported(
+            er.report(self.target, [er.check("HYG-01", "FAIL", scored=False), er.check("TOOL-02")])
+        )
+        document = read_json(draft)
+        hyg_01 = next(c for c in document["checks"] if c["id"] == "HYG-01")
+        self.assertEqual((hyg_01["scored"], hyg_01["verdict"]), (True, "FAIL"))
+        self.assertEqual(vr.validate_document(document).errors, [])
+        self.assertEqual(document["summary"], _summary.compute_summary(document))
+        self.assertFalse([w for w in envelope["warnings"] if w.startswith("HYG-01")], envelope["warnings"])
+
 
 #: What the adapter says on importing each raw report: the engine's score and the report's differ because the report
 #: counts CON-01, which the engine's ruleset (before `2026-10-11.1`) had blocked, and CI-05, EXEC-08, TOOL-07,
-#: AGT-12, AGT-13, DOC-05 and SEC-04, which it did not have. HYG-13 is newer too, but it is informational and not
-#: scored.
+#: AGT-12, AGT-13, DOC-05, SEC-04 and HYG-13, which it did not have, and the other hygiene checks (HYG), which the
+#: catalogue scores since ruleset `2026-12-04.6` and the engine's ruleset did not.
 BLOCKED_CON_01 = (
     "CON-01: the engine's ruleset did not evaluate it, so it is recorded as UNKNOWN and is scored as the catalogue "
     "scores it"
@@ -772,7 +785,7 @@ NEWER_HYG_13 = (
 NEWER_CHECKS = ("AGT-12", "AGT-13", "DOC-05", "TOOL-07", "CI-05", "EXEC-08", "SEC-04", "HYG-13")
 PAIRS = {
     "agentic-tdd": [
-        "the engine's phase-1 score is 0.7311 and the report's is 0.6591; the report's follows "
+        "the engine's phase-1 score is 0.7311 and the report's is 0.6319; the report's follows "
         "spec/readiness-summary.md and is the one kept",
         "IDX-02: the evidence path '/home/kc/.cache/codebase-memory-mcp' is not carried: "
         "the path is absolute, so it is outside the repository",
@@ -787,7 +800,7 @@ PAIRS = {
         NEWER_HYG_13,
     ],
     "digital-assistant-sdk": [
-        "the engine's phase-1 score is 0.6513 and the report's is 0.5871; the report's follows "
+        "the engine's phase-1 score is 0.6513 and the report's is 0.566; the report's follows "
         "spec/readiness-summary.md and is the one kept",
         BLOCKED_CON_01,
         NEWER_AGT_12,
@@ -800,7 +813,7 @@ PAIRS = {
         NEWER_HYG_13,
     ],
     "digital-assistant-server": [
-        "the engine's phase-1 score is 0.4244 and the report's is 0.3826; the report's follows "
+        "the engine's phase-1 score is 0.4244 and the report's is 0.3715; the report's follows "
         "spec/readiness-summary.md and is the one kept",
         BLOCKED_CON_01,
         NEWER_AGT_12,
@@ -906,8 +919,9 @@ class GoldenPairTests(ImportCase):
                     [(check, "UNKNOWN", False) for check in NEWER_CHECKS],
                 )
                 self.assertEqual([f["check"] for f in document["findings"]], [f["check"] for f in engine["findings"]])
-                # The engine's ruleset had blocked CON-01 and left it out of its score; the report counts it, as the
-                # catalogue does. With it left out again, the report's score is the engine's.
+                # The engine's ruleset had blocked CON-01 and left it out of its score, and marked each check it did
+                # not score (HYG before ruleset 2026-12-04.6) scored false; the report counts all of them, as the
+                # catalogue does. With them and the newer checks left out again, the report's score is the engine's.
                 con_01 = next(c for c in document["checks"] if c["id"] == "CON-01")
                 self.assertEqual(
                     (con_01["scored"], con_01["verdict"], con_01["summary"]),
@@ -917,6 +931,10 @@ class GoldenPairTests(ImportCase):
                 con_01["scored"] = False
                 for check in newer:
                     check["scored"] = False
+                engine_unscored = {c["id"] for c in engine["checks"] if c["scored"] is False}
+                for check in document["checks"]:
+                    if check["id"] in engine_unscored:
+                        check["scored"] = False
                 self.assertEqual(_summary.compute_summary(document)["phase1_score"], engine["summary"]["phase1_score"])
                 self.assertEqual({c["method"] for c in document["checks"]}, {"automated"})
                 self.assertEqual({f["disposition"] for f in document["findings"]}, {"pending"})
