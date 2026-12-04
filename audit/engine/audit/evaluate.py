@@ -4,8 +4,8 @@
 """Stage S9 — verdict engine and scoring.
 
 Two axes, never merged: **phase** (which framework requirement — provenance) and **severity**
-(what it costs today — the work queue). Scoring covers Phase 1 only; Phases 2–4 signals and the
-repository-hygiene set are reported and left numberless.
+(what it costs today — the work queue). Scoring covers Phase 1 and, since ruleset 2026-12-04.6, the
+repository-hygiene set at COSMETIC; Phases 2–4 signals are reported and left numberless.
 
 Weight model: severity weight classes (BLOCKER 3, DEGRADER 2, COSMETIC 1), normalised over the
 checks that actually apply to this target. A per-check weight table was rejected: 50-odd invented

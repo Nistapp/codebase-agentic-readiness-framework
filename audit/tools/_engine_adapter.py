@@ -555,7 +555,9 @@ class Converter:
             "title": self.cut(raw["title"], maximum("check", "title"), check_id, "title"),
             "phase": raw["phase"],
             "severity": raw["severity"],
-            "scored": entry["scored"] if blocked else raw["scored"],
+            # The catalogue says which checks count toward the score, so an engine report from an older ruleset
+            # cannot carry a stale value into the draft.
+            "scored": entry["scored"],
             "method": "automated",
             "verdict": raw["verdict"],
             "engine_verdict": raw["verdict"],

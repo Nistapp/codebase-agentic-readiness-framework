@@ -40,8 +40,8 @@ class CatalogueContractTests(unittest.TestCase):
         from audit.rules.registry import informational, scoreable
 
         self.assertEqual(len(REGISTRY), 77, "catalogue drifted from the documented 77 rows")
-        self.assertEqual(len(scoreable()), 62, "scoreable count drifted from the documented 62")
-        self.assertEqual(len(informational()), 15, "informational count drifted from 15")
+        self.assertEqual(len(scoreable()), 74, "scoreable count drifted from the documented 74")
+        self.assertEqual(len(informational()), 3, "informational count drifted from 3")
 
     def test_every_spec_has_a_tier(self):
         for spec in REGISTRY:

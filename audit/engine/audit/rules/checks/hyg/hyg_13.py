@@ -17,7 +17,6 @@ SPEC = declare(
     "Contributing rules written",
     "B",
     Severity.COSMETIC,
-    scored=False,
     rule="The CONTRIBUTING document (root, .github/, .gitlab/ or docs/) points to the setup command, names the gate "
     "command and says CI runs the same, and states the rules for branches, commits and pull requests; no "
     "CONTRIBUTING document is UNKNOWN, because HYG-05 owns that finding.",

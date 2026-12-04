@@ -73,8 +73,8 @@ AREAS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ("CON", "SEC"),
     ),
     (
-        "Team hygiene (informational)",
-        "Is the repository run like a team project? Reported for the whole picture; never scored.",
+        "Team hygiene",
+        "Is the repository run like a team project? Scored at the lowest weight (COSMETIC).",
         ("HYG",),
     ),
 )

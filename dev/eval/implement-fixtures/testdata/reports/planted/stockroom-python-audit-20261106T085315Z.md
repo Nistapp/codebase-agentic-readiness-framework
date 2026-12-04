@@ -36,11 +36,11 @@
 
 ## Readiness summary
 
-- **Phase-1 score: 0.37**, over 57 scored checks
+- **Phase-1 score: 0.34**, over 68 scored checks
 - **12 BLOCKER checks unmet: 6 FAIL, 2 PARTIAL, 4 UNKNOWN (0 BLOCKER findings)**
 - **Unattested:** 5 requirements that no check settles, listed below
 
-14 of the 57 scored checks are UNKNOWN. An UNKNOWN check earns no credit, so the score understates what is true of the repository and does not certify it. No agent finding is waiting for a person's decision.
+15 of the 68 scored checks are UNKNOWN. An UNKNOWN check earns no credit, so the score understates what is true of the repository and does not certify it. No agent finding is waiting for a person's decision.
 
 The score is the weighted share of the scored checks that the repository meets. The weights are BLOCKER 3, DEGRADER 2, COSMETIC 1; PASS earns full credit, PARTIAL half, and FAIL and UNKNOWN none. The framework sets no pass mark, and a score says nothing about whether agents will write correct code.
 
@@ -73,7 +73,7 @@ The first table counts every check in the report. The second counts the scored c
 |---|---:|---|---:|---:|
 | BLOCKER | 3 | Agent work is impossible, unsafe or unverifiable. Fix before onboarding agents. | 16 | 12 |
 | DEGRADER | 2 | Agent work is possible but unreliable or wasteful. | 37 | 24 |
-| COSMETIC | 1 | Hygiene. Fix when convenient. | 4 | 3 |
+| COSMETIC | 1 | Hygiene. Fix when convenient. | 15 | 13 |
 
 ## Command surface
 
@@ -173,7 +173,7 @@ Each row is a finding, or a check that has none. A check is listed when it is no
 
 ### Cosmetic checks
 
-3 of the 4 scored COSMETIC checks are not met.
+13 of the 15 scored COSMETIC checks are not met.
 
 | Check | Verdict | What we found | Evidence | Fix | Decision |
 |---|---|---|---|---|---|
@@ -183,16 +183,16 @@ Each row is a finding, or a check that has none. A check is listed when it is no
 | `TST-05` Coverage configuration present<br>finding `F-035` | **FAIL** | An agent cannot see how much of the code the suite actually covers because no coverage configuration or coverage-invoking command is present. | We did not find any evidence. | Configure coverage for the test runner (a \`coverage\` block, \`.coveragerc\`/\`.nycrc\`, \`--coverage\`/\`--cov\`, or \`go test -cover\`). | **Rejected** (interactive)<br>Note: owner: not now |
 | `NAV-04` Architecture orientation artifact<br>finding `F-033` | **FAIL**<br>not scored | An agent cannot orient itself from a map instead of exploring blindly because no docs/architecture/, ADR directory or diagram exists. | We did not find any evidence. | Add a short architecture page (with a diagram) so an agent can orient before it explores. | **Rejected** (interactive)<br>Note: owner: not now |
 | `NAV-05` Public-symbol documentation coverage | **PARTIAL**<br>not scored | 1/3 public symbols documented (33%); method: python: module-level def/class not starting with '\_' | — | — | — |
-| `HYG-02` CODEOWNERS present<br>finding `F-024` | **FAIL**<br>not scored | An agent cannot know who owns a path before changing it because no CODEOWNERS file exists at the root, under .github/, .gitlab/ or docs/. | We did not find any evidence. | Add .github/CODEOWNERS mapping paths to owners so review routing is machine-readable. | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-03` Pull-request template present<br>finding `F-025` | **FAIL**<br>not scored | An agent cannot file a change with the information reviewers need because no .github/pull_request_template file exists. | We did not find any evidence. | Add .github/pull_request_template.md describing what a good change records. | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-04` Issue templates present<br>finding `F-026` | **FAIL**<br>not scored | An agent cannot report a bug or request in a structured way because no .github/ISSUE_TEMPLATE entry exists. | We did not find any evidence. | Add at least one file under .github/ISSUE_TEMPLATE/ (a bug report and a feature request are a good start). | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-05` CONTRIBUTING present<br>finding `F-027` | **FAIL**<br>not scored | An agent cannot learn how contributions are made because CONTRIBUTING.md is missing. | We did not find any evidence. | Add a CONTRIBUTING.md.<br>Playbook `add-repo-hygiene` · Effort S · Touches `CONTRIBUTING.md` | **Confirmed** (interactive) |
-| `HYG-06` SECURITY present<br>finding `F-028` | **FAIL**<br>not scored | An agent cannot report a vulnerability responsibly because no SECURITY document exists at the root, under .github/, .gitlab/ or docs/. | We did not find any evidence. | Add SECURITY.md with a private disclosure channel and a response expectation. | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-07` CHANGELOG present and recent<br>finding `F-029` | **FAIL**<br>not scored | An agent cannot see what changed between two versions because no CHANGELOG (or CHANGES/HISTORY) document exists. | We did not find any evidence. | Add CHANGELOG.md and record notable changes under a version heading. | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-08` Release process documented<br>finding `F-030` | **FAIL**<br>not scored | An agent cannot know how a release is cut because no text or markdown document describing the release process exists. | We did not find any evidence. | Add docs/releasing.md (or RELEASE.md) describing how a version is cut and published. | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-09` Dependency update automation configured<br>finding `F-031` | **FAIL**<br>not scored | An agent cannot keep dependencies patched without manual sweeps because no Dependabot or Renovate configuration exists. | We did not find any evidence. | Add .github/dependabot.yml (or renovate.json) with an update schedule. | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-10` License present<br>finding `F-032` | **FAIL**<br>not scored | An agent cannot tell under which terms the code may be used because there is no LICENSE file. | We did not find any evidence. | Add a LICENSE file.<br>Playbook `add-repo-hygiene` · Effort S · Touches `LICENSE` | **Rejected** (interactive)<br>Note: owner: not now |
-| `HYG-11` Branch protection declared as code | **UNKNOWN**<br>not scored | no CI provider recognised; whether branch protection can be declared as code is provider-dependent | We did not find any evidence. | — | — |
+| `HYG-02` CODEOWNERS present<br>finding `F-024` | **FAIL** | An agent cannot know who owns a path before changing it because no CODEOWNERS file exists at the root, under .github/, .gitlab/ or docs/. | We did not find any evidence. | Add .github/CODEOWNERS mapping paths to owners so review routing is machine-readable. | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-03` Pull-request template present<br>finding `F-025` | **FAIL** | An agent cannot file a change with the information reviewers need because no .github/pull_request_template file exists. | We did not find any evidence. | Add .github/pull_request_template.md describing what a good change records. | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-04` Issue templates present<br>finding `F-026` | **FAIL** | An agent cannot report a bug or request in a structured way because no .github/ISSUE_TEMPLATE entry exists. | We did not find any evidence. | Add at least one file under .github/ISSUE_TEMPLATE/ (a bug report and a feature request are a good start). | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-05` CONTRIBUTING present<br>finding `F-027` | **FAIL** | An agent cannot learn how contributions are made because CONTRIBUTING.md is missing. | We did not find any evidence. | Add a CONTRIBUTING.md.<br>Playbook `add-repo-hygiene` · Effort S · Touches `CONTRIBUTING.md` | **Confirmed** (interactive) |
+| `HYG-06` SECURITY present<br>finding `F-028` | **FAIL** | An agent cannot report a vulnerability responsibly because no SECURITY document exists at the root, under .github/, .gitlab/ or docs/. | We did not find any evidence. | Add SECURITY.md with a private disclosure channel and a response expectation. | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-07` CHANGELOG present and recent<br>finding `F-029` | **FAIL** | An agent cannot see what changed between two versions because no CHANGELOG (or CHANGES/HISTORY) document exists. | We did not find any evidence. | Add CHANGELOG.md and record notable changes under a version heading. | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-08` Release process documented<br>finding `F-030` | **FAIL** | An agent cannot know how a release is cut because no text or markdown document describing the release process exists. | We did not find any evidence. | Add docs/releasing.md (or RELEASE.md) describing how a version is cut and published. | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-09` Dependency update automation configured<br>finding `F-031` | **FAIL** | An agent cannot keep dependencies patched without manual sweeps because no Dependabot or Renovate configuration exists. | We did not find any evidence. | Add .github/dependabot.yml (or renovate.json) with an update schedule. | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-10` License present<br>finding `F-032` | **FAIL** | An agent cannot tell under which terms the code may be used because there is no LICENSE file. | We did not find any evidence. | Add a LICENSE file.<br>Playbook `add-repo-hygiene` · Effort S · Touches `LICENSE` | **Rejected** (interactive)<br>Note: owner: not now |
+| `HYG-11` Branch protection declared as code | **UNKNOWN** | no CI provider recognised; whether branch protection can be declared as code is provider-dependent | We did not find any evidence. | — | — |
 
 ## Overrides of the engine's verdicts
 
@@ -362,17 +362,17 @@ All 71 checks, grouped by family. The command surface, the credential-shaped-lin
 
 | Check | Title | Severity | Method | Scored | Verdict | Engine | Summary |
 |---|---|---|---|---|---|---|---|
-| `HYG-01` | README present and non-placeholder | COSMETIC | automated | no | PASS | PASS | README.md present and non-placeholder |
-| `HYG-02` | CODEOWNERS present | COSMETIC | automated | no | FAIL | FAIL | no CODEOWNERS file |
-| `HYG-03` | Pull-request template present | COSMETIC | automated | no | FAIL | FAIL | no pull-request template |
-| `HYG-04` | Issue templates present | COSMETIC | automated | no | FAIL | FAIL | no issue templates |
-| `HYG-05` | CONTRIBUTING present | COSMETIC | automated | no | FAIL | FAIL | no CONTRIBUTING document |
-| `HYG-06` | SECURITY present | COSMETIC | automated | no | FAIL | FAIL | no SECURITY document |
-| `HYG-07` | CHANGELOG present and recent | COSMETIC | automated | no | FAIL | FAIL | no CHANGELOG document |
-| `HYG-08` | Release process documented | COSMETIC | automated | no | FAIL | FAIL | no release document |
-| `HYG-09` | Dependency update automation configured | COSMETIC | automated | no | FAIL | FAIL | no dependency update automation |
-| `HYG-10` | License present | COSMETIC | automated | no | FAIL | FAIL | no license file at the repository root |
-| `HYG-11` | Branch protection declared as code | COSMETIC | automated | no | UNKNOWN | UNKNOWN | no CI provider recognised; whether branch protection can be declared as code is provider-dependent |
+| `HYG-01` | README present and non-placeholder | COSMETIC | automated | yes | PASS | PASS | README.md present and non-placeholder |
+| `HYG-02` | CODEOWNERS present | COSMETIC | automated | yes | FAIL | FAIL | no CODEOWNERS file |
+| `HYG-03` | Pull-request template present | COSMETIC | automated | yes | FAIL | FAIL | no pull-request template |
+| `HYG-04` | Issue templates present | COSMETIC | automated | yes | FAIL | FAIL | no issue templates |
+| `HYG-05` | CONTRIBUTING present | COSMETIC | automated | yes | FAIL | FAIL | no CONTRIBUTING document |
+| `HYG-06` | SECURITY present | COSMETIC | automated | yes | FAIL | FAIL | no SECURITY document |
+| `HYG-07` | CHANGELOG present and recent | COSMETIC | automated | yes | FAIL | FAIL | no CHANGELOG document |
+| `HYG-08` | Release process documented | COSMETIC | automated | yes | FAIL | FAIL | no release document |
+| `HYG-09` | Dependency update automation configured | COSMETIC | automated | yes | FAIL | FAIL | no dependency update automation |
+| `HYG-10` | License present | COSMETIC | automated | yes | FAIL | FAIL | no license file at the repository root |
+| `HYG-11` | Branch protection declared as code | COSMETIC | automated | yes | UNKNOWN | UNKNOWN | no CI provider recognised; whether branch protection can be declared as code is provider-dependent |
 
 ## Terms
 

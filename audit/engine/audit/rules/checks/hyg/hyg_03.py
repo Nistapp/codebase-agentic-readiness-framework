@@ -10,7 +10,7 @@ from audit.findings import Severity, Verdict
 from audit.rules.spec import declare
 from audit.rules.checks.hyg._shared import _basename, _finding, _outcome, _repository_level
 
-SPEC = declare("HYG-03", "Pull-request template present", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-03", "Pull-request template present", "A", Severity.COSMETIC)
 
 
 # ===========================================================================

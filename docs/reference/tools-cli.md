@@ -262,6 +262,7 @@ It runs once for a draft. A draft that already holds an engine report is refused
 |---|---|
 | `provenance.engine` | The engine's name, version, ruleset revision and hash, and the scan time. |
 | `checks[]` | Each engine check with `method: automated` and the engine's verdict in both `verdict` and `engine_verdict`, after any check the agent has already recorded. A check the engine left out as not applicable has the verdict `NOT_APPLICABLE`. |
+| `checks[].scored` | The catalogue's flag for each check, not the engine's. An engine of an older ruleset can say a check is not scored that the catalogue now scores, and the draft follows the catalogue. |
 | `checks[].evidence` | The evidence of the check's findings, gathered, then the probes the engine ran for it, as `command` evidence. |
 | `findings[]` | Each engine finding, with a `key` (the engine's id, and `:2`, `:3` after a repeat) and an `id` one past the highest in use. It is `pending`, or `confirmed` by policy under `accept-all`. |
 | `unattested[]` | The engine's five fixed items as the requirements they stand for, in the engine's words, and each requirement of a check the engine marks `ATTEST`. |

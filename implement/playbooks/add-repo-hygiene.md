@@ -43,18 +43,18 @@ Steps 7 and 8.
 
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
-| HYG-01 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
-| HYG-02 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-02--codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
-| HYG-03 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-03--pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is completed in place with the items it lacks (Inputs 9) |
-| HYG-04 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-04--issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
-| HYG-05 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-05--contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
-| HYG-06 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
-| HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written; an existing changelog is completed only, never rewritten (Step 6) |
-| HYG-08 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-08--release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
-| HYG-09 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the update policy: weekly and grouped with a cooldown and an open-PR limit by default, another only on the owner's ask (Step 8) |
-| HYG-10 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-10--license-present) | Verification only; the playbook never chooses a licence |
-| HYG-11 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-11--branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
-| HYG-13 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-13--contributing-rules-written) | Improves a `CONTRIBUTING` file that exists: for each missing item (a setup link, the gate and its CI line, the branch, commit and pull-request rules), proposes a line from the repository's facts and adds the ones the owner accepts (Step 9). The file itself is `HYG-05`'s |
+| HYG-01 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-01--readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
+| HYG-02 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-02--codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
+| HYG-03 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-03--pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is completed in place with the items it lacks (Inputs 9) |
+| HYG-04 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-04--issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
+| HYG-05 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-05--contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
+| HYG-06 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
+| HYG-07 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written; an existing changelog is completed only, never rewritten (Step 6) |
+| HYG-08 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-08--release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
+| HYG-09 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the update policy: weekly and grouped with a cooldown and an open-PR limit by default, another only on the owner's ask (Step 8) |
+| HYG-10 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-10--license-present) | Verification only; the playbook never chooses a licence |
+| HYG-11 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-11--branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
+| HYG-13 | [13-repository-hygiene.md](../../audit/checks/13-repository-hygiene.md#hyg-13--contributing-rules-written) | Improves a `CONTRIBUTING` file that exists: for each missing item (a setup link, the gate and its CI line, the branch, commit and pull-request rules), proposes a line from the repository's facts and adds the ones the owner accepts (Step 9). The file itself is `HYG-05`'s |
 
 **Where a file counts.** The checks read the repository root, `.github/`, `.gitlab/` and `docs/` (HYG-10 and HYG-01:
 the root only). A file inside a component's directory does not count, so a component README does not close HYG-01,
@@ -603,9 +603,10 @@ One commit per file or concern. A check that already passes makes no commit.
   The note says "declare them in Terraform to close", and the setting is an owner action.
 - **HYG-13 with items the owner declines, or a fact the repository does not show:** the item is `partial`, with
   `--debt "what=contributing items missing (<names>),count=N"`. The names are each missing item (`setup`, `gate`,
-  `workflow`), and N is how many. `progress.py` refuses `partial` without debt, even for this unscored check.
+  `workflow`), and N is how many. `progress.py` refuses `partial` without debt.
 - **HYG-13 with no contributing file:** the check gives `UNKNOWN`. Close the `HYG-05` item first, then run Step 9.
-- **A missing licence:** the item is `blocked` until the owner chooses one; it is not debt the playbook can fix.
+- **A missing licence:** the item is `blocked` until the owner chooses one; it is not debt the playbook can fix. The
+  check reads `FAIL`, or `UNKNOWN` when the root README already leaves the licence to the owner as a step.
 - None of this is a count of violations, so no ratchet or baseline file applies: report-only is the wiring.
 
 ## Verification
@@ -618,7 +619,7 @@ place), or the whole diff the owner accepted (Step 10). A deleted section's text
 
 | Check | Command or file | Expected |
 |---|---|---|
-| [`HYG-01`](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | `wc -m README.md`; read the first lines; grep for the marker words | Root file, 200+ characters of body, no marker, not a bare title; `PASS` |
+| [`HYG-01`](../../audit/checks/13-repository-hygiene.md#hyg-01--readme-present-and-non-placeholder) | `wc -m README.md`; read the first lines; grep for the marker words | Root file, 200+ characters of body, no marker, not a bare title; `PASS` |
 | HYG-02 | `ls .github/CODEOWNERS` (or `.gitlab/`); `test -e` on each path in a rule; `git diff <base> -- <the file>` for a file that existed | File present; routing-only header when no approval is required; an existing file keeps every path rule, unless the owner accepted a rewrite (`file..github.codeowners=rewrite`); `PASS` |
 | HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md`; `diff` it against `greenfield/templates/github/PULL_REQUEST_TEMPLATE.md`; `git diff <base> -- <the file>` for a template that existed | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; each change fills a slot or removes a whole item the batch named; an existing template's diff only adds the items it lacked, word for word, unless the owner accepted a rewrite; `PASS` |
 | HYG-04 | `ls .github/ISSUE_TEMPLATE/`; `git diff <base> -- .github/ISSUE_TEMPLATE/` | At least one file; an existing file's diff only adds sections, unless the owner accepted a rewrite; `PASS` |

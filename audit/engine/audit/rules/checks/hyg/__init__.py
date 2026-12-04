@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 K. C. Ramakrishna
 
-"""`HYG` pack — repository hygiene (informational, never scored).
+"""`HYG` pack — repository hygiene (scored, COSMETIC).
 
 Anchor: `docs/framework/phased-approach.md` § Phase 1: Agentic Bootstrap.
 
@@ -10,12 +10,14 @@ check). Every check reads its artifact through
 :class:`audit.scan.Inventory`; none writes to the target and none runs a command in the target's
 toolchain — `HYG-07` reads git metadata, read-only, through :func:`_git_output`.
 
-Verdict contract for this pack — **absent artifacts are `FAIL`**. These checks are informational
-(`scored=False` in the registry), so a `FAIL` is a reported fact and does not move the readiness
-number. ``UNKNOWN`` is reserved for "the artifact is present but its quality cannot be settled":
+Verdict contract for this pack — **absent artifacts are `FAIL`**. These checks are scored since ruleset
+`2026-12-04.6`, each at severity COSMETIC (weight 1), so a `FAIL` lowers the readiness number a little.
+``UNKNOWN`` is reserved for "the artifact is present but its quality cannot be settled":
 an unreadable README, an undatable changelog, or an unrecognisable CI provider for branch
-protection. It is never used merely because an artifact is absent, with one exception: `HYG-13` reads the content
-of the file whose presence `HYG-05` reports, so with no such file it is ``UNKNOWN`` and `HYG-05` owns the finding.
+protection. It earns no credit, as a `FAIL` earns none. It is never used merely because an artifact is absent, with
+two exceptions. `HYG-13` reads the content of the file whose presence `HYG-05` reports, so with no such file it is
+``UNKNOWN`` and `HYG-05` owns the finding. `HYG-10` with no licence file is ``UNKNOWN`` when the root README leaves
+the licence to the owner as a step still to take: the terms are the owner's open decision, which no tool may make.
 
 * **HYG-01** — a root `README*` is the evidence. Present and at least
   :data:`MIN_README_CHARS` characters of body, free of a :data:`STUB_MARKERS` marker and not a bare
@@ -52,7 +54,9 @@ of the file whose presence `HYG-05` reports, so with no such file it is ``UNKNOW
   ``UNKNOWN`` when it is the only one or when an ecosystem is uncovered; `renovate.json5` and `renovate.config.js`
   count on presence. Coverage is per ecosystem, not per directory.
 * **HYG-10** — a root license file: `LICENSE*`, `LICENCE*`, `COPYING*`, `COPYRIGHT*` or `UNLICENSE*`
-  (case-insensitive, bare name or document suffix).
+  (case-insensitive, bare name or document suffix). With none, a root README instruction line outside fenced code that
+  leaves the licence to the owner ("1. Choose a license", :data:`hyg_10._LICENCE_PENDING_RE`) is ``UNKNOWN``;
+  otherwise `FAIL`. Prose that only mentions the choice does not count.
 * **HYG-11** — branch protection declared as code, where the provider allows it
   (:func:`audit.rules.checks._common.declared_branch_rules`). A GitHub ruleset file (`.github/rulesets/*.json`), the
   Settings app's `branches:` (`.github/settings.yml`), a Terraform protection resource, or a non-document file whose
@@ -184,7 +188,7 @@ from audit.rules.checks.hyg.hyg_13 import (
 )
 from audit.rules.spec import CheckSpec
 
-#: The HYG checks (informational, never scored), in catalogue order. The registry assembles every family's SPECS into the catalogue.
+#: The HYG checks (scored, COSMETIC), in catalogue order. The registry assembles every family's SPECS into the catalogue.
 SPECS: tuple[CheckSpec, ...] = (
     hyg_01.SPEC,
     hyg_02.SPEC,

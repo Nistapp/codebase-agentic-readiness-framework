@@ -206,7 +206,7 @@
   {
     "binding": "file",
     "check": "HYG-10",
-    "note": "Root files only, any case, with a doc suffix or none.",
+    "note": "Root files only, any case, with a doc suffix or none. With no licence file, the root README is read for an instruction line outside fenced code that leaves the licence to the owner (the line, after an optional list marker, task box or emphasis, opens with choose, pick or select, then a, the or your, then license or licence, any case): that is UNKNOWN, not FAIL.",
     "source": "engine",
     "what": {
       "kind": "exists"
@@ -230,6 +230,10 @@
       },
       {
         "path": "UNLICENSE*",
+        "scope": "glob"
+      },
+      {
+        "path": "README*",
         "scope": "glob"
       }
     ]

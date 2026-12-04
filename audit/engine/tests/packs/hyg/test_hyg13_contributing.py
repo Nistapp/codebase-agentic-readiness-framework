@@ -6,7 +6,7 @@
 Three items count (P9.3.3 a to c): (a) a pointer to the setup command, a link to `README.md` or `AGENTS.md` or a named
 setup command; (b) the gate command, and a paragraph that says CI runs the same; (c) the rules for branches, commits
 and pull requests. All three is `PASS`, one or two `PARTIAL`, none `FAIL`. With no CONTRIBUTING document the check is
-`UNKNOWN`, because `HYG-05` owns that finding. The check is informational and never scored.
+`UNKNOWN`, because `HYG-05` owns that finding. The check is scored at severity COSMETIC since ruleset 2026-12-04.6.
 """
 
 from __future__ import annotations
@@ -169,10 +169,10 @@ class Hyg13ContributingTests(unittest.TestCase):
         outcome = self.run_check({"CONTRIBUTING.md": THIN}, check=check_hyg05, check_id="HYG-05")
         self.assertEqual(outcome.verdict.value, "PASS")
 
-    def test_the_check_is_informational_cosmetic_and_implemented(self):
+    def test_the_check_is_scored_cosmetic_and_implemented(self):
         spec = REGISTRY_BY_ID[CHECK_ID]
         self.assertEqual(
-            (spec.scored, spec.severity.value, spec.status, spec.tier), (False, "COSMETIC", "implemented", "B")
+            (spec.scored, spec.severity.value, spec.status, spec.tier), (True, "COSMETIC", "implemented", "B")
         )
         self.assertNotIn("HYG-12", REGISTRY_BY_ID, "HYG-12 is reserved for the planned release-provenance check")
 

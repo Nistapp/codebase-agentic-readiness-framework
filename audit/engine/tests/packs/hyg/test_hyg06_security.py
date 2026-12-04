@@ -5,8 +5,8 @@
 
 A placeholder is a whole word `todo`, `tbd` or `fixme` in any case (the implement recipe's `TODO(owner)` counts), the
 phrase `placeholder`, `lorem ipsum` or `fill this in`, a template slot such as `<your-email>`, or an address at a
-domain reserved for examples. The first security document in path order is read. The check is informational and never
-scored.
+domain reserved for examples. The first security document in path order is read. The check is scored at severity
+COSMETIC since ruleset 2026-12-04.6.
 """
 
 from __future__ import annotations
@@ -141,9 +141,9 @@ class Hyg06SecurityTests(unittest.TestCase):
                 self.assertEqual(outcome.verdict.value, "PASS", outcome.summary)
                 self.assertIn("Report a vulnerability", text)
 
-    def test_the_check_is_informational_cosmetic_and_implemented(self):
+    def test_the_check_is_scored_cosmetic_and_implemented(self):
         spec = REGISTRY_BY_ID[CHECK_ID]
-        self.assertEqual((spec.scored, spec.severity.value, spec.status), (False, "COSMETIC", "implemented"))
+        self.assertEqual((spec.scored, spec.severity.value, spec.status), (True, "COSMETIC", "implemented"))
 
     def test_the_result_is_the_same_on_two_runs(self):
         files: dict[str, str | bytes] = {"SECURITY.md": "Email TODO(owner).\nAnswer within TBD days.\n"}

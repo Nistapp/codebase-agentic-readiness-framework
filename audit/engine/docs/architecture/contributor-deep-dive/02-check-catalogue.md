@@ -34,17 +34,19 @@
 | `TST` Tests | 5 | 2 | 2 | 1 |
 | `NAV` Navigation | 3 | 1 | 2 | — |
 | `SEC` Security hygiene | 4 | — | 4 | — |
-| **Total catalogued** | **63** | **17** | **43** | **2** |
+| `HYG` Hygiene | 12 | 10 | 2 | — |
+| **Total catalogued** | **75** | **27** | **45** | **2** |
 
-Plus **14 informational checks** (`NAV-04`, `NAV-05`, `HYG-01`–`HYG-11`, `HYG-13`), reported and never scored.
-`HYG-12` is reserved for a planned release-provenance check; ruleset `2026-11-17.3` added `HYG-13`.
+Plus **2 informational checks** (`NAV-04`, `NAV-05`), reported and never scored. The hygiene checks (`HYG-01`–`HYG-11`,
+`HYG-13`) were informational too until ruleset `2026-12-04.6`, which scores each at severity COSMETIC. `HYG-12` is
+reserved for a planned release-provenance check; ruleset `2026-11-17.3` added `HYG-13`.
 
-Of the 63, `CON-04` is an emitter rather than a check, leaving **62 scoreable checks** in v1. (`CON-01` carried weight 0
+Of the 75, `CON-04` is an emitter rather than a check, leaving **74 scoreable checks** in v1. (`CON-01` carried weight 0
 until ruleset `2026-10-11.1`, because the engine did not read the artifact that the spec defines; it reads the
 prohibitions section now.)
 
 > [!NOTE]
-> The tier columns sum to 62, not 63: `CON-04` is an emitter with no tier. The variant research added `AGT-10`;
+> The tier columns sum to 74, not 75: `CON-04` is an emitter with no tier. The variant research added `AGT-10`;
 > v0.3.3 added `CI-05`, `EXEC-08` and `TOOL-07`; v0.3.4 added `AGT-12` and `DOC-05`; ruleset `2026-11-17.2` added
 > `AGT-13`; ruleset `2026-12-03.1` added `SEC-04`.
 > Earlier revisions of this table carried per-group tier splits that disagreed with their own rows — `--list-checks`
@@ -219,22 +221,25 @@ pattern is *named* when it stands in a code span of the section. The audit also 
 
 ---
 
-## 14. Informational Checks (Reported, Never Scored)
+## 14. `HYG` — Hygiene
 
-| ID | Check | Tier | Evidence rule | Status |
-|---|---|---|---|---|
-| `HYG-01` | README present and non-placeholder | A | Present, non-placeholder | Implemented |
-| `HYG-02` | CODEOWNERS present | A | Present; paths noted for consistency against the draft deny list | Implemented |
-| `HYG-03` | Pull-request template present | A | Present | Implemented |
-| `HYG-04` | Issue templates present | A | At least one present | Implemented |
-| `HYG-05` | CONTRIBUTING present | A | Present | Implemented |
-| `HYG-06` | SECURITY present | A | Present, and free of placeholder text such as `TODO(owner)` or `<your-email>` | Implemented |
-| `HYG-07` | CHANGELOG present and recent | A | Present and dated recently | Implemented |
-| `HYG-08` | Release process documented | A | A release document exists and holds numbered release steps, a versioning rule and who releases | Implemented |
-| `HYG-09` | Dependency update automation configured | A | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |
-| `HYG-10` | License present | A | A license file exists | Implemented |
-| `HYG-11` | Branch protection declared as code | B | Protection declared by configuration-as-code where the provider allows (ruleset files, the Settings app, Terraform), plus a source-branch check for a two-branch model | Implemented |
-| `HYG-13` | Contributing rules written | B | The `CONTRIBUTING*` documents `HYG-05` finds point to the setup command (a link to `README.md` or `AGENTS.md`, or a named setup command), name the gate command with a paragraph saying CI runs the same, and name branches, commits and pull requests; one or two of the three is `PARTIAL`, none `FAIL`, no document `UNKNOWN` | Implemented |
+Scored since ruleset `2026-12-04.6`, each at severity COSMETIC; the rubric,
+[`13-repository-hygiene.md`](../../../../checks/13-repository-hygiene.md), gives each check's reason.
+
+| ID | Check | Tier | Sev | Evidence rule | Status |
+|---|---|---|---|---|---|
+| `HYG-01` | README present and non-placeholder | A | COSMETIC | Present, non-placeholder | Implemented |
+| `HYG-02` | CODEOWNERS present | A | COSMETIC | Present; paths noted for consistency against the draft deny list | Implemented |
+| `HYG-03` | Pull-request template present | A | COSMETIC | Present | Implemented |
+| `HYG-04` | Issue templates present | A | COSMETIC | At least one present | Implemented |
+| `HYG-05` | CONTRIBUTING present | A | COSMETIC | Present | Implemented |
+| `HYG-06` | SECURITY present | A | COSMETIC | Present, and free of placeholder text such as `TODO(owner)` or `<your-email>` | Implemented |
+| `HYG-07` | CHANGELOG present and recent | A | COSMETIC | Present and dated recently | Implemented |
+| `HYG-08` | Release process documented | A | COSMETIC | A release document exists and holds numbered release steps, a versioning rule and who releases | Implemented |
+| `HYG-09` | Dependency update automation configured | A | COSMETIC | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |
+| `HYG-10` | License present | A | COSMETIC | A license file exists; with none, a root README line that leaves the licence to the owner ("Choose a license") is `UNKNOWN`, not `FAIL` | Implemented |
+| `HYG-11` | Branch protection declared as code | B | COSMETIC | Protection declared by configuration-as-code where the provider allows (ruleset files, the Settings app, Terraform), plus a source-branch check for a two-branch model | Implemented |
+| `HYG-13` | Contributing rules written | B | COSMETIC | The `CONTRIBUTING*` documents `HYG-05` finds point to the setup command (a link to `README.md` or `AGENTS.md`, or a named setup command), name the gate command with a paragraph saying CI runs the same, and name branches, commits and pull requests; one or two of the three is `PARTIAL`, none `FAIL`, no document `UNKNOWN` | Implemented |
 
 ---
 

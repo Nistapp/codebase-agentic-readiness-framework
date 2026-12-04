@@ -9,7 +9,7 @@
 
 ---
 
-The audit runs **79 checks** in 13 families (catalogue 0.9.0). 64 are scored; the rest are reported for the whole
+The audit runs **79 checks** in 13 families (catalogue 0.9.0). 76 are scored; the rest are reported for the whole
 picture and earn no credit. The engine decides 77 checks from the files alone; the agent judges 2. Each check below says
 what passes and why it matters. To fix a finding, follow the playbook it names in the [implement master
 list](implement-master.md).
@@ -29,7 +29,7 @@ list](implement-master.md).
 | [Enforcement in CI](#enforcement-in-ci) | Does the pipeline run the same gate the agent runs locally, and does it block the merge? | [`CI`](#continuous-integration-ci) | 5 (2 BLOCKER, 3 DEGRADER) |
 | [Reproducible execution](#reproducible-execution) | Does the same command give the same result on a fresh machine, without a human in the loop? | [`EXEC`](#execution-determinism-exec) | 8 (4 BLOCKER, 4 DEGRADER) |
 | [Safety boundaries and secrets](#safety-boundaries-and-secrets) | Is it written down, and enforced, what an agent must never touch or reveal? | [`CON`](#constraints-con), [`SEC`](#security-hygiene-sec) | 8 (4 BLOCKER, 3 DEGRADER, 1 COSMETIC) |
-| [Team hygiene (informational)](#team-hygiene-informational) | Is the repository run like a team project? Reported for the whole picture; never scored. | [`HYG`](#hygiene-hyg) | 12 (12 COSMETIC) |
+| [Team hygiene](#team-hygiene) | Is the repository run like a team project? Scored at the lowest weight (COSMETIC). | [`HYG`](#hygiene-hyg) | 12 (12 COSMETIC) |
 
 ## Agent context
 
@@ -760,9 +760,9 @@ Is it written down, and enforced, what an agent must never touch or reveal?
   stopped only by a scanner that runs on every commit and every pull request ([Phased-Approach.md § Phase 1: Agentic
   Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
 
-## Team hygiene (informational)
+## Team hygiene
 
-Is the repository run like a team project? Reported for the whole picture; never scored.
+Is the repository run like a team project? Scored at the lowest weight (COSMETIC).
 
 ### Hygiene (HYG)
 
@@ -770,7 +770,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-01` README present and non-placeholder
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a root README exists, reads as text, has at least 200 characters of body, carries no placeholder
   marker where one counts (see Engine), and is not a bare title.
@@ -779,14 +779,14 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-02` CODEOWNERS present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a `CODEOWNERS` file exists at one of the recognised locations.
 - **Why it matters:** Review routing should be machine-readable, not tribal knowledge about who owns what.
 
 #### `HYG-03` Pull-request template present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** at least one `pull_request_template*` file exists.
 - **Why it matters:** A reviewer needs the same information every time a change is filed, not whatever the author
@@ -794,14 +794,14 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-04` Issue templates present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** at least one file exists under `.github/ISSUE_TEMPLATE/`, or `.github/ISSUE_TEMPLATE.md` exists.
 - **Why it matters:** A bug report or feature request filed in a structured way is faster to triage than free text.
 
 #### `HYG-05` CONTRIBUTING present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** at least one `CONTRIBUTING`-prefixed document exists at a repository-level location.
 - **Why it matters:** A contributor should not have to reverse-engineer the setup, the gate and the review flow from
@@ -809,7 +809,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-06` SECURITY present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a `SECURITY`-prefixed document exists at a repository-level location and holds no placeholder (see
   Engine).
@@ -818,7 +818,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-07` CHANGELOG present and recent
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a changelog document exists and its last commit is within 365 days of `HEAD`'s.
 - **Why it matters:** A reader needs to see what changed between two versions without diffing the whole history
@@ -826,7 +826,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-08` Release process documented
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** the release documents hold numbered release steps, a versioning rule and who releases.
 - **Why it matters:** Whoever cuts the next release should be following a written process, not reconstructing it from
@@ -834,7 +834,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-09` Dependency update automation configured
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a configuration exists, every detected ecosystem has an entry, and no entry has the trap.
 - **Why it matters:** Dependencies should be patched on a schedule, not discovered stale during an incident. A
@@ -843,7 +843,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-10` License present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a root license file (one of the five recognised name prefixes) exists.
 - **Why it matters:** Anyone using or contributing to the code needs to know the terms under which it may be used,
@@ -851,7 +851,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-11` Branch protection declared as code
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** rules are declared as code, and a two-branch model has a source-branch check.
 - **Why it matters:** Protected-branch rules should be reviewed like any other change, not configured by hand in a
@@ -860,7 +860,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-13` Contributing rules written
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** the contributing documents hold all three items, a to c.
 - **Why it matters:** A contributor should learn from one file how to set up, which gate to run and how to name a

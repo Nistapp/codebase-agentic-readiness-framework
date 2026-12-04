@@ -31,8 +31,9 @@ The audit **reports and never gates**:
    work queue (blocker / degrader / cosmetic).
 5. Every report prints an **unattested list** and never counts `UNKNOWN` as a pass, so the score cannot be read
    as a guarantee.
-6. Nothing outside Phase 1 enters the score. Phases 2–4 signals and repository hygiene are reported and left
-   numberless.
+6. Phase 1 and repository hygiene (`HYG`) enter the score. Phases 2–4 signals are reported and left numberless.
+   Hygiene has the lowest weight, COSMETIC. An agent works inside the team's process, so a missing piece costs a
+   little on each change.
 
 Implemented by the exit-code and scoring stages in `audit/evaluate.py` (`AuditResult.exit_code`); see
 [The Readiness Model](../user-overview/02-the-readiness-model.md) § 8.
@@ -46,6 +47,7 @@ Implemented by the exit-code and scoring stages in `audit/evaluate.py` (`AuditRe
 | Fail on a score threshold (e.g. "below 80% fails") | A weighted score hides *which* property regressed. A diff of findings says what changed; a threshold says only that something did. |
 | A pull-request comment bot only, no machine-readable output | Same report, but it withholds the JSON that the remediation pass consumes and makes regression diffing impossible. |
 | Count `UNKNOWN` as a pass so the score stays clean | Converts missing evidence into apparent quality — the precise defect the framework calls false confidence (R8). |
+| Report repository hygiene (`HYG`) but leave it numberless | An agent works inside the team's process, so a missing piece costs a little on each change; a numberless report hides that cost from the score. |
 
 ## Consequences
 

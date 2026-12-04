@@ -14,7 +14,7 @@ from audit.findings import Evidence, Severity, Verdict
 from audit.rules.spec import declare
 from audit.rules.checks.hyg._shared import _finding, _named_documents, _outcome
 
-SPEC = declare("HYG-07", "CHANGELOG present and recent", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-07", "CHANGELOG present and recent", "A", Severity.COSMETIC)
 
 
 #: How recent a changelog change must be, measured against the `HEAD` commit date — never wall clock.

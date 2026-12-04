@@ -12,8 +12,8 @@ The report answers a single question: **how far is this repository from Phase 1 
 
 | Concept | Rule |
 |---|---|
-| Scored | Phase 1 (Bootstrap) requirements only, as defined by the framework's [Phase 1](../../../../../docs/framework/phased-approach.md#phase-1-agentic-bootstrap-). |
-| Reported, never scored | Phases 2–4 presence signals, and the hygiene set (README, CODEOWNERS, release process, contribution templates). These are **numberless**. |
+| Scored | Phase 1 (Bootstrap) requirements only, as defined by the framework's [Phase 1](../../../../../docs/framework/phased-approach.md#phase-1-agentic-bootstrap-). Since ruleset `2026-12-04.6` this includes the hygiene set (README, CODEOWNERS, release process, contribution templates), each at the lowest weight, COSMETIC. |
+| Reported, never scored | Phases 2–4 presence signals. These are **numberless**. |
 | Presented separately | Attested items — properties no static scan can settle. |
 | Never reported | Anything the scan did not look at. Silence is not a pass. |
 
