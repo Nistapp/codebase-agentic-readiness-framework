@@ -286,7 +286,7 @@ class HygieneTemplateTests(unittest.TestCase):
     def test_the_pull_request_template_fills_each_command_in_its_code_span(self) -> None:
         text = run(["pull-request-template", *sets(HYGIENE_VALUES["pull-request-template"])])[1]["data"]["text"]
         self.assertIn('for example "`make check`: passed"', text)
-        self.assertIn("- [ ] `make check` passes (format:check → typecheck → test)", text)
+        self.assertIn("- [ ] `make check` passes (format:check → typecheck → test → docs:prose:ratchet)", text)
         self.assertIn("- [ ] `make security` passes", text)
         self.assertIn("the index in `docs/adr/README.md` updated", text)
         self.assertNotIn("npm run", text)

@@ -487,7 +487,7 @@ def check_publish_payload(raw: str) -> None:
 
 def verify_toolchain(target: Path, name: str) -> int:
     """Prove the generated project works: gate, build, pack, name availability."""
-    print("\n  npm run check  (the gate: format:check → typecheck → test)")
+    print("\n  npm run check  (the gate: format:check → typecheck → test → docs:prose:ratchet)")
     run(["npm", "run", "check"], target)
     print("\n  npm run build")
     run(["npm", "run", "build"], target)

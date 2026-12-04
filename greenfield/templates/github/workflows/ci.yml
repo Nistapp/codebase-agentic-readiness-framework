@@ -128,10 +128,11 @@ jobs:
       - name: Security Audit
         run: npm run security
 
-  # Runs on every push and pull request, docs-only changes too: a moved page or heading breaks links.
-  # The check reads relative links and anchors only, offline; an external link never fails it.
+  # Runs on every push and pull request, docs-only changes too: a moved page or heading breaks links,
+  # and most prose changes are docs-only. The link check reads relative links and anchors only,
+  # offline; an external link never fails it.
   docs:
-    name: Docs Links
+    name: Docs Links and Prose
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
@@ -150,6 +151,12 @@ jobs:
       # The script has no dependency, so the job installs nothing. A broken link fails the job.
       - name: Check relative links
         run: npm run docs:links
+
+      # The same ratchet as in `npm run check`: the prose warnings of every Markdown file, against the
+      # limit in scripts/docs-prose.mjs (WARNING_LIMIT). A count above the limit fails the job; the
+      # limit only goes down. Notices are advice and do not count.
+      - name: Check prose (ratchet)
+        run: npm run docs:prose:ratchet
 
   # Runs on every push and pull request, docs-only changes too: most misspellings are in prose.
   spell:
@@ -229,7 +236,7 @@ jobs:
             exit 1
           fi
           if [[ "$docs" != "success" && "$docs" != "skipped" ]]; then
-            echo "::error::docs links did not pass"
+            echo "::error::docs links or prose did not pass"
             exit 1
           fi
           if [[ "$spell" != "success" && "$spell" != "skipped" ]]; then

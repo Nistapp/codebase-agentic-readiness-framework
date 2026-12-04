@@ -17,7 +17,7 @@ npm install <package-name>
 ```bash
 nvm use              # pin the Node version from .nvmrc
 npm install
-npm run check        # THE gate: format:check → typecheck → test
+npm run check        # THE gate: format:check → typecheck → test → docs:prose:ratchet
 ```
 
 | Command | Purpose |

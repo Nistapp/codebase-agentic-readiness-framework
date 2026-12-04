@@ -118,7 +118,7 @@ c. Design and behaviour go to an explanation page.
 
 ### 5.1 Verification first
 
-1. **Query-first:** consult `codebase-memory-mcp` (`search_graph`, `get_code_snippet`, `get_architecture`) to verify symbols and file locations against the current codebase before grepping or reading whole files.
+1. **Query-first:** check symbols and file locations in `codebase-memory-mcp` before you grep or read whole files. Use `search_graph`, `get_code_snippet` and `get_architecture`, so you check against the current codebase.
 2. Check existing pages in `docs/` — update rather than duplicate.
 3. Before you add, change or delete an ADR, read [`ADR_POLICY.md`](ADR_POLICY.md).
 
@@ -165,7 +165,9 @@ delete one: [`ADR_POLICY.md`](ADR_POLICY.md).
 
 The plain-language rules are in [`COMMUNICATION_RULES.md` § 2](COMMUNICATION_RULES.md#2-plain-language-rules).
 They apply to every page under `docs/`. The audit check "`DOC-05` Docs are readable" measures rules 2 and 6 there.
-Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only warns: it never fails.
+Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only advises. The ratchet
+`npm run docs:prose:ratchet` runs in `npm run check` and in CI: it fails when the count of prose warnings rises
+above `WARNING_LIMIT` in `scripts/docs-prose.mjs`. That limit only goes down.
 
 ---
 

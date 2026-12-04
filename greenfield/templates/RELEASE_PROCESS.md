@@ -38,14 +38,14 @@ flowchart LR
 1. **Develop:** All features and fixes are PR'd into `dev`.
 2. **Stage for Release:** When ready, a maintainer opens a PR from `dev` to `main` and merges
    it after CI passes. (`main` accepts PRs only from `dev`.)
-3. **Release Please:** GitHub Actions automatically opens a "Release PR" against `main` with
-   the version bump (in `package.json`) and the updated `CHANGELOG.md`.
+3. **Release Please:** GitHub Actions automatically opens a "Release PR" against `main`. It
+   holds the version bump (in `package.json`) and the updated `CHANGELOG.md`.
 4. **Publish:** The maintainer reviews and merges the Release PR. The GitHub Release is
-   published automatically, and the `publish` job uploads the release to npm as a **staged**
-   version — a maintainer approves it on npmjs.com (passkey/2FA) before it goes live. See
+   published automatically. The `publish` job uploads the release to npm as a **staged**
+   version. A maintainer approves it on npmjs.com (passkey/2FA) before it goes live. See
    [npm Publishing](#npm-publishing).
-5. **⚠️ THE BACK-MERGE (DO NOT FORGET):** Because Release Please updated the version and
-   changelog directly on `main`, `main` is now exactly one commit ahead of `dev`.
+5. **⚠️ THE BACK-MERGE (DO NOT FORGET):** Release Please updated the version and changelog
+   directly on `main`. So `main` is now exactly one commit ahead of `dev`.
    **Merge the automated PR from `main` → `dev` immediately** to prevent conflicts. If this is
    skipped, the next release will result in severe Git merge conflicts on `package.json` and
    `CHANGELOG.md`.
@@ -169,9 +169,9 @@ never report on them. If your branch protection requires checks on the Release P
 back-merge PR, have `release-and-sync.yml` open them with a GitHub App installation token
 (`actions/create-github-app-token`) instead. One-time setup:
 
-1. Create a GitHub App in your org (webhook disabled) with repository permissions
-   **Contents: Read and write**, **Pull requests: Read and write**, and **Issues: Read and
-   write** (Release Please manages the `autorelease` labels).
+1. Create a GitHub App in your org, with the webhook disabled. Give it these repository
+   permissions: **Contents: Read and write**, **Pull requests: Read and write**, and **Issues:
+   Read and write**. Release Please needs Issues to manage the `autorelease` labels.
 2. Install it on `<project>` only.
 3. Store the App ID as repository variable `RELEASE_APP_ID` and a generated private key as
    repository secret `RELEASE_APP_PRIVATE_KEY`.

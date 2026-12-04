@@ -33,7 +33,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run format:check && npm run typecheck && npm test",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run docs:prose:ratchet",
     "security": "npm audit --audit-level=high",
     "secrets": "secretlint --secretlintignore .gitignore \"**/*\"",
     "lint:workflows": "actionlint && zizmor --offline .github",
@@ -46,6 +46,7 @@
     "prepublishOnly": "npm run check && npm run build:full",
     "prepare": "husky",
     "docs:prose": "node scripts/docs-prose.mjs",
+    "docs:prose:ratchet": "node scripts/docs-prose.mjs --ratchet",
     "docs:links": "node scripts/docs-links.mjs",
     "git:clean:dry": "node scripts/git-branch-janitor.mjs",
     "git:clean": "node scripts/git-branch-janitor.mjs --apply"
