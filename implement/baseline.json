@@ -8,6 +8,14 @@
       "step": "11",
       "verify": "grep -n -i -E '^#+ .*(communicat|how to write|write for people|writing for people|reporting|talking to the user)|communicat[^ )]*\\.md' AGENTS.md",
       "not_applicable_when": "The repository has no root instruction file and the owner declined to create AGENTS.md (agents_md.create=no)."
+    },
+    {
+      "key": "plain-language",
+      "title": "\"Plain language\" and \"Diagrams\" sections in the style guide, and the prose check that holds the docs to them",
+      "playbook": "establish-docs-contract",
+      "step": "3",
+      "verify": "grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md",
+      "not_applicable_when": "The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding)."
     }
   ]
 }

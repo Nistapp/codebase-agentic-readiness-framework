@@ -50,7 +50,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-3",
-    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers.",
+    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers. Written for a confirmed DOC-05 finding or, with none, for the baseline item baseline.plain-language (implement/baseline.json), applied by default unless the owner opts out at triage. A missing section is appended at the end of an existing guide; no commit when both exist. Greenfield already writes both: sections 8 and 9 of its STYLE_GUIDE.md template.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 3,
@@ -340,7 +340,7 @@
       "file"
     ],
     "id": "establish-docs-contract/row-16",
-    "note": "Item 5, by default (docs.prose_check=template; not with skip): the template copy under the repository's own licence, named and placed as the repository names its scripts.",
+    "note": "Item 5, by default (docs.prose_check=template; not with skip), for a DOC-05 finding or the baseline item baseline.plain-language: the template copy under the repository's own licence, named and placed as the repository names its scripts.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 16,

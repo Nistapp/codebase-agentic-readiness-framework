@@ -18,7 +18,7 @@ not moved.
 | DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text. By default the form rules are appended to its end as one section; the owner opts out with `no` (Inputs 8, Steps 9) |
 | DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
-| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
+| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or the baseline item `baseline.plain-language`, applied by default (Preconditions) |
 | NAV-01 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-01--declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | NAV-02 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-02--obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | NAV-03 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-03--structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
@@ -43,9 +43,12 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
   `extra.*`.
-- The `DOC-05` steps run on a confirmed `DOC-05` finding. They also run when the owner asked for them by name in
-  Stage 1 (`extra.doc-05`); that change has no finding for the re-audit to confirm, so say so in the pull request,
-  under "What changed".
+- The `DOC-05` steps run on a confirmed `DOC-05` finding. With no finding, they run for the baseline item
+  `baseline.plain-language` ([Work a baseline item](../state.md#work-a-baseline-item)). That covers a `DOC-05` that
+  passed or reads `UNKNOWN`. The item is `apply`, asked once in the triage baseline block; `skip` only when the owner
+  opts out. The `DOC-05` steps are the "Plain language" and "Diagrams" sections of Steps 3 and the prose check of
+  Steps 8 item 5. The item's own command in [`baseline.json`](../baseline.json) proves the two sections. The change
+  has no finding for the re-audit to confirm, so say so in the pull request, under "What changed".
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding that says "no `docs/` directory" can be stale: an
   earlier theme or an audit-report commit may have created `docs/`. The engine passes DOC-01 on any Markdown file under
   `docs/`, so the report folders alone make it pass. Add the index to the folder that exists; never create a second
@@ -82,7 +85,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    [`docs/STYLE_GUIDE.md`](../../greenfield/templates/docs/STYLE_GUIDE.md) (Diátaxis), with its placeholders filled
    and the sections that do not apply removed (Steps 3). The alternative (the owner's own house rules) is allowed
    only when those rules are not private to a different repository.
-   Either way, the guide gains the "Plain language" and "Diagrams" sections (Steps 3) when DOC-05 is in the theme.
+   Either way, the guide gains the "Plain language" and "Diagrams" sections (Steps 3) by default. A `DOC-05`
+   finding or the baseline item `baseline.plain-language` adds them (Preconditions).
    A new guide also carries the form rules and the README landing-page rule (Steps 3). A guide that already exists
    gets them appended by default, unless the owner opts out (Inputs 8).
 3. **First ADRs.** Ask which two or three existing decisions to record. With no owner preference, pick them
@@ -176,8 +180,9 @@ They stay here so a repository that has one has a procedure, and so the re-audit
       - the `docs/api/` row of § 4, when nothing generates reference pages;
       - a § 10 row for a missing `CONVENTIONS.md`.
    5. Never remove § 3.1 Form follows content, § 4.1 A README is a landing page or § 6 ADRs. The `DOC-05`
-      paragraph below says what § 8 Plain Language and § 9 Diagrams hold. Without `DOC-05` in the theme, keep them
-      only when the communication rules file exists. A link is never written before its file exists.
+      paragraph below says what § 8 Plain Language and § 9 Diagrams hold. Keep them by default: a `DOC-05` finding or
+      the baseline item `baseline.plain-language` writes them. With no finding and `baseline.plain-language=skip`,
+      keep them only when the communication rules file exists. A link is never written before its file exists.
    6. Add a rule the target needs and the template lacks under the matching section. An example is the line
       length of the lint config. Link to the lint config instead of restating its rules.
    7. Name each removal and its reason in the pull request, under "What changed". For example: "§ 5.1 item 1
@@ -186,7 +191,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    Add the instruction-file line (Inputs 5) once the pages it names exist; [Commits](#commits) row 8 orders it. The
    check reads the literal string `STYLE_GUIDE.md`.
 
-   **Plain language and diagrams (DOC-05).** Add two sections to the style guide, headed "Plain language" and
+   **Plain language and diagrams (DOC-05).** This part runs for a confirmed `DOC-05` finding. With no finding, it runs
+   for the baseline item `baseline.plain-language`, also when `DOC-05` reads `UNKNOWN`. Set the item `in_progress` and
+   run its own command first: when both sections exist, end the item `done` with no commit.
+   Add two sections to the style guide, headed "Plain language" and
    "Diagrams". Each rule has one home, and at a target that home is the long-form communication rules file. The
    AGENTS.md theme (T7, [`adapt-agents-md`](adapt-agents-md.md) Steps 11) writes that file by default, and T7 runs
    after this theme. So pick the form of the two sections from what exists when this step runs:
@@ -208,7 +216,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
 
    Rules:
    - A style guide that already exists keeps its text. Add only the missing sections or rules, in the file's own
-     heading style. A limit of its own (for example 30 words) stays; tell the owner how it differs from the check.
+     heading style. Append a missing section at the end of the file. Never rewrite, reorder or renumber the owner's
+     text. A limit of its own (for example 30 words) stays; tell the owner how it differs from the check.
      When the guide already has both sections, write nothing and record no `docs.plain_language_home`, so T7
      leaves the owner's text alone.
    - Keep the "before" example inside `<!-- prose-check off -->` and `<!-- prose-check on -->`, or the check counts
@@ -331,7 +340,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
         `max-issues` number in those files as a code-quality budget. "`BASE-03` No-new-violations mechanism" then
         builds on that budget, so both could pass for the docs alone.
 
-      Record the baseline (warnings) as debt on the `DOC-05` item, and in the `docs.prose_ratchet` preference.
+      Record the baseline (warnings) as debt on the `DOC-05` item, and in the `docs.prose_ratchet` preference. With
+      no `DOC-05` finding, the item is `baseline.plain-language`.
 9. **Style guide that already exists (`docs.style_guide_update`).** Run this step only when `docs/STYLE_GUIDE.md`
    existed before this theme, so step 3 did not write it. Make its commit right after step 3, before the lint
    baseline of step 1 is final: the new lines count there. Read the preference (Inputs 8):
@@ -425,7 +435,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 |---|---|---|---|
 | 1 | Docs index, `docs/README.md` (only when missing) | `DOC-01` | hand |
 | 2 | Style guide, `docs/STYLE_GUIDE.md`, from the full greenfield template: placeholders filled, removed sections named in the pull request | `DOC-02` | hand |
-| 3 | Plain language and Diagrams sections in the style guide: link lines or the full rules (only for DOC-05) | `DOC-05` | hand |
+| 3 | Plain language and Diagrams sections in the style guide: link lines or the full rules (default: a DOC-05 finding or `baseline.plain-language`; none when both sections exist) | `DOC-05` | hand |
 | 4 | Form rules section appended at the end of an existing style guide (default; not with `docs.style_guide_update=no`) | `DOC-02` | hand |
 | 5 | Decision log: `docs/architecture/adrs/` index, template, ADR policy page, first records | `DOC-04` | hand |
 | 6 | Architecture overview with its diagram | `NAV-02`, `NAV-04` | hand |
@@ -555,6 +565,9 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --commit <sha> --debt "what=long sentences in docs,count=<n>" --debt "what=vague words in docs,count=<n>" \
   --debt "what=docs pages without a diagram,count=<n>" \
   --note "style guide sections added; worst pages: docs/a.md (12), docs/b.md (9)"
+# With no DOC-05 finding, the baseline item; the tool records its own command from baseline.json:
+python3 implement/tools/progress.py set-status baseline.plain-language done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result "Plain language and Diagrams headings found in docs/STYLE_GUIDE.md"
 python3 implement/tools/progress.py pref set docs.prose_check <template|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> \
