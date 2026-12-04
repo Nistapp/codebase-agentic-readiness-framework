@@ -40,11 +40,11 @@ IN_REPO_SCAFFOLDER = REPO_ROOT / "greenfield" / "bootstrap" / "bootstrap.py"
 #: this checkout's templates, not its own default.
 TEMPLATES = REPO_ROOT / "greenfield" / "templates"
 
-#: The IDX checks assert properties of the operator's harness and index store, not repository
-#: content: a freshly generated scaffold in a temporary directory carries no project-level MCP
-#: config and no persistent index. They are exercised against constructed stores in
-#: ``packs/idx/test_idx_pack.py``, so the content fixture does not assert them.
-ENVIRONMENT_SCOPED = frozenset({"IDX-01", "IDX-02", "IDX-03"})
+#: ``IDX-02`` and ``IDX-03`` assert properties of the operator's index store, not repository content:
+#: a freshly generated scaffold in a temporary directory has no persistent index. They are exercised
+#: against constructed stores in ``packs/idx/test_idx_pack.py``, so the content fixture does not
+#: assert them. ``IDX-01`` is asserted: the scaffold commits a project-level ``.mcp.json``.
+ENVIRONMENT_SCOPED = frozenset({"IDX-02", "IDX-03"})
 
 
 def locate_scaffolder() -> Path:
@@ -100,6 +100,10 @@ class PositiveFixtureTests(unittest.TestCase):
         # `SEC-04` needs a secret scanner in a hook or in CI: the scaffold runs secretlint through lint-staged in the
         # pre-commit hook and through `npm run secrets` in ci.yml, so a PARTIAL or UNKNOWN here is a defect too.
         self.assertEqual(verdicts["SEC-04"], "PASS")
+
+        # `IDX-01` passes only on a project-level registration (ruleset 2026-12-03.2): the scaffold's committed
+        # `.mcp.json` names codebase-memory-mcp, whatever the machine's user-level config says.
+        self.assertEqual(verdicts["IDX-01"], "PASS")
 
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")

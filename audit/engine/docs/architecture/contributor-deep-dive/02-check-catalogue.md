@@ -56,7 +56,7 @@ prohibitions section now.)
 
 | ID | Check | Tier | Sev | Evidence rule | Status |
 |---|---|---|---|---|---|
-| `IDX-01` | `codebase-memory-mcp` registered for this repository | A | BLOCKER | A project- or user-level MCP config names the server and the target path | Implemented |
+| `IDX-01` | `codebase-memory-mcp` registered for this repository | A | BLOCKER | A project-level MCP config names the server; a user-level or local-scope registration alone is `PARTIAL` | Implemented |
 | `IDX-02` | An index exists for this checkout | A | BLOCKER | The index store contains a project whose root path resolves to the target | Implemented |
 | `IDX-03` | Index freshness | C | DEGRADER | Indexed git SHA equals target `HEAD`; probe only | Implemented |
 

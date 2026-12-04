@@ -43,7 +43,7 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `BLOCKER` · scored · engine check · fixed by [`register-index`](implement-master.md#register-index)
 
-- **Passes when:** a readable project- or user-level config names `codebase-memory-mcp`.
+- **Passes when:** a readable project-level config, committed with the repository, names `codebase-memory-mcp`.
 - **Why it matters:** Every later check and playbook assumes an agent can reach the index; without registration an agent
   has no way to discover that one should exist ([`docs/framework/phased-approach.md` § Phase 1: Agentic
   Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).

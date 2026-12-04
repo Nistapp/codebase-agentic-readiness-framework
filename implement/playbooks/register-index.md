@@ -41,8 +41,8 @@ server is reachable, and freshness means nothing before an index exists.
 - `--no-user-config` makes an audit independent of the machine: the engine reads no user-level file, and IDX-01 then
   says "no project-level config" when none is committed. A committed project-level file is the only way an
   `--no-user-config` audit finds the registration.
-- An audit without `--no-user-config` can pass IDX-01 on a user-level config alone. Then no finding asks for the
-  project file, and the baseline item `baseline.mcp-json` writes it (Preconditions).
+- An audit without `--no-user-config` reports IDX-01 `PARTIAL` on a user-level config alone, never `PASS`. Its
+  finding asks for the project file, which the baseline item `baseline.mcp-json` also writes (Preconditions).
 
 ## Preconditions
 
@@ -50,7 +50,7 @@ server is reachable, and freshness means nothing before an index exists.
   worktree, one item at a time) and [Stage 4](../SKILL.md#stage-4-close-the-theme) (engine re-check, gate, ending).
 - A skipped IDX-03 (moment in time, remedy is re-indexing) is not re-proposed.
 - The IDX-01 step (Steps 2, `project-file`) runs on a confirmed IDX-01 finding. With no finding, it runs for the
-  baseline item `baseline.mcp-json`, also when IDX-01 passed on a user-level config
+  baseline item `baseline.mcp-json`, also when a user-level config registers the server
   ([Work a baseline item](../state.md#work-a-baseline-item)). The item is `apply`, asked once in the triage baseline
   block; `skip` only when the owner opts out. Its own command in [`baseline.json`](../baseline.json) shows that
   `.mcp.json` is tracked and names the server.

@@ -20,16 +20,21 @@ Engine           `IDX-01`. Reads project-level MCP configs inside the target (`o
                  `codebase-memory-mcp`. Claude Code's `.mcp.json` is a project config. Its
                  `~/.claude.json` is parsed, not searched: the server counts in its top-level
                  `mcpServers` (user scope) or in the `projects` entry of this checkout's path (local
-                 scope), never in another checkout's entry. Distrust a `FAIL` when the harness in use
-                 names a config file the engine's list does not cover yet — ask the user which harness
+                 scope), never in another checkout's entry. Only a project config passes: a user or local
+                 scope reaches one machine, so a registration found only there is `PARTIAL`. A project
+                 config that cannot be read is `UNKNOWN` even beside a user-level registration.
+                 Distrust a `FAIL` when the harness in use names a config file the engine's list does not cover yet — ask the user which harness
                  and config they use, then look there directly. A config present but unreadable is `UNKNOWN`, not `FAIL`.
 Method           automated
 Look for         Ask the user which harness they run (Stage 0 intake) and which MCP config it reads; open
                  that file directly rather than re-deriving the engine's search order. For a project-level
                  config, confirm the server is named; for a user-level config, note that it registers every
-                 checkout on that machine, not only this one.
-Rubric           PASS: a readable project- or user-level config names `codebase-memory-mcp`.
-                 PARTIAL: a config exists but the server name is absent or commented out.
+                 checkout on that machine, not only this one, and no checkout on any other machine.
+Rubric           PASS: a readable project-level config, committed with the repository, names
+                 `codebase-memory-mcp`.
+                 PARTIAL: only a user-level config (or Claude Code's local scope) names the server. A
+                 fresh clone or another contributor's agent then has no registration. Also `PARTIAL`: a
+                 config exists but the server name is absent or commented out.
                  FAIL: no MCP config of any known kind exists, project- or user-level. Under
                  `--no-user-config` this reads "no project-level config", and says so in the summary.
                  NOT_APPLICABLE: never — every repository can register an index.
@@ -44,9 +49,9 @@ Absence proof    A FAIL records a `glob` search entry for each config path class
                  any config file that was found but did not name the server.
 Remediation      `register-index`
 Pitfalls         A user-level config registers every checkout on the machine, including ones that have no
-                 index yet (that gap is `IDX-02`, not this check) — do not read a user-level `PASS` here as
-                 proof an index exists. A harness not in the engine's config list is a reason to ask the
-                 user, not a reason to report `FAIL`.
+                 index yet (that gap is `IDX-02`, not this check). It reaches no other machine, so it is
+                 `PARTIAL`, never `PASS`. A `PASS` here is not proof an index exists either. A harness not in the
+                 engine's config list is a reason to ask the user, not a reason to report `FAIL`.
 
 ## IDX-02 — An index exists for this checkout
 

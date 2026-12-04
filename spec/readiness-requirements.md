@@ -16,7 +16,7 @@ Normative. These are the requirements a repository meets to complete Phase 1 (Ag
 ## Discovery and index
 
 ### REQ-SH-001 — Index server registered
-The repository MUST be registered with `codebase-memory-mcp` in a project-level or user-level MCP configuration.
+The repository MUST be registered with `codebase-memory-mcp` in a project-level MCP configuration that it commits. A user-level registration alone reaches one machine only, so it meets this requirement in part.
 
 - **Phase:** 1
 - **Verification:** automated

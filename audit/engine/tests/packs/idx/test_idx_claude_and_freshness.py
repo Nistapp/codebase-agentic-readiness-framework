@@ -60,19 +60,38 @@ class ClaudeUserConfigTests(unittest.TestCase):
             outcome, session = _idx01(root, home, user_config=user_config)
             return outcome, session, str(home / ".claude.json"), str(root.resolve())
 
-    def test_the_user_scope_registers_every_checkout(self):
+    def test_the_user_scope_registers_every_checkout_on_this_machine_only(self):
+        # Ruleset 2026-12-03.2: a user-scope registration alone is PARTIAL; it was PASS.
         outcome, session, path, _ = self.scan({"mcpServers": {"codebase-memory-mcp": {"command": "x"}}})
-        self.assertEqual(outcome.verdict.value, "PASS")
-        self.assertEqual(outcome.summary, f"codebase-memory-mcp registered in: {path} (user scope)")
+        self.assertEqual(outcome.verdict.value, "PARTIAL")
+        self.assertEqual(
+            outcome.summary,
+            f"codebase-memory-mcp registered only at user level: {path} (user scope); no project-level config names it",
+        )
         self.assertIn(path, session.user_reads)
+        (finding,) = outcome.findings
+        self.assertEqual(finding.verdict.value, "PARTIAL")
+        self.assertEqual([item.path for item in finding.evidence], [path])
+
+    def test_a_project_config_passes_beside_the_user_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            root = home / "repo"
+            support.write(root, ".mcp.json", '{"mcpServers": {"codebase-memory-mcp": {}}}')
+            support.write(home, ".claude.json", json.dumps({"mcpServers": {"codebase-memory-mcp": {}}}))
+            outcome, _ = _idx01(root, home)
+        self.assertEqual(outcome.verdict.value, "PASS")
+        self.assertIn(".mcp.json (project)", outcome.summary)
+        self.assertEqual(outcome.findings, [])
 
     def test_the_local_scope_registers_only_its_own_checkout(self):
+        # The local scope lives in ~/.claude.json, on one machine, so it is PARTIAL like the user scope.
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             root = home / "repo"
             support.write(root, "README.md", "# repo\n")
             for key, verdict, scope in (
-                (str(root.resolve()), "PASS", "(local scope)"),
+                (str(root.resolve()), "PARTIAL", "(local scope)"),
                 (str(home / "other"), "PARTIAL", "does not name codebase-memory-mcp"),
             ):
                 with self.subTest(key=key):
