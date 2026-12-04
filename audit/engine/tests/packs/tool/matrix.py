@@ -19,6 +19,7 @@ ROWS: dict[str, dict[str, str]] = {
     "tool-05-unwired-hooks": {"TOOL-05": "PARTIAL"},
     "tool-05-husky-helpers-only": {"TOOL-05": "FAIL"},
     "tool-05-githooks-helpers-only": {"TOOL-05": "FAIL"},
+    "tool-05-noop-hooks": {"TOOL-05": "FAIL", "TOOL-07": "PASS"},
     "tool-06-no-commit-rule": {"TOOL-06": "FAIL"},
     "tool-06-local-only-commit-rule": {"TOOL-06": "PARTIAL"},
     "tool-06-ci-only-commit-rule": {"TOOL-06": "PARTIAL"},

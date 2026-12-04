@@ -122,6 +122,11 @@ class PositiveFixtureTests(unittest.TestCase):
         # scaffold's `vitest.config.ts` holds thresholds of 80 and 75, on from the first commit.
         self.assertEqual(verdicts["BASE-04"], "PASS")
 
+        # `TOOL-05` passes only when a wired hook runs a check (ruleset 2026-12-04.5): the scaffold's
+        # `.husky/pre-commit` runs lint-staged, whose `package.json` block runs secretlint and Biome, and
+        # `.husky/commit-msg` runs commitlint.
+        self.assertEqual(verdicts["TOOL-05"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 

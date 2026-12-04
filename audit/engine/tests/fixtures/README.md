@@ -138,6 +138,7 @@ fixtures/
   tool-05-unwired-hooks/     .husky/ present but never referenced   -> TOOL-05 PARTIAL
   tool-05-husky-helpers-only/ only husky's own `.husky/_/husky.sh`, no hook -> TOOL-05 FAIL
   tool-05-githooks-helpers-only/ only `.githooks/lib/common.sh`, which git never runs as a hook -> TOOL-05 FAIL
+  tool-05-noop-hooks/        `core.hooksPath hooks` wired, its pre-commit only guards the branch and prints -> TOOL-05 FAIL
   tool-06-no-commit-rule/    wired hooks, no commit-message rule    -> TOOL-06 FAIL
   tool-06-local-only-commit-rule/  commit-msg hook, no CI step     -> TOOL-06 PARTIAL
   tool-06-ci-only-commit-rule/     PR-title check in CI, no hook   -> TOOL-06 PARTIAL

@@ -392,7 +392,8 @@ Can an agent run one command that formats, lints, type-checks and tests, and tru
 [`add-hooks-and-commit-rules`](implement-master.md#add-hooks-and-commit-rules)
 
 - **Passes when:** a hook chain is wired (`.pre-commit-config.yaml`, `lefthook.yml`/`.yaml`, `core.hooksPath`, or a
-  referenced `.husky/`).
+  referenced `.husky/`), and one of its hooks runs a check, such as a format or lint step, a secret scan or a
+  commit-message check.
 - **Why it matters:** Enforcement must exist where an agent actually works, not only downstream in CI; a rule that lives
   only in CI is a rule an agent cannot honour before it commits ([greenfield/README.md § 2.3 Git
   Hooks](../../greenfield/README.md#23-git-hooks--husky--lint-staged--commitlint)).

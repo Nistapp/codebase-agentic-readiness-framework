@@ -317,7 +317,9 @@ see [decision 0003](decisions/0003-dependency-scan-verb.md).
 - **Checks:** TOOL-04
 
 ### REQ-SH-031 — Local hook chain
-The repository MUST wire a local Git hook chain, through a hook manager or `core.hooksPath`.
+The repository MUST wire a local Git hook chain, through a hook manager or `core.hooksPath`. A hook of the chain
+MUST run a check, such as a format or lint step, a secret scan or a commit-message check. An empty hook, or one
+that only prints, exits or reads the branch, runs no check.
 
 - **Phase:** 1
 - **Verification:** automated
