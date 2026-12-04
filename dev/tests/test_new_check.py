@@ -24,8 +24,8 @@ import _dev_paths  # noqa: F401  (puts dev/ on sys.path)
 import new_check
 from _dev_paths import REPO
 
-STUB_ID = "SEC-04"
-STUB_FIXTURE = "sec-04-stub"
+STUB_ID = "SEC-05"
+STUB_FIXTURE = "sec-05-stub"
 MATRIX_RUN = (
     "import unittest, test_fixture_matrix as m\n"
     "keep = {name: row for name, row in m.MATRIX.items() if name == %r}\n"
@@ -138,7 +138,7 @@ class ScaffoldInACopy(unittest.TestCase):
         self.assertEqual(
             new_check.stubs_left(self.root),
             [
-                "audit/engine/audit/rules/checks/sec/sec_04.py",
+                "audit/engine/audit/rules/checks/sec/sec_05.py",
                 f"audit/engine/tests/fixtures/{STUB_FIXTURE}/NEW-CHECK-STUB.md",
                 "audit/engine/tests/packs/sec/matrix.py",
                 "audit/checks/12-security-hygiene.md",
@@ -151,7 +151,7 @@ class ScaffoldInACopy(unittest.TestCase):
         self.assertEqual(run(["dev/build_catalogue.py", "--check"], self.root).returncode, 0)
         catalogue = json.loads((self.root / new_check.CATALOGUE).read_text(encoding="utf-8"))
         ids = [check["id"] for check in catalogue["checks"]]
-        self.assertEqual(ids[ids.index("SEC-03") + 1], STUB_ID)
+        self.assertEqual(ids[ids.index("SEC-04") + 1], STUB_ID)
 
     def test_the_catalogue_test_names_the_stub(self) -> None:
         proc = run(["-m", "unittest", "discover", "-s", "audit/tools/tests", "-p", "test_catalogue.py"], self.root)

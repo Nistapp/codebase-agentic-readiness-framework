@@ -82,6 +82,8 @@ fixtures/
   sec-02-expression-assignment/ names and lookups assigned to token, password and the like, in source -> SEC-02 PASS
   sec-02-env-reference/      api_key, password and token that name an environment variable or a secret store -> SEC-02 PASS
   sec-01-ok/                 .env present but untracked + ignored (needs git) -> SEC-01…03 PASS
+  sec-04-no-scanner/         a CI workflow and npm scripts, but no secret scanner runs anywhere -> SEC-04 FAIL
+  sec-04-ok-ci-script/       the same, plus a CI step `npm run secrets` that runs secretlint -> SEC-04 PASS
   exec-01-unpinned/          node project, no toolchain pin       -> EXEC-01 FAIL
   exec-01-nested-go-unpinned/ a nested go.mod with no go directive -> EXEC-01 FAIL
   exec-01-sibling-module-unpinned/ one go.mod pins Go, its sibling does not -> EXEC-01 PARTIAL

@@ -421,5 +421,22 @@
     "move": "add-ci-parity/row-14",
     "note": "A rubric target: the workflow line names no key-shaped string, so SEC-02's verdict cannot fall; the blocking step fails the merge gate on a new hit.",
     "status": "kept"
+  },
+  {
+    "check": "SEC-04",
+    "move": "add-ci-parity/row-13",
+    "reason": "The move can only add credit: a runner target that runs the scanner moves SEC-04 from FAIL to PARTIAL until a hook or CI line calls it, and no target the move writes can lower a verdict.",
+    "status": "accepted"
+  },
+  {
+    "check": "SEC-04",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "It also passes \"`SEC-04` Secret scanner wired in a hook or CI\".",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "note": "A rubric target: SEC-04 follows the CI line through the secrets target to the scanner, so the step raises its verdict to PASS.",
+    "status": "kept"
   }
 ]

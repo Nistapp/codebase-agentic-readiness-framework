@@ -148,6 +148,7 @@ GOVERNED_FIXTURES = (
     "base-ok",
     "doc-nav-ok",
     "sec-01-ok",
+    "sec-04-ok-ci-script",
     "exec-ok",
     "governed-minimal",
     "agt-05-ok",

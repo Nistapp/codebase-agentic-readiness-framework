@@ -20,6 +20,7 @@ the full tree in CI and blocks the merge on a new hit.
 | CI-04 | [06-ci.md](../../audit/checks/06-ci.md#ci-04--ci-enforces-the-same-gate-as-the-local-check) | No gating step swallows its exit code; non-gating steps are visibly report-only; the required-check wiring is recorded with evidence |
 | CI-05 | [06-ci.md](../../audit/checks/06-ci.md#ci-05--workflow-files-are-linted) | A workflow linter that knows the CI provider runs from the local surface and in CI |
 | SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | The secret scanner runs over the full tree in CI as a blocking step, so a new hit fails the merge gate |
+| SEC-04 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-04--secret-scanner-wired-in-a-hook-or-ci) | The CI step calls the local `secrets` target, which the engine follows to the scanner and reads as wired |
 
 ## Preconditions
 
@@ -139,7 +140,8 @@ the full tree in CI and blocks the merge on a new hit.
    rule.
 8. **Secret scan (SEC-02).** Run the scanner that the secrets theme found or wired (`scanner.secrets`) over the
    full tree, as a blocking CI step. It guards "`SEC-02` No key-shaped strings in tracked files" against a new
-   hit. A CI step that already runs the scanner stays: check only that it blocks. With `scanner.secrets=none`,
+   hit. It also passes "`SEC-04` Secret scanner wired in a hook or CI". A CI step that already runs the scanner
+   stays: check only that it blocks. With `scanner.secrets=none`,
    the owner opted out: add nothing, and say in the note that no CI step guards SEC-02.
    - **Local command first.** Add a runner target named `secrets` (`make secrets`, `npm run secrets`, a Taskfile
      task) when no local command runs the scanner. For a gitleaks pinned by the secrets theme, the target runs
@@ -207,7 +209,7 @@ Lessons from the multi-app Node application (IR07.3):
 | 11 | Local workflow-lint command that runs actionlint and zizmor (one only on the owner's opt-out) | `CI-05` | wiring |
 | 12 | Workflow-lint CI steps: actionlint and zizmor, both blocking | `CI-05` | wiring |
 | 13 | Local `secrets` target: the secret scanner at its one pin over the full tree (only when no local command runs it; not with `scanner.secrets=none`) | `CI-02`, `SEC-02` | wiring |
-| 14 | Secret-scan CI step that calls the `secrets` target, blocking, in the merge gate's `needs` (not with `scanner.secrets=none`) | `CI-03`, `CI-04`, `SEC-02` | wiring |
+| 14 | Secret-scan CI step that calls the `secrets` target, blocking, in the merge gate's `needs` (not with `scanner.secrets=none`) | `CI-03`, `CI-04`, `SEC-02`, `SEC-04` | wiring |
 
 Commits 13 and 14 write no version: the pin stays where the secrets theme put it.
 
@@ -233,6 +235,7 @@ Commits 13 and 14 write no version: the pin stays where the secrets theme put it
 | CI-03 | `grep -n "continue-on-error\|\|\| true" .github/workflows/*.yml scripts/ci/*.sh` plus the step list | Every CI-only step is named so and listed in the CI doc |
 | CI-04 | The same grep; the job summary of a CI run; the branch-protection record | No swallowed gating command. Every non-blocking step says report-only, and the repository holds its count and review date. The record names the required check, or says protection cannot be enforced |
 | SEC-02 (CI) | Run the `secrets` target in a clean worktree; read the CI step and the merge gate's `needs` | The scan exits 0 with the baseline file and fails on a fake token added in a scratch worktree; the step blocks; the scanner version is written in the tool manifest only |
+| SEC-04 | Re-run the audit's `SEC-04` | `PASS`, and its summary names the scanner and the workflow |
 | CI-05 | Run the local workflow-lint command; read the CI steps | Both linters (actionlint and zizmor, unless the owner opted out to one) run locally and in CI and are clean on the edited workflows; the engine reads CI-05 `PASS` |
 
 "`CI-02` Local↔CI parity" reads a wrapper script one script deep. "`CI-03` CI-only steps flagged" reads `run:`

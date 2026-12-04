@@ -18,6 +18,7 @@ scanner gets gitleaks by default, pinned, with a baseline file for the hits it a
 | SEC-01 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-01--env-untracked-and-ignored) | Finds tracked `.env`-shaped files and hands each to the owner for a decision; never edits one |
 | SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, or a pinned gitleaks with a baseline file when there is none; never prints a hit |
 | SEC-03 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-03--ignore-patterns-cover-secret-shapes) | Adds the missing secret shapes to the ignore file, with a tracked-file check before and after |
+| SEC-04 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-04--secret-scanner-wired-in-a-hook-or-ci) | Sets up the scanner that the hook and CI themes run. Its baseline file alone reads `PARTIAL`; a hook or CI step that runs it reads `PASS` |
 
 ## Preconditions
 
@@ -222,7 +223,7 @@ files. Repository variables and secrets are not in the repo: the example file is
 | 5 | Fake-token fixtures in the scanner's allowlist (only when the owner agrees) | `SEC-02` | config |
 | 6 | Pointers to the example file in the instruction file, CI README and deploy doc | `EXEC-04` | hand |
 | 7 | gitleaks version pin in the tool manifest, with its lockfile (only with no secret scanner and no owner opt-out) | `SEC-02` | config |
-| 8 | Baseline file `.gitleaksignore` with the fingerprint of each existing hit (only after commit 7, when the scan finds a hit) | `SEC-02` | config |
+| 8 | Baseline file `.gitleaksignore` with the fingerprint of each existing hit (only after commit 7, when the scan finds a hit) | `SEC-02`, `SEC-04` | config |
 
 Commits 7 and 8 exist only where the repository had no secret scanner. They go after commit 4 and before
 commit 5. A path that [Steps](#generic) step 6.4 newly lists goes back to step 3: its untracking is one more
@@ -233,6 +234,7 @@ commit like commit 1 in the table above, after commit 4.
 - Key-shaped lines the scanner reports in tracked files: counted by path, recorded as debt on SEC-02, not edited.
   The existing CI scan stays as the guard against new ones. A repository with no scanner gets gitleaks, with
   these hits in its baseline file ([Steps](#generic) step 7); the hook and CI themes run it as the guard.
+  "`SEC-04` Secret scanner wired in a hook or CI" passes once one of them does.
 - A tracked secret-bearing file the owner keeps: a recorded exception (`skipped` with the owner's words, or the
   item `partial` with `--debt "what=tracked secret-bearing files kept,count=N"` and each path in the note). It
   stays as it is; the check keeps reading FAIL in re-audit and the note says why.
@@ -250,6 +252,7 @@ commit like commit 1 in the table above, after commit 4.
 | SEC-01 | `git ls-files` filtered to `.env`/`.env.*` shapes | None tracked, or each remaining path is a recorded owner exception (the re-audit still reads FAIL; the note says why) |
 | SEC-02 | The repository's scanner; for a wired gitleaks, `go tool gitleaks dir . --redact --no-banner` (or the pin's own run) | Hit count equals the recorded baseline or lower; no new path. A wired gitleaks exits 0 with `.gitleaksignore`, and its version is written in one manifest only |
 | SEC-03 | Re-run the audit's SEC-03; `git ls-files -ci --exclude-standard` | All eleven shapes covered; the ls-files list is empty or each path is a recorded exception |
+| SEC-04 | Re-run the audit's SEC-04 after the hook and CI themes | `PASS`; before them, a wired gitleaks with its baseline file reads `PARTIAL` |
 
 ## Rollback
 

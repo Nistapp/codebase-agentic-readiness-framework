@@ -187,10 +187,10 @@ Evidence to cite A `file` evidence item citing the document path found, for PASS
 Absence proof    A FAIL states that no repository-level file has a basename starting with `security`
                  and a recognised document form.
 Remediation      `add-repo-hygiene`
-Pitfalls         Do not confuse this with `SEC-01`–`SEC-03` (the scored `SECURITY HYGIENE` family in
+Pitfalls         Do not confuse this with `SEC-01`–`SEC-04` (the scored `SECURITY HYGIENE` family in
                  [`12-security-hygiene.md`](12-security-hygiene.md)): `HYG-06` only checks whether a
-                 disclosure policy document exists, unscored; it says nothing about tracked secrets or
-                 ignore coverage.
+                 disclosure policy document exists, unscored; it says nothing about tracked secrets, ignore
+                 coverage or a secret scanner.
 
 ## HYG-07 — CHANGELOG present and recent
 

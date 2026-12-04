@@ -17,7 +17,7 @@ def _span(prefix: str, first: int, last: int, *, skip: Sequence[int] = ()) -> tu
 THEMES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("T1", "Command surface and quality tools", _span("CMD", 1, 4) + _span("TOOL", 1, 4)),
     ("T2", "Execution determinism", _span("EXEC", 1, 8, skip=(4,))),
-    ("T3", "Secrets and environment variables", _span("SEC", 1, 3) + ("EXEC-04",)),
+    ("T3", "Secrets and environment variables", _span("SEC", 1, 4) + ("EXEC-04",)),
     ("T4", "CI parity, Git hooks and commit messages", _span("CI", 1, 5) + ("TOOL-05", "TOOL-06", "TOOL-07")),
     ("T5", "Tests and baselines", _span("TST", 1, 5) + _span("BASE", 1, 4)),
     ("T6", "Docs and navigation", _span("DOC", 1, 5) + _span("NAV", 1, 5)),

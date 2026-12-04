@@ -33,7 +33,7 @@ flowchart TD
 Two parts do different work.
 
 - **The engine counts.** The engine is a program with fixed rules. It reads the repository's files, calls no
-  model and uses no network. It decides 76 of the 78 checks from the files alone
+  model and uses no network. It decides 77 of the 79 checks from the files alone
   ([audit master list](../reference/audit-master.md)).
 - **Your coding agent judges.** It verifies each of the most severe results on its own and judges what the engine
   could not settle. It cites evidence for each finding. When an answer is unclear, it stops and asks.

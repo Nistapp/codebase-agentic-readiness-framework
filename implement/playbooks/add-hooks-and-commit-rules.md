@@ -20,6 +20,7 @@ scanner runs on the staged changes and blocks a commit that adds a new hit.
 | TOOL-06 | [05-tooling.md](../../audit/checks/05-tooling.md#tool-06--commit-convention-enforced) | Writes the commit rule as a local `commit-msg` stage and a CI step (`PASS`); the owner may skip when the title check is enough (see Commit rule) |
 | TOOL-07 | [05-tooling.md](../../audit/checks/05-tooling.md#tool-07--local-guard-against-commits-to-a-protected-branch) | Adds a `pre-commit` guard in the same manager that names every protected branch (see [Branch guard](#branch-guard)) |
 | SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | Runs the secret scanner on the staged changes, so a new hit blocks the commit (see [Secret scan](#secret-scan)) |
+| SEC-04 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-04--secret-scanner-wired-in-a-hook-or-ci) | The `pre-commit` stage runs the secret scanner, which the engine reads as wired (see [Secret scan](#secret-scan)) |
 
 ## Preconditions
 
@@ -164,8 +165,9 @@ With lefthook (IR07.3):
 
 The hook runs the scanner that [`env-inventory-and-secrets`](env-inventory-and-secrets.md) found or wired
 (`scanner.secrets`). It scans the staged changes only and blocks the commit on a new hit, which guards
-"`SEC-02` No key-shaped strings in tracked files". A hook that already runs the scanner stays as it is. With
-`scanner.secrets=none`, the owner opted out: add no scan, and say in the note that no hook guards SEC-02.
+"`SEC-02` No key-shaped strings in tracked files". The hook line also passes "`SEC-04` Secret scanner wired in a
+hook or CI". A hook that already runs the scanner stays as it is. With `scanner.secrets=none`, the owner opted out:
+add no scan, and say in the note that no hook guards SEC-02.
 
 For a gitleaks pinned by that theme, run the pin from the repository root, in the `pre-commit` stage:
 
@@ -381,7 +383,7 @@ is a commit of its own too.
 | 8 | Local `commit-msg` stage (only with option B or C) | `TOOL-06` | wiring |
 | 9 | CI step over the pull request's commits (only with option B or C) | `TOOL-06` | wiring |
 | 10 | Branch guard in the `pre-commit` stage | `TOOL-07` | wiring |
-| 11 | Secret scan in the `pre-commit` stage: the scanner at its one pin, on staged changes, blocking on a new hit (not with `scanner.secrets=none`) | `TOOL-05`, `SEC-02` | wiring |
+| 11 | Secret scan in the `pre-commit` stage: the scanner at its one pin, on staged changes, blocking on a new hit (not with `scanner.secrets=none`) | `TOOL-05`, `SEC-02`, `SEC-04` | wiring |
 
 Commit 11 goes after commit 2, before commit 3. It writes no version: the pin stays where the secrets theme put it.
 
@@ -405,6 +407,7 @@ Commit 11 goes after commit 2, before commit 3. It writes no version: the pin st
 | TOOL-06 | Option A: the contributing doc names the title check and the state records `skipped` with the owner's reason. Option B or C: the config and the `commit-msg` stage exist; a bad message is refused locally | As stated |
 | TOOL-06 (CI) | Option B or C: push a scratch branch with one bad subject and open a draft pull request only with the owner's approval; or run the CI command locally over `<base>..HEAD` | The CI step fails on the bad subject and passes on a clean range; the engine reads `TOOL-06` `PASS` |
 | SEC-02 (hook) | In a scratch worktree, stage a token-shaped fake value that gitleaks does not allowlist and run the hook; then stage an edit to a file with a baselined hit, away from that line | The new hit refuses the commit, with no value in the output; the baselined hit does not block; the scanner version is written in the tool manifest only |
+| SEC-04 | Re-run the audit's `SEC-04` | `PASS`, and its summary names the scanner and the hook file |
 | TOOL-07 | In a scratch clone, check out a protected branch (`git switch -c` a local copy named like it is enough), stage a change and run the hook (`pre-commit run no-commit-to-branch`, `lefthook run pre-commit`, or the hook script); then the same on a work branch | Refused on each protected branch with the fix in the message; passes on the work branch; the engine reads `TOOL-07` `PASS` |
 
 The engine reads `TOOL-06` from files only: option A gives `PARTIAL` (CI only) by design.

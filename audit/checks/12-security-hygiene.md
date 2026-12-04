@@ -1,6 +1,6 @@
 # Security hygiene (`SEC`)
 
-> Follows the anatomy in [`README.md`](README.md). Three checks, all `method: automated`. See
+> Follows the anatomy in [`README.md`](README.md). Four checks, all `method: automated`. See
 > [Why These Checks §13](../engine/docs/architecture/user-overview/03-why-these-checks.md#13-security-hygiene-sec)
 > for the consequence behind this family: an agent's context is transmitted and logged by the tooling
 > around it, so a secret an agent reads is a secret exposed through the very tool added for safety.
@@ -198,3 +198,45 @@ Pitfalls         `SEC-01` and `SEC-03` share the dotenv shapes but read differen
                  never for dotenv files — a `PASS` on one does not predict
                  the other, and the dotenv shape itself can read `PASS` on `SEC-03` while `SEC-01` is
                  `FAIL` (a tracked `.env` with an otherwise-correct ignore rule added too late).
+
+## SEC-04 — Secret scanner wired in a hook or CI
+
+Why it matters   Ignore rules only guard the files they name. An agent that writes a key into source code is stopped
+                  only by a scanner that runs on every commit and every pull request
+                  ([Phased-Approach.md § Phase 1: Agentic Bootstrap](../../docs/framework/phased-approach.md#phase-1-agentic-bootstrap-)).
+Severity         DEGRADER
+Engine           `SEC-04`. Reads each line of the root hook-manager files (`.pre-commit-config.yaml`,
+                 `lefthook.yml`, `lefthook.yaml`), of each hook in `.husky/` and `.githooks/`, and of each CI file.
+                 A line passes when it runs a known scanner: gitleaks, trufflehog, detect-secrets, secretlint,
+                 ggshield, git-secrets, talisman, ripsecrets, nosey parker, or GitLab's `Secret-Detection`
+                 template. It may run the scanner by name, or through lint-staged whose config runs one (the
+                 `lint-staged` key of the root `package.json`, or a `.lintstagedrc*` or `lint-staged.config.*`
+                 file). It may also run it through a runner target (`npm run secrets`, or `make security`
+                 followed through the Makefile's targets and variables). A comment (also `//` or `/* */` in a
+                 JavaScript lint-staged config), a YAML `name:` label, a scanner's config path and an install
+                 command (`pip install detect-secrets`, `npm install -D lint-staged`) run nothing. The
+                 engine does not judge whether the hook is installed (that is `TOOL-05`), whether the CI step
+                 blocks, or whether the scanner is pinned. Verify a `PASS` by opening the line it names.
+Method           automated
+Look for         The pre-commit hook and the CI workflow that runs on pull requests, then the scripts and targets
+                 they call. A scanner config (`.gitleaks.toml`, `.secrets.baseline`, `.secretlintrc*`) shows
+                 which tool to look for.
+Rubric           PASS: a hook or a CI step runs a known secret scanner, directly or through lint-staged or a
+                 runner target.
+                 PARTIAL: no hook or CI step runs one, but a scanner is set up: its config or baseline file
+                 exists, or a runner target runs it and nothing calls that target from a hook or CI.
+                 FAIL: no hook or CI step runs a secret scanner, and no scanner is set up.
+                 NOT_APPLICABLE: never; any repository can take a committed secret.
+                 UNKNOWN when: no scanner is seen and a GitHub workflow calls a reusable workflow of another
+                 repository (`uses: owner/repo/.github/workflows/x.yml@ref`), which may run one the audit cannot
+                 read.
+Evidence to cite For a PASS, the hook or CI file and the scanner, as the summary names them. For a PARTIAL, each
+                 scanner config file at the path where it sits, and each runner target that runs a scanner. For
+                 a FAIL, each hook and CI file read, or `<repository>` when there is none.
+Absence proof    A FAIL lists every hook and CI file it read, each with the note "runs no secret scanner".
+Remediation      `env-inventory-and-secrets`, `add-hooks-and-commit-rules`, `add-ci-parity`
+Pitfalls         A scanner that runs elsewhere is a false negative: a hosted check such as GitHub push protection
+                 (a repository setting the engine cannot see), a script file the hook calls by path, or a hook
+                 the developer installs outside the repository. Read those by hand before you act on a `FAIL`. A
+                 hook file that git never runs (a `.githooks/` folder with no `core.hooksPath`) still counts
+                 here; `TOOL-05` reports that gap.

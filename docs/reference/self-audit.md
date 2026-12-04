@@ -19,7 +19,7 @@ score from falling.
 | Phase-1 score | **0.9192** |
 | Date | 2026-12-03 |
 | Engine | `python-agentic-audit` 0.4.2 |
-| Ruleset | `2026-12-02.1` (hash `34bba6464eac63ff`) |
+| Ruleset | `2026-12-03.1` (hash `32f3d3f01faa1771`) |
 | Applicable checks | 76 (61 scoreable) |
 | Findings | 2: one DEGRADER, one COSMETIC |
 | Scope | the whole repository except `artefacts/` and `dist/`; the walk skips git-ignored folders such as the agent worktrees under `.claude/worktrees/`; no user-level configuration read |
@@ -61,7 +61,14 @@ The checks added since all pass:
 - `AGT-12` communication rules stated;
 - `DOC-05` docs are readable;
 - `AGT-13` coding conventions written, through the "Code conventions" section of the root `AGENTS.md`;
-- `HYG-13` contributing rules written.
+- `HYG-13` contributing rules written;
+- `SEC-04` secret scanner wired in a hook or CI, through detect-secrets in `lefthook.yml` and in
+  `make security-secrets`, which CI runs.
+
+The Ruleset row above names the current revision. The score, the counts and the verdict table on this page are
+still those of the 2026-11-20 report, which has no `SEC-04`. With `SEC-04`, ruleset `2026-12-03.1` reads 77
+applicable checks (62 scoreable), 70 of them `PASS`, and scores the repository 0.9242. The tables change when the
+report is next regenerated (see [Keep it true](#keep-it-true)).
 
 The score was 0.6762 on 2026-11-05, before the repository adopted the Phase 1 requirements it asks of others
 (see the [changelog](../../audit/CHANGELOG.md) and the engine's

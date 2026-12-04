@@ -1,6 +1,6 @@
 {
   "catalogue_version": "0.9.0",
-  "fingerprint": "c82e8c1e72b64429",
+  "fingerprint": "c0df63992162e890",
   "families": [
     {
       "id": "IDX",
@@ -1175,6 +1175,26 @@
       "engine_id": "SEC-03",
       "playbooks": [
         "env-inventory-and-secrets"
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "family": "SEC",
+      "title": "Secret scanner wired in a hook or CI",
+      "phase": 1,
+      "severity": "DEGRADER",
+      "scored": true,
+      "method": "automated",
+      "status": "implemented",
+      "req_ids": [
+        "REQ-SH-064"
+      ],
+      "engine_id": "SEC-04",
+      "since_ruleset": "2026-12-03.1",
+      "playbooks": [
+        "env-inventory-and-secrets",
+        "add-hooks-and-commit-rules",
+        "add-ci-parity"
       ]
     },
     {

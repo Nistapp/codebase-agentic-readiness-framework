@@ -241,6 +241,7 @@
     "touches": [
       "EXEC-08",
       "SEC-02",
+      "SEC-04",
       "TOOL-05"
     ]
   }

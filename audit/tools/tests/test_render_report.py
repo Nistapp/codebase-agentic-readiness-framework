@@ -1568,7 +1568,7 @@ class AppendixTests(RenderCase):
                     order.setdefault(check["id"].split("-")[0], len(order))
                 expected = sorted(report["checks"], key=lambda c: order[c["id"].split("-")[0]])
                 self.assertEqual(found, [f"`{c['id']}`" for c in expected])
-        self.assertEqual(len(rows_of(section(self.render(load(drafts()[0])), "Appendix — all checks"))), 76)
+        self.assertEqual(len(rows_of(section(self.render(load(drafts()[0])), "Appendix — all checks"))), 77)
 
     def test_a_row_gives_the_severity_method_scoring_both_verdicts_and_the_summary(self) -> None:
         text = section(self.render(service()), "Appendix — all checks")
@@ -2016,7 +2016,7 @@ class GoldenTests(RenderCase):
             with self.subTest(path=path.name):
                 report = load(path)
                 markdown = self.render(report)
-                self.assertEqual(len(rows_of(section(markdown, "Appendix — all checks"))), 76)
+                self.assertEqual(len(rows_of(section(markdown, "Appendix — all checks"))), 77)
                 for finding in report["findings"]:
                     self.assertEqual(markdown.count(f"{BR}finding `{finding['id']}`"), 1)
                 self.assertIn("> [!NOTE]\n> **Draft.**", markdown)

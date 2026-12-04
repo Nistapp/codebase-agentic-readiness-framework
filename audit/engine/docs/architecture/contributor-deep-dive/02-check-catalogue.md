@@ -33,20 +33,20 @@
 | `EXEC` Execution determinism | 8 | 2 | 6 | — |
 | `TST` Tests | 5 | 2 | 2 | 1 |
 | `NAV` Navigation | 3 | 1 | 2 | — |
-| `SEC` Security hygiene | 3 | — | 3 | — |
-| **Total catalogued** | **62** | **17** | **42** | **2** |
+| `SEC` Security hygiene | 4 | — | 4 | — |
+| **Total catalogued** | **63** | **17** | **43** | **2** |
 
 Plus **14 informational checks** (`NAV-04`, `NAV-05`, `HYG-01`–`HYG-11`, `HYG-13`), reported and never scored.
 `HYG-12` is reserved for a planned release-provenance check; ruleset `2026-11-17.3` added `HYG-13`.
 
-Of the 62, `CON-04` is an emitter rather than a check, leaving **61 scoreable checks** in v1. (`CON-01` carried weight 0
+Of the 63, `CON-04` is an emitter rather than a check, leaving **62 scoreable checks** in v1. (`CON-01` carried weight 0
 until ruleset `2026-10-11.1`, because the engine did not read the artifact that the spec defines; it reads the
 prohibitions section now.)
 
 > [!NOTE]
-> The tier columns sum to 61, not 62: `CON-04` is an emitter with no tier. The variant research added `AGT-10`;
+> The tier columns sum to 62, not 63: `CON-04` is an emitter with no tier. The variant research added `AGT-10`;
 > v0.3.3 added `CI-05`, `EXEC-08` and `TOOL-07`; v0.3.4 added `AGT-12` and `DOC-05`; ruleset `2026-11-17.2` added
-> `AGT-13`.
+> `AGT-13`; ruleset `2026-12-03.1` added `SEC-04`.
 > Earlier revisions of this table carried per-group tier splits that disagreed with their own rows — `--list-checks`
 > is the executable truth, and a mismatch between it and this page is a defect in this page.
 
@@ -215,6 +215,7 @@ pattern is *named* when it stands in a code span of the section. The audit also 
 | `SEC-01` | `.env` untracked and ignored | B | BLOCKER | No tracked `.env`, and ignore rules cover `.env` shapes | Implemented |
 | `SEC-02` | No key-shaped strings in tracked files | B | BLOCKER | Pattern scan of tracked text files for credential shapes; matches reported by path and line only. A keyword such as `token` counts only when it is assigned a literal, not a name, an expression or a reference to the environment or a secret store. A literal or `Bearer` token that names itself a sentinel, and a badge URL, do not count; a properties or env-style file counts a short value | Implemented |
 | `SEC-03` | Ignore patterns cover secret shapes | B | DEGRADER | Ignore rules include key, certificate, and credential extensions | Implemented |
+| `SEC-04` | Secret scanner wired in a hook or CI | B | DEGRADER | A line of a hook-manager file, a `.husky/` or `.githooks/` hook, or a CI file runs a known secret scanner, by name, through lint-staged or through a runner target | Implemented |
 
 ---
 
