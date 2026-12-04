@@ -12,14 +12,15 @@ it. An audit run on any machine reaches the same verdict, because the registrati
 not left in one developer's home directory.
 
 **The rule this playbook enforces: user-level configuration needs consent.** The playbook never edits a file under
-`$HOME` or an XDG directory unless the owner said so and the state records it. A committed project-level file is
-offered, never assumed: it makes every contributor's agent start a local tool.
+`$HOME` or an XDG directory unless the owner said so and the state records it. A committed project-level `.mcp.json`
+is the default, whatever a user-level config says: the baseline item `baseline.mcp-json` writes it. It makes every
+contributor's agent start a local tool, so the owner may opt out at triage.
 
 ## Checks resolved
 
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
-| IDX-01 | [01-discovery-and-index.md](../../audit/checks/01-discovery-and-index.md#idx-01--codebase-memory-mcp-registered-for-this-repository) | A project-level MCP config that names the index server for the harness the team uses, or a documented user-level registration with the gap recorded |
+| IDX-01 | [01-discovery-and-index.md](../../audit/checks/01-discovery-and-index.md#idx-01--codebase-memory-mcp-registered-for-this-repository) | A project-level MCP config that names the index server for the harness the team uses, or a documented user-level registration with the gap recorded. Trigger: a confirmed finding, or the baseline item `baseline.mcp-json`, applied by default (Preconditions) |
 | IDX-02 | [01-discovery-and-index.md](../../audit/checks/01-discovery-and-index.md#idx-02--an-index-exists-for-this-checkout) | The index is built for this checkout (`index_repository`) and answers a structural query |
 | IDX-03 | [01-discovery-and-index.md](../../audit/checks/01-discovery-and-index.md#idx-03--index-freshness-vs-head) | A freshness rule in the instruction file and a freshness query (`detect_changes`) as the evidence |
 
@@ -40,12 +41,19 @@ server is reachable, and freshness means nothing before an index exists.
 - `--no-user-config` makes an audit independent of the machine: the engine reads no user-level file, and IDX-01 then
   says "no project-level config" when none is committed. A committed project-level file is the only way an
   `--no-user-config` audit finds the registration.
+- An audit without `--no-user-config` can pass IDX-01 on a user-level config alone. Then no finding asks for the
+  project file, and the baseline item `baseline.mcp-json` writes it (Preconditions).
 
 ## Preconditions
 
 - The shared procedure in `SKILL.md` applies: [Stage 3](../SKILL.md#stage-3-apply) (state read first, drift first,
   worktree, one item at a time) and [Stage 4](../SKILL.md#stage-4-close-the-theme) (engine re-check, gate, ending).
 - A skipped IDX-03 (moment in time, remedy is re-indexing) is not re-proposed.
+- The IDX-01 step (Steps 2, `project-file`) runs on a confirmed IDX-01 finding. With no finding, it runs for the
+  baseline item `baseline.mcp-json`, also when IDX-01 passed on a user-level config
+  ([Work a baseline item](../state.md#work-a-baseline-item)). The item is `apply`, asked once in the triage baseline
+  block; `skip` only when the owner opts out. Its own command in [`baseline.json`](../baseline.json) shows that
+  `.mcp.json` is tracked and names the server.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding that says "the index predates `HEAD`" is true only
   for the moment it was measured; re-measure instead of repeating it.
 - **T7 done or `partial`.** The freshness rule is a line in the instruction file
@@ -58,6 +66,7 @@ server is reachable, and freshness means nothing before an index exists.
 | Key | Effect |
 |---|---|
 | `index.registration` | `project-file`, `document-only` or `none`: what the owner chose for this repository (Inputs 2) |
+| `baseline.mcp-json` | `apply` (default, asked once in the triage baseline block): Step 2 writes or extends the project `.mcp.json`, also with no IDX-01 finding. `skip` only when the owner opts out. With no finding, the item's own command in [`baseline.json`](../baseline.json) proves it ([Work a baseline item](../state.md#work-a-baseline-item)) |
 | `index.user_config_consent` | `yes`: the owner allowed one named user-level edit. Absent or `no`: never edit a user-level file |
 | `index.freshness` | `agents-md-rule` (default), `hook` or `auto-refresh-documented` (Inputs 3) |
 | `index.first_run_offer` | `yes` (default) or `no`: whether the target's instruction file makes the first-run setup offer (Inputs 5) |
@@ -89,7 +98,8 @@ No dependency is installed. Ask:
    make `.mcp.json` the one source of truth, and have the instruction file say: "Tools that read another file copy
    the `codebase-memory-mcp` entry from `.mcp.json`." That line names `.mcp.json` as a source, not as a file to
    read first, so "`AGT-10` Instruction indirection resolved" passes it. Add a second file only when the team asks
-   for it. The entry is
+   for it. A user-level registration does not change this default. With no IDX-01 finding, do not ask the form
+   again: the triage answer `baseline.mcp-json=apply` stands for `project-file`. The entry is
    the bare command, so it works on any stack and any system where the binary is on `PATH`:
 
    ```json
@@ -129,6 +139,19 @@ No dependency is installed. Ask:
      name and key the harness's current documentation names (formats change; check the vendor's page and cite the date).
      Keep the entry minimal (a command, no secrets, no machine-specific absolute path). Do not edit an existing project
      config's other entries.
+   - **`.mcp.json` by default (`baseline.mcp-json`).** With no IDX-01 finding, this step runs for the baseline item.
+     Set the item `in_progress` and run its own command first. When it shows the entry, end the item `done` with no
+     commit. Write the file whatever the user-level config says: a user-level registration is not a reason to skip.
+     Never edit a user-level file for it ([Inputs](#inputs-to-ask) 4).
+     - **No `.mcp.json`.** Create it with the entry of Inputs 2.
+     - **An `.mcp.json` without the entry.** Add the `codebase-memory-mcp` entry as the last key of its `mcpServers`
+       object. With no `mcpServers` key, add one with the entry as the file's last key. Keep every other server and
+       key, their order and the file's indent. Check that the file still parses, for example with
+       `python3 -m json.tool .mcp.json`.
+     - **An entry named `codebase-memory-mcp` already.** Keep it as written, also when its command differs. Tell the
+       owner when it holds an absolute path.
+     - **A file that is not a JSON object, or an `mcpServers` that is not an object.** Stop: the entry cannot be added
+       without rewriting the owner's file. The item does not apply (its `not_applicable_when`). Tell the owner.
    - `document-only`: add a short section to the docs page or `AGENTS.md` that says how to register the server for each
      harness the team uses. Mark IDX-01 `partial` (see Continue on error). Put a registration command in a fenced
      block of `AGENTS.md` only when its first word resolves. A harness CLI such as `agy` does not, and "`EXEC-06`
@@ -219,7 +242,7 @@ One commit per concern. Building the index (Step 4) commits nothing: the index i
 
 | # | Commit | Checks | Kind |
 |---|---|---|---|
-| 1 | Project config, `.mcp.json` (only with `project-file`) | `IDX-01` | config |
+| 1 | Project config, `.mcp.json`: created, or the `codebase-memory-mcp` entry added to an existing one with its other servers kept (default: an IDX-01 finding or `baseline.mcp-json`; not with `document-only`; none when the entry exists) | `IDX-01` | config |
 | 2 | Instruction-file line: other harnesses copy the entry from `.mcp.json` (same condition as 1) | `IDX-01` | hand |
 | 3 | Registration section in the docs or `AGENTS.md` (only with `document-only`) | `IDX-01` | hand |
 | 4 | Ignore rule for the harness copy (only on a yes, for a harness that needs a copy) | `IDX-02` | config |
@@ -246,7 +269,7 @@ The engine re-check ([Stage 4](../SKILL.md#stage-4-close-the-theme), step 1) run
 
 | Check | Command or file | Expected |
 |---|---|---|
-| IDX-01 | Launcher with `--no-user-config`; read the project config | `project-file`: names `codebase-memory-mcp`, `PASS`. `document-only`: `FAIL` under the flag, item `partial` |
+| IDX-01 | Launcher with `--no-user-config`; read the project config; the own command of `baseline.mcp-json` in [`baseline.json`](../baseline.json); `git diff <base> -- .mcp.json` | `project-file` (default): `.mcp.json` is tracked and names `codebase-memory-mcp`, `PASS` also under the flag, and an existing file shows only added lines. `document-only`: `FAIL` under the flag, item `partial`. With `baseline.mcp-json=skip` and no finding: no change to `.mcp.json` |
 | IDX-02 | `list_projects` and `get_architecture` | The project is listed with this root; counts match; `PASS` |
 | IDX-03 | `detect_changes` against `HEAD`; the instruction file's line | No drift reported, and the rule is written; the engine reports `UNKNOWN`, which the note explains |
 | (offer) | `git status --ignored` after the harness copy is written; the instruction file's first lines; the offer section | The harness copy and `.agentic-readiness/` are ignored, not staged. With `index.first_run_offer=yes` (default), the line points at a section that exists, and the section asks before it writes and edits no user-level file. With `no`: no section, no line, and the preference recorded with the owner's words |
@@ -255,7 +278,8 @@ The engine re-check ([Stage 4](../SKILL.md#stage-4-close-the-theme), step 1) run
 
 `git revert` the commits, newest first. Each reverts alone, except two pairs. The project config goes with the
 instruction-file line that names `.mcp.json`. The offer section goes with the line that points at it. Revert the
-line first in each pair. The index itself is machine-local and harmless to leave; delete the project with
+line first in each pair. When the project config commit added the entry to an existing `.mcp.json`, its revert takes
+out that entry alone. The index itself is machine-local and harmless to leave; delete the project with
 `delete_project` only if the owner asks. No user-level file is edited without recorded consent, so there is nothing
 to put back there; when consent was given, the state records the exact edit so it can be undone.
 
@@ -263,6 +287,8 @@ to put back there; when consent was given, the state records the exact edit so i
 
 - Do not edit a file under `$HOME` or an XDG directory without a recorded `index.user_config_consent=yes`.
 - Do not commit a config with an absolute path to one developer's machine, a token or any secret.
+- Do not remove, reorder or rewrite another server or key of an existing `.mcp.json`. Add the one entry only.
+- Do not leave out the project `.mcp.json` because a user-level config already registers the server.
 - Do not create configuration for harnesses the team does not use.
 - Do not install the index tool, add a git hook or edit CI.
 - Do not write a harness copy of `.mcp.json` without the person's yes, and never commit one.
@@ -280,6 +306,9 @@ the T8 branch shared with [`add-repo-hygiene`](add-repo-hygiene.md):
 python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-command "engine.py <repo> --no-user-config; read IDX-01" \
   --verification-result "project config names the server"
+# With no IDX-01 finding, the baseline item; the tool records its own command from baseline.json:
+python3 implement/tools/progress.py set-status baseline.mcp-json done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result ".mcp.json tracked; mcpServers names codebase-memory-mcp; other servers kept"
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --debt "what=engine cannot verify freshness (store records no revision),count=1" \
   --note "freshness rule written; detect_changes clean on <sha>"

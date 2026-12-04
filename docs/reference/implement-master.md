@@ -484,12 +484,13 @@ it. An audit run on any machine reaches the same verdict, because the registrati
 not left in one developer's home directory.
 
 **The rule this playbook enforces: user-level configuration needs consent.** The playbook never edits a file under
-`$HOME` or an XDG directory unless the owner said so and the state records it. A committed project-level file is
-offered, never assumed: it makes every contributor's agent start a local tool.
+`$HOME` or an XDG directory unless the owner said so and the state records it. A committed project-level `.mcp.json`
+is the default, whatever a user-level config says: the baseline item `baseline.mcp-json` writes it. It makes every
+contributor's agent start a local tool, so the owner may opt out at triage.
 
 | Check | What the playbook does |
 |---|---|
-| [`IDX-01` codebase-memory-mcp registered for this repository](audit-master.md#idx-01-codebase-memory-mcp-registered-for-this-repository) | A project-level MCP config that names the index server for the harness the team uses, or a documented user-level registration with the gap recorded |
+| [`IDX-01` codebase-memory-mcp registered for this repository](audit-master.md#idx-01-codebase-memory-mcp-registered-for-this-repository) | A project-level MCP config that names the index server for the harness the team uses, or a documented user-level registration with the gap recorded. Trigger: a confirmed finding, or the baseline item `baseline.mcp-json`, applied by default (Preconditions) |
 | [`IDX-02` An index exists for this checkout](audit-master.md#idx-02-an-index-exists-for-this-checkout) | The index is built for this checkout (`index_repository`) and answers a structural query |
 | [`IDX-03` Index freshness](audit-master.md#idx-03-index-freshness) | A freshness rule in the instruction file and a freshness query (`detect_changes`) as the evidence |
 
@@ -497,6 +498,8 @@ offered, never assumed: it makes every contributor's agent start a local tool.
 
 - Do not edit a file under `$HOME` or an XDG directory without a recorded `index.user_config_consent=yes`.
 - Do not commit a config with an absolute path to one developer's machine, a token or any secret.
+- Do not remove, reorder or rewrite another server or key of an existing `.mcp.json`. Add the one entry only.
+- Do not leave out the project `.mcp.json` because a user-level config already registers the server.
 - Do not create configuration for harnesses the team does not use.
 - Do not install the index tool, add a git hook or edit CI.
 - Do not write a harness copy of `.mcp.json` without the person's yes, and never commit one.
@@ -521,6 +524,7 @@ checked by its own command, since no finding exists for the re-audit to confirm.
 | A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git | [`establish-docs-contract`](#establish-docs-contract) | [step 7](../../implement/playbooks/establish-docs-contract.md#steps) | `git check-ignore -v artefacts/scratch.md && git ls-files artefacts` | The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored. |
 | An .editorconfig whose indent, line length and line ending follow the formatter's own settings | [`configure-quality-tools`](#configure-quality-tools) | [step 7](../../implement/playbooks/configure-quality-tools.md#steps) | `grep -n -E '^[[:space:]]*(indent_style\|indent_size\|max_line_length\|end_of_line)[[:space:]]*=' .editorconfig` | The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes. |
 | Page templates in docs/templates/: the ADR, architecture, how-to and reference templates that new pages start from | [`establish-docs-contract`](#establish-docs-contract) | [step 11](../../implement/playbooks/establish-docs-contract.md#steps) | `ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md` | The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home. |
+| A committed project-level .mcp.json that registers codebase-memory-mcp, written whatever the user-level config says | [`register-index`](#register-index) | [step 2](../../implement/playbooks/register-index.md#steps) | `git ls-files --error-unmatch .mcp.json && grep -n -E '"mcpServers"[[:space:]]*:' .mcp.json && grep -n -E '"codebase-memory-mcp"[[:space:]]*:' .mcp.json` | The owner chose document-only or none for index.registration (Inputs 2), or an existing .mcp.json is not a JSON object or holds an mcpServers that is not an object, so the entry cannot be added without rewriting the owner's file (Steps 2). |
 
 ## Checks with no playbook
 

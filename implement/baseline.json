@@ -40,6 +40,14 @@
       "step": "11",
       "verify": "ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md",
       "not_applicable_when": "The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home."
+    },
+    {
+      "key": "mcp-json",
+      "title": "A committed project-level .mcp.json that registers codebase-memory-mcp, written whatever the user-level config says",
+      "playbook": "register-index",
+      "step": "2",
+      "verify": "git ls-files --error-unmatch .mcp.json && grep -n -E '\"mcpServers\"[[:space:]]*:' .mcp.json && grep -n -E '\"codebase-memory-mcp\"[[:space:]]*:' .mcp.json",
+      "not_applicable_when": "The owner chose document-only or none for index.registration (Inputs 2), or an existing .mcp.json is not a JSON object or holds an mcpServers that is not an object, so the entry cannot be added without rewriting the owner's file (Steps 2)."
     }
   ]
 }
