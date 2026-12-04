@@ -369,7 +369,8 @@
       "file"
     ],
     "id": "adapt-agents-md/row-16",
-    "intent": "A component instruction file that AGT-02 asks for, written only when the owner asks and the component has rules the root file cannot state.",
+    "intent": "A component instruction file that AGT-02 asks for, written by default for each component whose stack, command surface or boundary differs from the root, built from the facts tool's components: the root link, the component's commands, its fast test path and its boundary.",
+    "note": "Default agents_md.components=write; skip only when the owner asks. A component that does not differ gets no file, and the AGT-02 item's note records it. Greenfield is one component: the scaffold declares no component beyond the root, so it writes no component file.",
     "origin": {
       "path": "implement/playbooks/adapt-agents-md.md",
       "row": 16,

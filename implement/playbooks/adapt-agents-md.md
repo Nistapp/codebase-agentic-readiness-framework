@@ -21,7 +21,7 @@ section, one commit at a time ([details](#no-instruction-file-yet)).
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
 | AGT-01 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-01--instruction-file-present-canonical-and-non-trivial) | Verification: a canonical root `AGENTS.md`, correctly cased, no stub markers, no override file. Creates the file from the greenfield skeleton when none exists |
-| AGT-02 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-02--component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` only when the owner asks (component scoping is planned for a later framework version) |
+| AGT-02 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-02--component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` by default for each component whose stack, command surface or boundary differs from the root, built from facts; the state records each other component's choice (Step 10) |
 | AGT-03 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-03--documentation-contract-named) | One line each for `docs/`, `docs/STYLE_GUIDE.md` and the scratch directory |
 | AGT-04 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-04--definition-of-done-stated) | One definition-of-done sentence tying documentation triggers to the same change set |
 | AGT-05 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-05--seven-verbs-named) | The seven verbs named as whole tokens, in the runner's own spelling, annotated with inline comments |
@@ -75,6 +75,7 @@ before the first diff.
 | `agents_md.create` | `yes` or `no`: create `AGENTS.md` when no instruction file exists (Inputs 9). Asked in Stage 1, because earlier themes write to the file |
 | `agents_md.numbering` | `keep` (default for an existing file): its numbering stays. `nested` (a created file, or an existing one by opt-in): Steps 13 and 15 |
 | `agents_md.conventions` | `create` (default): write or complete the conventions. `skip`: leave them as they are (Inputs 11, Step 16) |
+| `agents_md.components` | `write` (default, never asked): Step 10 writes a component `AGENTS.md` for each component that differs from the root. `skip` only when the owner asks to leave component files out (Inputs 12) |
 
 ## Inputs to ask
 
@@ -155,6 +156,12 @@ engine. The questions are about text. Ask them per finding or baseline item, bef
 
     The owner confirms every section before it is committed. A stub word (`TBD`, `TODO`) in the conventions goes to the
     owner as a question, never as a guess.
+12. **Component instruction files (AGT-02)** (`agents_md.components`). Nothing is asked. The default is `write`.
+    Step 10 writes a component `AGENTS.md` for each component whose stack, command surface or boundary differs from
+    the root. Show the list of components that differ in the batch of Inputs 1, with the fact behind each one. The
+    owner can opt out of all of them, or of one component. Record an opt-out of all with
+    `pref set agents_md.components skip` (State updates). Give the owner's words as `--reason`, and `--by owner`. An
+    opt-out of one component leaves that component out of the list, with the owner's words in the item's note.
 
 ## Steps
 
@@ -251,11 +258,34 @@ engine. The questions are about text. Ask them per finding or baseline item, bef
 
    Recount the rule lines after the moves and record the ratio in the state note.
 10. **Instruction file and components (AGT-01, AGT-02).** Verify: root `AGENTS.md`, exact case, no stub marker, no
-    override file beside it. For a multi-component repository, a component `AGENTS.md` is written only when the owner
-    asks and the component has rules the root file cannot state; otherwise record AGT-02 as the owner's choice
-    (component scoping is planned for a later framework version). Name a component file `AGENTS.md`, never a vendor
-    name such as `CLAUDE.md`. "`AGT-08` No competing instruction files, and the reach matrix is stated" counts only
-    vendor-named files as competitors.
+    override file beside it. In a multi-component repository, each component that differs from the root gets its own
+    `AGENTS.md` by default (Inputs 12). A component that does not differ gets no file, and the state records that
+    choice. Name a component file `AGENTS.md`, never a vendor name such as `CLAUDE.md`. "`AGT-08` No competing
+    instruction files, and the reach matrix is stated" counts only vendor-named files as competitors.
+    1. **Facts.** Run the facts tool on the worktree, and write its file into the workspace, never into the target:
+       `python3 audit/tools/facts.py <worktree> --out <workspace>/<label>-facts.json --repo-label <label>`.
+       Pass the `--exclude` paths the audit used. Its `components.declared` list holds each component's `name`,
+       `path` and `manifest`. "`AGT-02` Component coverage by instruction files" reads the same list.
+    2. **Trigger.** A component differs from the root when one of these facts holds. Test each component in turn:
+       - stack: its `manifest` has another file name than the root's build manifest (`api/pyproject.toml` beside
+         a root `package.json`);
+       - command surface: `layout.command_runner` is `per-app`, or its manifest defines a verb that the root command
+         block does not run, or spells a verb another way;
+       - boundary: a boundary rule of Step 4 names a path inside the component.
+    3. **Content.** The file holds four facts and nothing else. A fact the repository does not show stays out:
+       - a link line to the root file: "The root [`AGENTS.md`](../AGENTS.md) applies here too.";
+       - the component's commands, in a fenced block, as its own manifest spells them, annotated as in Step 2;
+       - its fast test path: the single-test command run from the component folder, in the forms of Step 3;
+       - its boundary: each rule of Step 4 that names a path inside the component, one line each (Step 14).
+
+       Each fenced command resolves from the component folder. Copy no root rule into the file: the link carries
+       them. Add no overview, persona or generic line to fill it.
+    4. **No difference.** A component where no trigger fact holds gets no file. Record it in the `AGT-02` item's
+       note with the facts compared. Example: "`web`: same manifest as the root, root runner, no boundary of its
+       own". With `agents_md.components=skip`, write no component file and record the owner's opt-out.
+
+    The greenfield scaffold is one component, so it gets no component file. "`AGT-02` Component coverage by instruction
+    files" passes on it, because it has no declared component beyond the root.
 11. **Communication rules (AGT-12).** This step runs for a confirmed `AGT-12` finding. With no finding, it runs for
     the baseline item `baseline.comm-rules`. That item is `apply` unless the owner opts out at triage
     ([Work a baseline item](../state.md#work-a-baseline-item)). Ask Inputs 7 before its diff, as for a finding.
@@ -508,7 +538,7 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | 13 | Generic text moved to a `docs/` page (one per section) | `AGT-11` | hand |
 | 14 | Contradicted rule as target state (one per rule) | `AGT-11` | hand |
 | 15 | Stale lines corrected | `AGT-11` | hand |
-| 16 | Component `AGENTS.md` (only when the owner asks) | `AGT-02` | hand |
+| 16 | Component `AGENTS.md` built from facts (one per component whose stack, command surface or boundary differs from the root; none with `agents_md.components=skip`) | `AGT-02` | hand |
 | 17 | "How to write for people" section | `AGT-12` | hand |
 | 18 | Long-form communication rules file, rendered and copied, and its link (unless the owner opted out with `agents_md.comm_long_form=no`) | `AGT-12` | hand |
 | 19 | Long section moved to `docs/` (only when over the 400-line budget) | - | hand |
@@ -557,7 +587,7 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | Check | Command or file | Expected |
 |---|---|---|
 | AGT-01 | `ls AGENTS.md` and the engine's AGT-01 | Present, exact case; `PASS` |
-| AGT-02 | The engine's AGT-02 | `PASS`, or the owner's recorded choice |
+| AGT-02 | The engine's AGT-02; the facts file's `components.declared`; `ls <component>/AGENTS.md` | Each component that differs has its file, with the root link, its commands, its fast test path and its boundary only; each other component is named in the item's note with the facts compared. `PASS`, or the owner's recorded choice |
 | AGT-03 | `grep -n 'docs/\|STYLE_GUIDE.md\|artefacts/' AGENTS.md` | Three lines, one fact each; `PASS` |
 | AGT-04 | `grep -n -i 'same change set' AGENTS.md` | One sentence naming the triggers; `PASS` |
 | AGT-05 | The fenced command block; the engine's AGT-05 and CMD-01 | All seven named and resolved; `PASS` |
@@ -578,10 +608,10 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 
 `git revert` the commits, newest first: one per finding, each revertible alone. Some commits move a rule or a
 text block: a reconciled vendor file, the deferral, generic text, a long section. The revert returns the text to its
-old place. This playbook touches only `AGENTS.md`, the new `docs/` page, the long-form communication rules
-file and `CONVENTIONS.md` (new, or completed in place). It also touches a vendor pointer file or the second rules
-file, but only where the owner agreed. A renumbering commit (Step 15) reverts alone and restores that section's old
-numbering. A conventions commit (Step 16) reverts alone too.
+old place. This playbook touches only `AGENTS.md`, each component `AGENTS.md` it creates, the new `docs/` page, the
+long-form communication rules file and `CONVENTIONS.md` (new, or completed in place). It also touches a vendor
+pointer file or the second rules file, but only where the owner agreed. A renumbering commit (Step 15) reverts alone
+and restores that section's old numbering. A conventions commit (Step 16) reverts alone too.
 
 ## Do-not-do
 
@@ -643,6 +673,14 @@ python3 implement/tools/progress.py pref set agents_md.conventions create \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --commit <sha> --debt "what=conventions items missing (testing),count=1" --note "owner declined the testing item"
+# Component files (Step 10): one commit per component that differs; the note names each component that does not:
+python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
+  --commit <sha of api/AGENTS.md> --verification-command "ls api/AGENTS.md; engine AGT-02" \
+  --verification-result "api differs (pyproject.toml beside package.json): file written" \
+  --note "web: same manifest as the root, root runner, no boundary of its own; no file"
+# Only when the owner asked to leave component files out:
+python3 implement/tools/progress.py pref set agents_md.components skip \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```
 
 T7 is one theme with two playbooks: run this one and [`add-deny-rules`](add-deny-rules.md) on the same branch, and
