@@ -9,8 +9,7 @@ This skill takes a **final, owner-confirmed audit report** (built by the [audit 
 and closes its confirmed findings in the audited repository. It works one theme at a time; each theme is one
 branch and, when the owner allows it, one pull request. It never merges. Everything a later session needs to
 resume lives in the state file in the audit workspace, the folder that holds the report, outside the repository.
-The [state contract](state.md) describes it. To start a run, give
-the agent [`prompts/kickoff.md`](prompts/kickoff.md).
+The [state contract](state.md) describes it. To start a run, give the agent [`prompts/kickoff.md`](prompts/kickoff.md).
 
 ## When to use it
 
@@ -21,8 +20,9 @@ resume such a run. Do not use it to audit: a report that is not `final` goes bac
 
 These apply through every stage, without exception:
 
-- **Act only on findings the person confirmed.** Only findings with disposition `confirmed` or `edited` are
-  queued. A finding the audit marked `rejected` is never queued.
+- **Act only on confirmed findings and the baseline list.** Only findings with disposition `confirmed` or `edited`
+  are queued. A finding the audit marked `rejected` is never queued. A practice of the baseline list (`baseline.json`)
+  is worked too, unless the owner opts out at triage ([ADR 0009](docs/architecture/adrs/0009-baseline-practices.md)).
 - **Skipped is final.** A finding the owner skipped in the state file is never proposed again, in any stage
   or session, unless the owner unskips it. Only the owner skips or defers. See the
   [state contract](state.md#skip-defer-and-preferences).
