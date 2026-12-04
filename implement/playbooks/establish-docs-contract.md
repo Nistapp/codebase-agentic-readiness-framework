@@ -7,8 +7,8 @@
 
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
-checked. Scratch work stays out of version control. Structural traps (very large files, binaries) are listed,
-not moved.
+checked. New pages start from the page templates in `docs/templates/`. Scratch work stays out of version control.
+Structural traps (very large files, binaries) are listed, not moved.
 
 ## Checks resolved
 
@@ -53,6 +53,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   `baseline.scratch-dir`, also when `DOC-03` passed because no scratch directory exists. The item is `apply`, asked
   once in the triage baseline block; `skip` only when the owner opts out. Its own command in
   [`baseline.json`](../baseline.json) shows the ignore rule and the tracked files under `artefacts/`.
+- The page-templates step (Steps 11) has no check of its own. It runs for the baseline item
+  `baseline.docs-templates`, with or without a finding. The item is `apply`, asked once in the triage baseline block;
+  `skip` only when the owner opts out. Its own command in [`baseline.json`](../baseline.json) lists the four page
+  templates in `docs/templates/`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding that says "no `docs/` directory" can be stale: an
   earlier theme or an audit-report commit may have created `docs/`. The engine passes DOC-01 on any Markdown file under
   `docs/`, so the report folders alone make it pass. Add the index to the folder that exists; never create a second
@@ -384,7 +388,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
     A section is dense when it has a paragraph of more than three sentences, or a table cell of more than one
     sentence. Leave the README's landing-page parts in place: what the project is, the setup command, how to start it,
     and links into `docs/`.
-    1. **Pick the page type.** Move one section, by its content:
+    1. **Pick the page type.** Move one section, by its content. Start from the matching page template in
+       `docs/templates/` (step 11); without one, from the greenfield file it copies:
        - Deployment and operations go to a how-to page, from the greenfield
          [`how-to-template.md`](../../greenfield/templates/docs/templates/how-to-template.md).
        - Settings go to a reference page, from the greenfield
@@ -425,6 +430,24 @@ They stay here so a repository that has one has a procedure, and so the re-audit
     - A fact in the section stays as written. If the section has a gap or a doubt, ask the owner. Rewording is not
       moving.
     - The new page follows the style guide: form follows content, and the plain language rules of step 3.
+11. **Page templates (`baseline.docs-templates`).** No check asks for this step; it runs for the baseline item
+    `baseline.docs-templates`. Set the item `in_progress` and run its own command first. When all four files exist,
+    end the item `done` with no commit. Make the commit right after row 1, so the style guide of step 3 finds them.
+    - **Copy the missing files.** Copy each greenfield page template the target lacks into its `docs/templates/`:
+      [`adr-template.md`](../../greenfield/templates/docs/templates/adr-template.md),
+      [`architecture-doc-template.md`](../../greenfield/templates/docs/templates/architecture-doc-template.md),
+      [`how-to-template.md`](../../greenfield/templates/docs/templates/how-to-template.md) and
+      [`reference-template.md`](../../greenfield/templates/docs/templates/reference-template.md).
+      The greenfield scaffold ships the same four files.
+    - **Copy each file whole.** Keep its bracketed slots: the writer of each new page fills them. A path that names
+      the scaffold's layout becomes the target's, as in step 3. An example is the ADR policy page of step 4.
+    - **Never overwrite.** A file that already exists keeps its text, also when its name matches. Copy only the rest.
+    - **One templates home.** The target may keep its page templates in another folder. Then create no second one:
+      the item does not apply (its `not_applicable_when`). Tell the owner, and change nothing.
+
+    The full style guide of step 3 says that new pages start from `docs/templates/`, and step 10 picks its pages
+    there. The engine sets `docs/templates/` aside as carried data, so no check reads the copies. The lint and prose
+    baselines of step 8 count them, because this commit comes first.
 
 ### Gradle and Quarkus
 
@@ -468,10 +491,12 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 17 | Third-party notice entry for the copy (only where the repository keeps such a list) | `DOC-05` | hand |
 | 18 | Prose ratchet: the runner command and the full-tree run (same condition as 16) | `DOC-05` | wiring |
 | 19 | Prose runs in the docs CI job (same condition as 16) | `DOC-05` | wiring |
+| 20 | Page templates: the greenfield `docs/templates/` files the target lacks, none overwritten (default: `baseline.docs-templates`; none when all four exist) | - | bulk |
 
-Two rows come before the step that would place them. Row 4 follows row 3, because step 9 runs right after step 3.
+Three rows come before the step that would place them. Row 4 follows row 3, because step 9 runs right after step 3.
 Row 11 follows the docs pages and the index, so each moved section joins `docs/README.md`. It comes before row 12,
-so the lint and prose baselines (rows 13 and 18) count the new pages.
+so the lint and prose baselines (rows 13 and 18) count the new pages. Row 20 follows row 1, so the style guide of
+row 2 and the pages of row 11 find the templates. The baselines count them too.
 
 ## Continue on error
 
@@ -513,6 +538,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | DOC-05 | `grep -n -i 'plain language\|diagram' docs/STYLE_GUIDE.md`; the engine's DOC-05 | Both sections present; no cited line on a page this theme wrote; `PASS`, or `partial` with the counts as debt |
 | DOC-05 links | With `docs.plain_language_home=communication`: `test -f docs/<communication file>` and `grep -n -i 'plain.language\|diagram' docs/<communication file>` | The file each link line names exists and has both sections, and each link's anchor matches one of those headings. With `style_guide`: the full rules are in the style guide |
 | DOC-03 | `git ls-files artefacts artifacts` and `git check-ignore -v artefacts/x` | Default: the scratch directory exists, the rule matches, and nothing is tracked there but its `.gitkeep`. With `baseline.scratch-dir=skip` and no finding: no scratch directory, or nothing tracked and the rule matches |
+| Page templates | `ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md`; `git diff --numstat <base> -- docs/templates/` | Default: all four files exist, and a file that existed before shows no changed line. With `baseline.docs-templates=skip`, or templates kept in another folder: no change under `docs/templates/` |
 | DOC-04 | List `docs/architecture/adrs/`; read `docs/architecture/adrs/README.md`; `grep -n -i 'adr' <instruction file>` | At least one numbered file; the index links every numbered file by path, the template included; the ADR policy page exists and the instruction file names it |
 | NAV-01 | Read the components table in the overview | Every declared component listed with its manifest path |
 | NAV-02 | Read the entry-points list | Each entry point is a real path (check with `test -f`) |
@@ -546,6 +572,7 @@ both with owner consent. `git revert` returns them.
   [`ADR_POLICY.md`](../../greenfield/templates/docs/ADR_POLICY.md#rules).
 - Do not move, resize, delete or untrack files for NAV-03.
 - Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
+- Do not overwrite or edit a page template the target already has, and do not create a second templates folder.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -587,6 +614,8 @@ python3 implement/tools/progress.py set-status baseline.plain-language done --wo
   --commit <sha> --verification-result "Plain language and Diagrams headings found in docs/STYLE_GUIDE.md"
 python3 implement/tools/progress.py set-status baseline.scratch-dir done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-result "artefacts/scratch.md matched by .gitignore; only artefacts/.gitkeep tracked"
+python3 implement/tools/progress.py set-status baseline.docs-templates done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result "the four page templates present in docs/templates/; none overwritten"
 python3 implement/tools/progress.py pref set docs.prose_check <template|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> \

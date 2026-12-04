@@ -420,5 +420,25 @@
       "EXEC-08",
       "DOC-05"
     ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "establish-docs-contract/row-20",
+    "intent": "Page templates that new pages start from, as the full style guide of row 2 says. The engine sets docs/templates/ aside as carried data, so no check reads them; that is intended for a template.",
+    "note": "For the baseline item baseline.docs-templates (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Copies only the files the target lacks, whole, never overwriting one that exists; a target that keeps its templates in another folder gets none. Greenfield already ships the same four files (moves/templates.json, greenfield/docs/templates/*).",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 20,
+      "step": "Step 11"
+    },
+    "to": [
+      "docs/templates/adr-template.md",
+      "docs/templates/architecture-doc-template.md",
+      "docs/templates/how-to-template.md",
+      "docs/templates/reference-template.md"
+    ]
   }
 ]

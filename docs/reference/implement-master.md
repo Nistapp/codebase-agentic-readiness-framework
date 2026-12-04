@@ -278,8 +278,8 @@ Full playbook: [`add-baselines-and-ratchet.md`](../../implement/playbooks/add-ba
 
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
-checked. Scratch work stays out of version control. Structural traps (very large files, binaries) are listed,
-not moved.
+checked. New pages start from the page templates in `docs/templates/`. Scratch work stays out of version control.
+Structural traps (very large files, binaries) are listed, not moved.
 
 | Check | What the playbook does |
 |---|---|
@@ -306,6 +306,7 @@ not moved.
   [`ADR_POLICY.md`](../../greenfield/templates/docs/ADR_POLICY.md#rules).
 - Do not move, resize, delete or untrack files for NAV-03.
 - Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
+- Do not overwrite or edit a page template the target already has, and do not create a second templates folder.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -519,6 +520,7 @@ checked by its own command, since no finding exists for the re-audit to confirm.
 | "Plain language" and "Diagrams" sections in the style guide, and the prose check that holds the docs to them | [`establish-docs-contract`](#establish-docs-contract) | [step 3](../../implement/playbooks/establish-docs-contract.md#steps) | `grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md` | The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding). |
 | A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git | [`establish-docs-contract`](#establish-docs-contract) | [step 7](../../implement/playbooks/establish-docs-contract.md#steps) | `git check-ignore -v artefacts/scratch.md && git ls-files artefacts` | The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored. |
 | An .editorconfig whose indent, line length and line ending follow the formatter's own settings | [`configure-quality-tools`](#configure-quality-tools) | [step 7](../../implement/playbooks/configure-quality-tools.md#steps) | `grep -n -E '^[[:space:]]*(indent_style\|indent_size\|max_line_length\|end_of_line)[[:space:]]*=' .editorconfig` | The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes. |
+| Page templates in docs/templates/: the ADR, architecture, how-to and reference templates that new pages start from | [`establish-docs-contract`](#establish-docs-contract) | [step 11](../../implement/playbooks/establish-docs-contract.md#steps) | `ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md` | The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home. |
 
 ## Checks with no playbook
 

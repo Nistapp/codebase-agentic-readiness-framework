@@ -32,6 +32,14 @@
       "step": "7",
       "verify": "grep -n -E '^[[:space:]]*(indent_style|indent_size|max_line_length|end_of_line)[[:space:]]*=' .editorconfig",
       "not_applicable_when": "The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes."
+    },
+    {
+      "key": "docs-templates",
+      "title": "Page templates in docs/templates/: the ADR, architecture, how-to and reference templates that new pages start from",
+      "playbook": "establish-docs-contract",
+      "step": "11",
+      "verify": "ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md",
+      "not_applicable_when": "The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home."
     }
   ]
 }
