@@ -141,6 +141,31 @@ the note and logs "note added"; without `--note` it is refused.
 - Every transition MUST record who made it (`owner` or `agent`), the date and, for `skipped`, `deferred`,
   `failed` and `blocked`, a reason.
 
+## Baseline items
+
+A baseline item is a work item with no finding ID. It comes from a practice of the baseline list, `baseline.json`,
+not from the audit report ([ADR 0009](docs/architecture/adrs/0009-baseline-practices.md)). The state keeps it in its
+own list, `baseline`, apart from `items`.
+
+- **The owner's answer makes it.** At triage the owner answers each practice once, with the preference
+  `baseline.<key>`: `apply` (the default) or `skip`. `progress.py pref set` refuses a key that is not on the list,
+  and any other value. `apply` makes a `queued` item. `skip` makes a `skipped` item that keeps the owner's reason.
+- **It carries its practice.** The item copies the key, the title, the playbook, the step and the verification
+  command from the list. It works in the theme of its playbook. Its ID on the command line is `baseline.<key>`.
+- **It moves like an item.** `set-status baseline.<key> <status>` follows the state diagram above, with the same
+  rules for debt, a reason and `--note`. A baseline item is never `deferred`.
+- **Its own command proves it.** No finding exists for the re-audit to confirm. So `done` needs a verification
+  whose command is the item's own command. Give `--verification-result` alone and the tool records the item's
+  command; another command is refused.
+- **The owner changes the answer with the preference.** `pref set baseline.<key> skip` skips a `queued` item, and
+  `apply` brings a skipped one back to `queued`. `pref unset` drops a `queued` or `skipped` item, so the next
+  session asks again. Once the work has started, the answer stays: each change is refused. `skip`, `unskip`, `defer`
+  and `undefer` take finding IDs only.
+- **A resumed run asks only what is open.** `progress.py show` lists the practices with no answer in
+  `data.baseline.unanswered`. A session asks those and never asks again a practice the owner answered.
+- The Markdown view shows each baseline item in its theme's table, after the findings, marked as a baseline
+  practice. A skipped one is also listed under "Skipped".
+
 ## Skip, defer and preferences
 
 - **Skip.** Only the owner skips. A session MUST NOT skip a finding on its own judgment, and MUST NOT propose
@@ -156,6 +181,9 @@ the note and logs "note added"; without `--note` it is refused.
   one value. When the owner was asked and has no preference, record the value `none` with the owner's
   words as the reason (`pref set tool.formatter none --reason "..." --by owner`), so the question is not asked
   again.
+- **Baseline answers.** The key `baseline.<key>` answers a practice of the baseline list, with the value `apply` or
+  `skip`, and makes its [baseline item](#baseline-items). Two keys under `baseline.` stay ordinary preferences of
+  the `add-baselines-and-ratchet` playbook: `baseline.form` and `baseline.exception.<what>`.
 - **Approved dependencies and accepted gate changes.** Two keys are lists that `check_gates.py` reads at theme
   close, separated by commas or white space. `dependencies.approved` names each dependency the owner approved.
   `gates.accepted` holds the path globs whose weakened-gate findings the owner chose. See
@@ -185,10 +213,14 @@ beside it.
 
 The schema subset cannot express these rules, so `progress.py` checks them on every read and write:
 
-- `skipped`, `deferred`, `failed` and `blocked` need a `reason`; `skipped` and `deferred` need `by: owner`.
+- `skipped`, `deferred`, `failed` and `blocked` need a `reason`; `skipped` and `deferred` need `by: owner`. This
+  holds for a baseline item too.
 - An item with `debt` is never `done`.
 - A finding appears once, in `items` or in `not_queued`.
 - `themes` holds T1 to T8, each once, in order; preference keys and source report paths are unique.
+- The list `baseline` is there only once the owner answered a practice. A baseline item's key is unique there.
+  Each item has its preference `baseline.<key>`: `skip` for a `skipped` item and `apply` for any other status.
+  Each baseline preference has its item. A `done` baseline item holds a verification with its own command.
 
 The tools write the framework commits (`framework.revision`, `last_framework.revision`) and each source report's
 `git_sha` as 12 lower-case hex digits, as the report does: a full id has the shape secret scanners read as a token.

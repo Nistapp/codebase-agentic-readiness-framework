@@ -153,6 +153,35 @@ class ReadinessStateSchemaCase(unittest.TestCase):
                 errors = progress.state_errors(document)
                 self.assertTrue(any(expected in error for error in errors), errors)
 
+    def test_the_optional_baseline_list_holds_baseline_items_with_no_finding(self) -> None:
+        document = copy.deepcopy(self.example)
+        self.assertNotIn("baseline", document, "a state with no answered practice has no baseline list")
+        document["preferences"].append(
+            {"key": "baseline.ci", "value": "apply", "reason": "r", "by": "owner", "date": "2026-11-01", "phase": "s1"}
+        )
+        document["baseline"] = [
+            {
+                "key": "ci",
+                "title": "A CI workflow runs the gate",
+                "playbook": "add-ci-parity",
+                "step": "2",
+                "verify": "test -f ci.yml",
+                "theme": "T4",
+                "status": "done",
+                "by": "agent",
+                "date": "2026-11-01",
+                "reason": None,
+                "commits": ["aaaabbbbcccc"],
+                "verification": {"command": "test -f ci.yml", "result": "exit 0"},
+                "debt": [],
+                "notes": "",
+            }
+        ]
+        self.assertEqual(self.schema_messages(document), [])
+        self.assertEqual(progress.state_errors(document), [])
+        document["baseline"][0]["finding"] = "F-001"
+        self.assertTrue(any(m.startswith("/baseline/0: unexpected property") for m in self.schema_messages(document)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:codebase-agentic-readiness-framework:readiness-state:0.3",
   "title": "Readiness state",
-  "description": "The implement recipe's per-repository state: which audit findings are queued, done, partial, skipped or deferred, the owner's preferences, each theme's branch and PR, and a log. It lives in the workspace, the folder of the final audit report, outside the target, as <label>-agentic-readiness-state.json, and is written only by tools/progress.py. The rules the subset cannot express (a reason for some statuses, unique ids, the theme of each check) are checked by progress.py; they are listed in SCHEMA.md and implement/state.md.",
+  "description": "The implement recipe's per-repository state: which audit findings are queued, done, partial, skipped or deferred, the baseline items the owner answered, the owner's preferences, each theme's branch and PR, and a log. It lives in the workspace, the folder of the final audit report, outside the target, as <label>-agentic-readiness-state.json, and is written only by tools/progress.py. The rules the subset cannot express (a reason for some statuses, unique ids, the theme of each check) are checked by progress.py; they are listed in SCHEMA.md and implement/state.md.",
   "type": "object",
   "required": ["schema_version", "repo", "framework", "last_framework", "source_reports", "preferences", "themes", "items", "not_queued", "log"],
   "additionalProperties": false,
@@ -168,6 +168,14 @@
       "maxItems": 1000,
       "items": {
         "$ref": "#/$defs/item"
+      }
+    },
+    "baseline": {
+      "description": "The baseline items: one per practice of the baseline list that the owner answered with the preference baseline.<key> (apply or skip). A baseline item has no finding ID. The list is absent until the first answer.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/baselineItem"
       }
     },
     "not_queued": {
@@ -343,50 +351,151 @@
         },
         "verification": {
           "description": "The command that verifies the check and what it gave, or null before it has run.",
-          "type": ["object", "null"],
-          "required": ["command", "result"],
-          "additionalProperties": false,
-          "properties": {
-            "command": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 500
-            },
-            "result": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 500
-            }
-          }
+          "$ref": "#/$defs/verification"
         },
         "debt": {
-          "description": "What the repository does not pass yet, counted. An item with debt is partial, never done.",
-          "type": "array",
-          "maxItems": 20,
-          "items": {
-            "type": "object",
-            "required": ["what", "count", "baseline_file"],
-            "additionalProperties": false,
-            "properties": {
-              "what": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "baseline_file": {
-                "type": ["string", "null"],
-                "minLength": 1,
-                "maxLength": 1000
-              }
-            }
-          }
+          "$ref": "#/$defs/debt"
         },
         "notes": {
           "description": "Free text. For an edited finding it starts with the audit's disposition_note, so the owner's edit reaches the playbook.",
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "verification": {
+      "description": "A verification command and what it gave, or null before it has run.",
+      "type": ["object", "null"],
+      "required": ["command", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "debt": {
+      "description": "What the repository does not pass yet, counted. An item with debt is partial, never done.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["what", "count", "baseline_file"],
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baseline_file": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "baselineItem": {
+      "description": "One practice of the baseline list (implement/baseline.json, implement ADR 0009) that the owner answered: a work item with no finding ID. Its fields key, title, playbook, step and verify are copied from the list when the owner answers.",
+      "type": "object",
+      "required": [
+        "key",
+        "title",
+        "playbook",
+        "step",
+        "verify",
+        "theme",
+        "status",
+        "by",
+        "date",
+        "reason",
+        "commits",
+        "verification",
+        "debt",
+        "notes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "The practice's key on the baseline list. The item's ID, and the owner's preference, is baseline.<key>.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "maxLength": 40
+        },
+        "title": {
+          "description": "The practice in a few words, as triage and the pull request name it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "playbook": {
+          "description": "The playbook that applies the practice, without .md.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 80
+        },
+        "step": {
+          "description": "The step of the playbook that applies the practice.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verify": {
+          "description": "The command that shows the practice is in place. A done item records this command and its result: no finding exists for the re-audit to confirm.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "theme": {
+          "description": "The theme of the playbook: the theme whose branch applies the practice.",
+          "$ref": "#/$defs/themeId"
+        },
+        "status": {
+          "description": "An item's status, but never deferred: the owner applies or skips a practice.",
+          "enum": ["queued", "in_progress", "done", "partial", "failed", "blocked", "skipped"]
+        },
+        "by": {
+          "description": "Who made the last transition.",
+          "enum": ["owner", "agent"]
+        },
+        "date": {
+          "description": "When the last transition was made.",
+          "$ref": "#/$defs/date"
+        },
+        "reason": {
+          "description": "Why the item has its status. progress.py requires it for skipped, failed and blocked.",
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "commits": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/sha"
+          }
+        },
+        "verification": {
+          "description": "The item's own verification command and what it gave, or null before it has run.",
+          "$ref": "#/$defs/verification"
+        },
+        "debt": {
+          "$ref": "#/$defs/debt"
+        },
+        "notes": {
+          "description": "Free text.",
           "type": "string",
           "maxLength": 2000
         }

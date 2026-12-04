@@ -1056,8 +1056,9 @@ folder from the import path and the import of `_common` fails).
 
 Creates the implement recipe's state for a target from a final audit report. It records the SHA-256 of the report
 file in `source_reports[].sha256`. It summarises the state, renders its Markdown view, and applies the validated
-changes to it: status transitions, skip and defer, preferences and theme progress. It writes only in the
-**workspace**: the folder of the report given to `init`, which must be outside the target. It writes nothing inside
+changes to it: status transitions, skip and defer, preferences and theme progress. It also records the baseline
+items. It writes only in the **workspace**: the folder of the report given to `init`, which must be outside the
+target. It writes nothing inside
 the target ([ADR 0004](../../implement/docs/architecture/adrs/0004-implement-state-lives-in-the-audit-workspace.md)).
 `adopt` moves a state that an earlier release kept in the target into a workspace. The source is
 [`progress.py`](../../implement/tools/progress.py); the format is
@@ -1071,10 +1072,11 @@ python3 implement/tools/progress.py init --report REPORT --target REPO [--defaul
 python3 implement/tools/progress.py adopt --target REPO --workspace DIR --phase PHASE [--label LABEL] [--date YYYY-MM-DD]
 python3 implement/tools/progress.py show --workspace DIR [--label LABEL] [--json]
 python3 implement/tools/progress.py render --workspace DIR [--label LABEL]
-python3 implement/tools/progress.py set-status FINDING STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD --verification-result TEXT] [--debt what=TEXT,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT] [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]
+python3 implement/tools/progress.py set-status FINDING|baseline.KEY STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD --verification-result TEXT] [--debt what=TEXT,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT] [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]
 python3 implement/tools/progress.py skip|defer FINDING --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py unskip|undefer FINDING --by owner --workspace DIR --phase PHASE [--reason TEXT] [--render]
 python3 implement/tools/progress.py pref set KEY VALUE --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
+python3 implement/tools/progress.py pref set baseline.KEY apply|skip --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py pref unset KEY --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py theme THEME --status branch_open|pr_open|merged [--branch B] [--pr N] [--merged-sha SHA] --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py accept-lost THEME --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
@@ -1096,12 +1098,12 @@ python3 implement/tools/progress.py --describe
 | `--date` | `init`, `adopt` and every write: the date recorded on the items and the log, `YYYY-MM-DD`. Default: today, UTC. |
 | `--framework-rev` | `init`: the framework commit to record, cut to 12 digits. Default: the framework checkout's `HEAD`, or null outside one. |
 | `--label` | Every command but `init`: which state to use when the folder holds more than one. For `adopt`, the folder is the target's `docs/agentic-readiness/`. |
-| `FINDING STATUS` | `set-status`: the item and the status to move it to. The move must be in the state diagram of the [state contract](../../implement/state.md#item-statuses). `skipped`, `deferred` and the moves back out of them have their own commands. |
+| `FINDING STATUS` | `set-status`: the item and the status to move it to. The move must be in the state diagram of the [state contract](../../implement/state.md#item-statuses). `skipped`, `deferred` and the moves back out of them have their own commands. `baseline.KEY` names a [baseline item](../../implement/state.md#baseline-items) in place of a finding. Its `done` needs the result of its own verification command; `--verification-result` alone records that command. The owner skips it or brings it back with its preference, never with `skip` or `unskip`. |
 | `--commit` | `set-status`: a commit SHA to add to the item (repeatable), 7 to 40 digits, stored cut to 12. |
 | `--verification-command`, `--verification-result` | `set-status`: the verification and what it gave; given together. `done` needs one. |
 | `--debt`, `--clear-debt` | `set-status`: record debt (repeatable; same `what` replaces) or drop it. `partial` needs debt; `done` needs none. |
 | `--reason` | The reason. Required by `failed`, `blocked`, `skip`, `defer`, `pref`, `accept-lost` and `accept-ref`. |
-| `KEY VALUE` | `pref set`: a lower-case key (letters, digits, dot, underscore, hyphen; at most 64) and its value. The value `none` records that the owner was asked and has no preference. |
+| `KEY VALUE` | `pref set`: a lower-case key (letters, digits, dot, underscore, hyphen; at most 64) and its value. The value `none` records that the owner was asked and has no preference. `baseline.KEY` answers a practice of the baseline list (`implement/baseline.json`, [ADR 0009](../../implement/docs/architecture/adrs/0009-baseline-practices.md)) with `apply` or `skip`; the tool refuses a key that is not on the list. `apply` queues a baseline item and `skip` records it as skipped, with the reason. `pref unset` drops an item that is `queued` or `skipped`; once its work has started, the answer stays. `baseline.form` and `baseline.exception.<what>` stay ordinary preferences. |
 | `--note` | `set-status`: text appended to the item's notes. When the item already has the given status, this is the only effect (the note and any `--commit` are added and the log says "note added"); without `--note` that case is refused. |
 | `--by` | Who decided, `owner` or `agent` (default `agent`). `skip`, `unskip`, `defer`, `undefer`, `pref`, `accept-lost` and `accept-ref` refuse anything but `owner`: the agent relays the owner's answer; the tool cannot see who is typing. |
 | `--phase` | Every write: the step recorded in the log entry and on the item or preference. |
@@ -1119,6 +1121,8 @@ the count per status and the `not_queued` count, with `versions` as [`check_drif
 
 - the counts per status and per theme (`items`, and `open`: neither `done` nor `skipped`);
 - the skipped finding ids, and the number of preferences, debt entries and log entries;
+- `baseline`: the number of baseline items, their count per status, the skipped ones, and `unanswered`, the keys
+  `baseline.<key>` of the practices on the list that the owner has not answered yet;
 - `versions`: the framework that created the state (`created`), the one that last wrote it (`last`) and these
   tools (`tools`);
 - `next`: where a session goes on, worked out from the state alone. `stage` and `step` name a step of
@@ -1128,8 +1132,9 @@ the count per status and the `not_queued` count, with `versions` as [`check_drif
 
   | The state | `stage`, `step` |
   |---|---|
-  | An item is `in_progress` (the lowest finding id is named) | 3, 4: resume it on its theme's branch |
+  | An item is `in_progress` (the lowest finding id is named, then a baseline item) | 3, 4: resume it on its theme's branch |
   | No theme has started and no `ci.pr_by_agent` preference is recorded | 1, 1: triage |
+  | No theme has started and a practice of the baseline list has no answer | 1, 1: triage the baseline block |
   | A `branch_open` theme has `queued` items of its own | 3, 4: go on with them |
   | A theme is `branch_open` or `pr_open` | 2, 1: check whether it merged; `theme` is the theme after that |
   | The rule below picks a theme | 2, 2: plan it |
@@ -1142,7 +1147,7 @@ the count per status and the `not_queued` count, with `versions` as [`check_drif
   "`EXEC-03` Non-interactive setup path" and "`TST-01` Test verb exists, suite non-empty". T7 works "`EXEC-06`
   Documented commands resolve". Such an item counts for neither test, and is resumed in that playbook's theme. The
   list comes from the catalogue's `playbooks` and `THEMES` in `progress.py`. A playbook belongs to the theme that
-  owns most of its checks.
+  owns most of its checks. A baseline item counts in the theme of its playbook, like an item of that theme.
 
 `adopt` writes both state files into the workspace, and copies each source report and the `.md` beside it there.
 It rewrites each `source_reports[].path` to the file name and appends the log entry `State adopted from <path>.`
@@ -1237,6 +1242,11 @@ says so with `accept-ref`.
 | `REF is not a recorded ref; ...` / `REF still holds its recorded tip ...` | Nothing waits for the owner; go on. |
 | `the target is not the top folder of a git work tree: ...` | Pass the repository's root folder to `--target`. |
 | `the report has findings on checks with no theme: ...` | Add the checks to `THEMES` in `progress.py`. |
+| `baseline.KEY is not on the baseline list` / `baseline.KEY takes apply or skip, not ...` | Answer a practice the list holds; the hint names each key. |
+| `no baseline item for baseline.KEY` | The owner answers the practice first: `pref set baseline.KEY apply --by owner`. |
+| `baseline.KEY is verified by its own command, not ...` | Run the item's own command and give its result with `--verification-result`. |
+| `baseline.KEY is ...: its work has started, so the owner's answer stays` | Finish the item, or end it `failed` or `blocked` with a reason. |
+| `... takes a finding; the owner answers the baseline item ... with its preference` | Use `pref set baseline.KEY skip` or `apply` with `--by owner`. |
 | `no state in ...` | Run `init` first. |
 | `N states in ...; pick one with --label` | Pass `--label`. |
 | `the state is not valid: N errors` | Fix each entry in `data.errors`; `schema:` errors come from the schema, `rule:` errors from the rules of the [state contract](../../implement/state.md). |

@@ -8,7 +8,7 @@ from __future__ import annotations
 import textwrap
 from typing import Any, Mapping, Sequence
 
-from _progress_state import _finding_order, state_names, status_counts
+from _progress_state import _finding_order, item_name, state_names, status_counts
 
 
 def cell(text: object) -> str:
@@ -52,6 +52,17 @@ def named_check(check_id: str, titles: Mapping[str, str]) -> str:
     return f"{code(check_id)} {cell(title)}" if title else code(check_id)
 
 
+#: The check cell of a baseline item, which has no finding and no check: it marks the row as a baseline practice.
+BASELINE_MARK = "baseline practice"
+
+
+def work_check(item: Mapping[str, Any], titles: Mapping[str, str]) -> str:
+    """The check cell of a work item: the named check of a finding, or the mark and title of a baseline practice."""
+    if "finding" in item:
+        return named_check(item["check"], titles)
+    return f"{BASELINE_MARK}: {cell(item['title'])}"
+
+
 def _table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
     lines += ["| " + " | ".join(row) + " |" for row in rows]
@@ -69,6 +80,10 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
     label = state["repo"]["label"]
     json_name, _ = state_names(label)
     items = sorted(state["items"], key=lambda item: (item["theme"], _finding_order(item["finding"])))
+    # Baseline items (implement ADR 0009) have no finding: each is named baseline.<key> and marked as a baseline
+    # practice in the tables, after the findings of its theme. A state with none renders as it always did.
+    extras = sorted(state.get("baseline", []), key=lambda item: (item["theme"], item_name(item)))
+    work = items + extras
     themes = sorted(state["themes"], key=lambda theme: theme["id"])
     titles = {theme["id"]: theme["title"] for theme in themes}
 
@@ -106,7 +121,8 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
     out += _table(
         ("Status", "Items"),
         [(status, str(count)) for status, count in counts.items()]
-        + [("total", str(len(items))), ("not queued (rejected in the audit)", str(len(state["not_queued"])))],
+        + [("total", str(len(items))), ("not queued (rejected in the audit)", str(len(state["not_queued"])))]
+        + ([("baseline practices (no finding; see each theme)", str(len(extras)))] if extras else []),
     )
     out += ["", "## Preferences", ""]
     preferences = sorted(state["preferences"], key=lambda preference: preference["key"])
@@ -137,8 +153,8 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
                 theme["id"],
                 cell(theme["title"]),
                 theme["status"],
-                str(sum(item["theme"] == theme["id"] for item in items)),
-                str(sum(item["theme"] == theme["id"] and item["status"] not in ("done", "skipped") for item in items)),
+                str(sum(item["theme"] == theme["id"] for item in work)),
+                str(sum(item["theme"] == theme["id"] and item["status"] not in ("done", "skipped") for item in work)),
                 cell(theme["phase"]),
                 code(theme["branch"]),
                 f"#{theme['pr']}" if theme["pr"] is not None else "-",
@@ -150,10 +166,14 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
     out += ["", "## Items by theme"]
     for theme in themes:
         mine = [item for item in items if item["theme"] == theme["id"]]
+        practices = [item for item in extras if item["theme"] == theme["id"]]
         out += ["", f"### {theme['id']} {cell(titles[theme['id']])}", ""]
-        if not mine:
+        if not mine and not practices:
             out.append("No items.")
             continue
+        practice_rows = [
+            (item_name(i), BASELINE_MARK, "-", i["status"], i["by"], i["date"], cell(i["title"])) for i in practices
+        ]
         out += _table(
             ("Finding", "Check", "Severity", "Status", "By", "Date", "Statement"),
             [
@@ -167,13 +187,19 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
                     cell(i["statement"]),
                 )
                 for i in mine
-            ],
+            ]
+            + practice_rows,
         )
         details = [item for item in mine if item["reason"] or item["notes"] or item["commits"] or item["verification"]]
-        if details:
+        if details or practices:
             out.append("")
-        for item in details:
+        for item in details + practices:
             parts = []
+            if "finding" not in item:
+                parts.append(
+                    f"baseline practice: playbook {code(item['playbook'])}, step {cell(item['step'])}; "
+                    f"verified by {code(item['verify'])}"
+                )
             if item["reason"]:
                 parts.append(f"reason: {cell(item['reason'])}")
             if item["notes"]:
@@ -183,17 +209,17 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
             if item["verification"]:
                 verification = item["verification"]
                 parts.append(f"verification: {code(verification['command'])} gave {cell(verification['result'])}")
-            out.append(bullet(f"**{item['finding']}**: " + "; ".join(parts)))
+            out.append(bullet(f"**{item_name(item)}**: " + "; ".join(parts)))
     for heading, status in (("Skipped", "skipped"), ("Deferred", "deferred")):
-        chosen = [item for item in items if item["status"] == status]
+        chosen = [item for item in work if item["status"] == status]
         out += ["", f"## {heading}", ""]
         if chosen:
             out += _table(
                 ("Finding", "Check", "Theme", "Reason", "By", "Date"),
                 [
                     (
-                        i["finding"],
-                        named_check(i["check"], checks),
+                        item_name(i),
+                        work_check(i, checks),
                         named_theme(i["theme"]),
                         cell(i["reason"]),
                         i["by"],
@@ -205,14 +231,14 @@ def render_markdown(state: dict[str, Any], checks: Mapping[str, str]) -> str:
         else:
             out.append("None.")
     out += ["", "## Debt", ""]
-    debt = [(item, entry) for item in items for entry in item["debt"]]
+    debt = [(item, entry) for item in work for entry in item["debt"]]
     if debt:
         out += _table(
             ("Finding", "Check", "What", "Count", "Baseline file"),
             [
                 (
-                    item["finding"],
-                    named_check(item["check"], checks),
+                    item_name(item),
+                    work_check(item, checks),
                     cell(entry["what"]),
                     str(entry["count"]),
                     code(entry["baseline_file"]),
