@@ -38,7 +38,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   docs CI job), `agents_md.pointer_section` (where the one instruction-file line goes), `docs.prose_check`
   (`template` or `skip`; default `template`; Inputs 6) and `docs.prose_check_licence` (Inputs 6),
   `docs.style_guide_update` (`yes` or `no`; default `yes`; Inputs 8),
-  `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9), `agents_md.comm_long_form` (`no` is the
+  `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9),
+  `docs.ci_gate` (`yes` or `no`; default `yes`; Inputs 10), `agents_md.comm_long_form` (`no` is the
   owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
   `extra.*`.
@@ -132,6 +133,16 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    sections of the README into `docs/` pages, one section per commit? a. `ask` (default): list the dense sections in
    Steps 10, then record the owner's answer as `yes` or `no`; b. `yes`: split, one section per commit; c. `no`: record
    the answer and change nothing. Record the answer with `pref set docs.split_readme`.
+10. **Docs job in the merge gate** (`docs.ci_gate`). Ask only when the repository has a merge-gate job: the
+    aggregate job that the platform requires (see [`add-ci-parity`](add-ci-parity.md#steps) Steps 5). One question,
+    as a [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests): may the merge gate
+    require the docs job? Show the job and the gate's `needs` list with the question.
+    - a. **Require it (default).** Record `docs.ci_gate=yes`. The docs job joins the gate's `needs` in the same
+      commit (Steps 8, item 3). The lint and prose runs are ratchets, so the job fails only on new violations.
+    - b. **No.** Only when the owner asks for it. Record `docs.ci_gate=no`, with the owner's words as the reason.
+      The docs job stays advisory, outside the gate's `needs`.
+
+    Record the answer with `pref set docs.ci_gate`.
 
 ## Steps
 
@@ -276,9 +287,23 @@ They stay here so a repository that has one has a procedure, and so the re-audit
       until a verified SHA exists. In a private repository, check out with `fetch-depth: 0` and diff the two
       commits locally: a `git fetch` fails there because `persist-credentials: false` leaves no token. Run the
       workflow linter on the changed workflow before pushing: a new job can turn the merge gate red through it.
-      Check the repository's merge-gate job: a
-      new job that must be green needs adding to it, which is the owner's call.
-   4. If `lychee` was chosen: relative links only, report-only at first.
+
+      **Merge gate (default: `docs.ci_gate=yes`, Inputs 10).** The docs job joins the merge-gate job's `needs` in
+      the same commit:
+      - A job's `needs` names only jobs of its own workflow file. So put the docs job in the file that holds the
+        merge-gate job.
+      - Filter the docs job by path with the repository's change-detection job or a job-level `if`. Never use
+        `on.paths` there, because it filters the whole workflow. A skipped docs job then means no Markdown changed.
+      - Add the job to the gate's `needs` and to its result check, which passes on success or skipped only.
+        "`CI-04` CI enforces the same gate as the local check" reads that check.
+      - Never rename the gate job: a rename silently un-requires it. "`HYG-11` Branch protection declared as code"
+        reads the required job names.
+
+      With no merge-gate job, put the docs job in its own file, `.github/workflows/docs.yml`. Tell the CI theme
+      ([`add-ci-parity`](add-ci-parity.md#steps) Steps 5) in the status that the gate must list it. With
+      `docs.ci_gate=no`, also use its own file, outside any `needs`.
+   4. If `lychee` was chosen: relative links only, report-only at first. With the docs job in the merge gate, run
+      `lychee` in a job of its own, outside `needs`. Its name says report-only.
    5. **Prose check (default: `docs.prose_check=template`).** Copy the template to the place and name the
       repository uses for its scripts, for example `scripts/docs_prose_check.py`. Replace its SPDX line with
       the repository's own licence (`docs.prose_check_licence`, Inputs 6). Keep the copyright line: the template's
@@ -411,8 +436,8 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 11 | One dense README section moved to a `docs/` page, with a link table left behind (one commit per section; only with `docs.split_readme=yes`) | `DOC-01` | hand |
 | 12 | Markdown lint config | - | config |
 | 13 | Lint ratchet: the gating and report commands, with the baseline | - | wiring |
-| 14 | Docs CI job: lint and Mermaid render | - | wiring |
-| 15 | Link check in the docs CI job (only when the owner chose `lychee`) | - | wiring |
+| 14 | Docs CI job: lint and Mermaid render, in the merge-gate job's `needs` (default; not with `docs.ci_gate=no` or with no gate job) | - | wiring |
+| 15 | Link check, report-only, outside the gate's `needs` (only when the owner chose `lychee`) | - | wiring |
 | 16 | Prose check copy with the repository's licence line (default; not with `docs.prose_check=skip`) | `DOC-05` | bulk |
 | 17 | Third-party notice entry for the copy (only where the repository keeps such a list) | `DOC-05` | hand |
 | 18 | Prose ratchet: the runner command and the full-tree run (same condition as 16) | `DOC-05` | wiring |
@@ -440,7 +465,8 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
   design.
 - An ADR the owner has not reviewed: listed in the pull request under "What was not done", or in the status note,
   as waiting for the owner. The owner edits, deletes or merges it.
-- A docs job the merge gate cannot yet require: left advisory, noted for the CI theme.
+- No merge-gate job yet, or `docs.ci_gate=no`: the docs job stays advisory in its own workflow file. Note it for
+  the CI theme in the status, with the owner's words when the answer was `no`.
 - A changed verdict after a README section moved: the step stops at that section. Revert the commit, or fix it in a
   new commit and audit again. Sections already moved stay; the rest stay in the README. Say so in the pull request,
   under "What was not done".
@@ -469,11 +495,13 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | NAV-05 | The ratio the re-audit prints | Recorded; no source edited |
 | Prose check | The runner's `docs-prose` command, then `head -2 <copy>` | Default, `docs.prose_check=template`: exit 0; the full-tree limit equals `docs.prose_ratchet`; the SPDX line is the repository's own licence (`docs.prose_check_licence`). With `skip`: no copy, the owner's reason in the preference, and the `DOC-05` counts recorded as debt |
 | Lint | The repository's docs lint command and the CI job | Zero violations in the ratchet path list; baseline total not higher than recorded |
+| Docs job in the gate | Read the merge-gate job and the docs job; run the workflow linter on that file | Default, `docs.ci_gate=yes`: both jobs are in one workflow file, the gate's `needs` and result check name the docs job, the check passes on success or skipped only, and the gate job keeps its name. The docs job filters by path without `on.paths`. With `no`, or with no gate job: the docs job is in its own file, and the status names it for the CI theme |
 
 ## Rollback
 
 `git revert` the commits, newest first. Revert the prose CI runs and the prose ratchet before the prose check copy.
-Revert the docs CI job and the lint ratchet before the lint config. The instruction-file line goes with any docs
+Revert the docs CI job and the lint ratchet before the lint config. The revert of row 14 also takes the docs job
+out of the gate's `needs`. The instruction-file line goes with any docs
 commit whose page it names. The appended section of row 4 reverts alone. Each README section of row 11 reverts alone:
 the revert restores the section and removes the page and its index row. With the ratchets in place, measure the lint
 and prose baselines again after that revert. The other commits revert alone. This
@@ -494,6 +522,7 @@ both with owner consent. `git revert` returns them.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
+- Do not rename the merge-gate job, or drop a job from its `needs`, when the docs job joins it.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one
   commit per page.
@@ -535,6 +564,8 @@ python3 implement/tools/progress.py pref set docs.style_guide_update <yes|no> \
 python3 implement/tools/progress.py pref set docs.plain_language_home <communication|style_guide> \
   --workspace <workspace> --phase <phase> --reason "Steps 3: <link lines or full rules>" --by agent
 python3 implement/tools/progress.py pref set docs.split_readme <ask|yes|no> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set docs.ci_gate <yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.lint_tools <markdownlint-cli2+mmdc|none> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner

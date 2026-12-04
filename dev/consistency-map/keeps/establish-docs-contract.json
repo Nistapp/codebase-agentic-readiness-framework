@@ -387,6 +387,28 @@
     "status": "kept"
   },
   {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Add the job to the gate's `needs` and to its result check, which passes on success or skipped only.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-14",
+    "note": "CI-04 reads whether a gating job's failure blocks the merge; the docs job joins the merge gate and the result check passes on success or skipped only.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-11",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Never rename the gate job: a rename silently un-requires it.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-14",
+    "note": "HYG-11 reads the job names in the required checks; the row edits the merge-gate job and never renames it.",
+    "status": "kept"
+  },
+  {
     "check": "NAV-02",
     "move": "establish-docs-contract/row-16",
     "reason": "The move can only remove findings or add credit: the prose check copy's __main__ guard can make NAV-02 pass in a repository with no real entry point. The engine is to stop counting such a script; until then the false credit is accepted.",

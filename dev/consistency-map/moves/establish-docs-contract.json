@@ -295,24 +295,26 @@
     ]
   },
   {
-    "action": "create",
+    "action": "write",
     "content": [
       "file",
       "key"
     ],
     "id": "establish-docs-contract/row-14",
-    "intent": "A separate path-filtered docs job; any workflow file is read by the CI checks and EXEC-08.",
-    "note": "Item 3: markdownlint-cli2 and mmdc, both pinned exactly.",
+    "note": "Item 3: a separate path-filtered docs job running markdownlint-cli2 and mmdc, both pinned exactly. By default (docs.ci_gate=yes; not with no or with no gate job) the job goes in the workflow file of the merge-gate job and joins its needs list and result check; the gate job is never renamed. Otherwise it goes in its own file, .github/workflows/docs.yml.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 14,
       "step": "Step 8"
     },
     "to": [
-      ".github/workflows/docs.yml"
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
     ],
     "touches": [
-      "EXEC-08"
+      "EXEC-08",
+      "CI-04",
+      "HYG-11"
     ]
   },
   {
@@ -321,14 +323,15 @@
       "key"
     ],
     "id": "establish-docs-contract/row-15",
-    "note": "Item 4: a report-only lychee step on relative links, only when the owner chose lychee.",
+    "note": "Item 4: a report-only lychee job on relative links, outside the merge gate's needs, only when the owner chose lychee.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 15,
       "step": "Step 8"
     },
     "to": [
-      ".github/workflows/docs.yml"
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
     ]
   },
   {
@@ -400,14 +403,15 @@
       "key"
     ],
     "id": "establish-docs-contract/row-19",
-    "note": "Item 5, by default as row 16: both prose runs in the docs job with --format github.",
+    "note": "Item 5, by default as row 16: both prose runs in the docs job with --format github, in the workflow file that holds that job.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 19,
       "step": "Step 8"
     },
     "to": [
-      ".github/workflows/docs.yml"
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
     ],
     "touches": [
       "EXEC-08",
