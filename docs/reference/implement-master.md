@@ -156,13 +156,14 @@ Full playbook: [`untrack-generated.md`](../../implement/playbooks/untrack-genera
 
 An agent can list every variable a script, build or application reads without seeing one value: a committed
 example file declares the names (required or optional), no secret-bearing file is tracked without a recorded
-owner decision, and the ignore rules cover every secret shape the audit probes.
+owner decision, and the ignore rules cover every secret shape the audit probes. A repository with no secret
+scanner gets gitleaks by default, pinned, with a baseline file for the hits it already has.
 
 | Check | What the playbook does |
 |---|---|
 | [`EXEC-04` Env-var inventory complete](audit-master.md#exec-04-env-var-inventory-complete) | Builds the names-only inventory and commits an example file that declares every variable the code reads |
 | [`SEC-01` .env untracked and ignored](audit-master.md#sec-01-env-untracked-and-ignored) | Finds tracked `.env`-shaped files and hands each to the owner for a decision; never edits one |
-| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, never prints a hit |
+| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, or a pinned gitleaks with a baseline file when there is none; never prints a hit |
 | [`SEC-03` Ignore patterns cover secret shapes](audit-master.md#sec-03-ignore-patterns-cover-secret-shapes) | Adds the missing secret shapes to the ignore file, with a tracked-file check before and after |
 
 **What it never does:**
@@ -173,7 +174,8 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
 - Do not touch a tracked env file the owner keeps; do not add an ignore rule or `git rm --cached` for it.
 - Do not re-raise a finding the owner rejected or skipped; new observations go to the pull request body.
 - Do not template, edit or "clean" realm or identity-provider exports.
-- Do not install a scanner the owner has not approved.
+- Do not add gitleaks beside a scanner the repository already runs, and add no scanner after the owner opted
+  out. Any scanner other than the default needs the owner's pick.
 - Do not put shell builtins or script-internal names in the example file.
 - Do not start containers or the local stack by hand to test a change; use the repository's scripts, unless the
   person asks for that exact action ([Hard rules](../../implement/SKILL.md#hard-rules)).
