@@ -368,11 +368,13 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
 - **Workflow lint**: the workflow files are linted locally and in CI by a linter that knows the CI provider.
   For GitHub Actions that is actionlint and zizmor together (`npm run lint:workflows`; install both once per
   machine). An agent that edits a workflow cannot run it locally, so the linters are its only check before a push.
-  In CI, actionlint blocks and zizmor is report-only for now: the step shows the findings and does not fail the
-  job. Roadmap step FP7.6 fixes the findings, pins the actions and zizmor, and makes the zizmor step blocking.
+  In CI both block: a finding fails the job. CI installs zizmor from its pin in
+  `.github/workflow-lint/requirements.txt` (see [template](templates/github/workflow-lint/requirements.txt)), with
+  the Python that runs it pinned in `.github/workflow-lint/.python-version`, and each workflow pins every action by its full commit SHA, with the version as a trailing comment.
 - **`.github/workflows/enforce-dev-base.yml`**: Enforce Dev branch PR source for Main. (See [template](templates/github/workflows/enforce-dev-base.yml))
 - **`.github/workflows/release-and-sync.yml`**: Release Please, npm publish via OIDC provenance, automated back-merge to dev. (See [template](templates/github/workflows/release-and-sync.yml))
-- **`.github/dependabot.yml`**: Weekly automated dependency updates. (See [template](templates/github/dependabot.yml))
+- **`.github/dependabot.yml`**: Weekly automated dependency updates for npm, the workflow actions and the zizmor pin.
+  Each one waits 7 days after a release before Dependabot proposes it (a cooldown). (See [template](templates/github/dependabot.yml))
 - **`.github/rulesets/`**: The branch protection for `main` and `dev` as code, one JSON file per ruleset. The
   scaffold writes the files but does not apply them; [`RELEASE_PROCESS.md`](templates/RELEASE_PROCESS.md#branch-protection-repository-rulesets)
   gives the `gh api` commands to apply them. (See [main](templates/github/rulesets/main-protection.json) and

@@ -5,20 +5,34 @@ on:
     branches:
       - main
 
+# A new push to the pull request cancels the check still running on its older commit.
+concurrency:
+  group: enforce-dev-base-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# The check reads two branch names from the event and needs no token scope (zizmor: excessive-permissions).
+permissions: {}
+
 jobs:
   check-source-branch:
     name: Check source branch
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Check if pull request source is 'dev'
+        # The branch names come in through env, never expanded into the script: the author of a pull request
+        # chooses its head branch name (zizmor: template-injection).
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          echo "Target branch is: ${{ github.base_ref }}"
-          echo "Source branch is: ${{ github.head_ref }}"
-          if [[ "${{ github.head_ref }}" == release-please--* ]]; then
+          echo "Target branch is: $BASE_REF"
+          echo "Source branch is: $HEAD_REF"
+          if [[ "$HEAD_REF" == release-please--* ]]; then
             echo "Automated Release Please PR — validation skipped."
             exit 0
           fi
-          if [ "${{ github.head_ref }}" != "dev" ]; then
+          if [ "$HEAD_REF" != "dev" ]; then
             echo "::error::Direct PRs to 'main' must only originate from the 'dev' branch. Please merge your branch to 'dev' first, then create a PR from 'dev' to 'main'."
             exit 1
           fi

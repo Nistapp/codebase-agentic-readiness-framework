@@ -505,6 +505,34 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/github/workflow-lint/.python-version",
+    "intent": "The Python version that the CI workflow's setup-python step reads for the zizmor install; EXEC-01 reads it as the pin of the Python that requirements.txt brings in.",
+    "origin": {
+      "path": "greenfield/templates/github/workflow-lint/.python-version"
+    },
+    "to": [
+      ".github/workflow-lint/.python-version"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/github/workflow-lint/requirements.txt",
+    "intent": "The zizmor pin that the blocking zizmor step of the CI workflow installs and Dependabot's pip entry watches; EXEC-08 reads it as a manifest.",
+    "origin": {
+      "path": "greenfield/templates/github/workflow-lint/requirements.txt"
+    },
+    "to": [
+      ".github/workflow-lint/requirements.txt"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/github/workflows/ci.yml",
     "intent": "The CI pipeline the CI checks, TOOL-04, TOOL-06, BASE-03 and EXEC-08 read.",
     "origin": {

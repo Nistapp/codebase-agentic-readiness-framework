@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # A new release waits a week before Dependabot proposes it, so a compromised or broken release is
+    # usually caught and yanked first (zizmor: dependabot-cooldown).
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     target-branch: "dev"
     commit-message:
@@ -18,6 +22,21 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "ci"
+
+  # The zizmor pin in .github/workflow-lint/requirements.txt, which the zizmor step of the CI workflow installs.
+  - package-ecosystem: "pip"
+    directory: "/.github/workflow-lint"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"
     labels:

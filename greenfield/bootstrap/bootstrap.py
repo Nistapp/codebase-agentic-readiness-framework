@@ -92,6 +92,8 @@ MANDATORY_FILES = (
     # Written, never applied: the owner reviews them and applies each one (RELEASE_PROCESS.md).
     ".github/rulesets/main-protection.json",
     ".github/rulesets/dev-protection.json",
+    ".github/workflow-lint/.python-version",
+    ".github/workflow-lint/requirements.txt",
     ".github/workflows/ci.yml",
     ".github/workflows/enforce-dev-base.yml",
     ".github/workflows/release-and-sync.yml",
