@@ -16,7 +16,7 @@ not moved.
 |---|---|---|
 | DOC-01 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-01--docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
 | DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text. By default the form rules are appended to its end as one section; the owner opts out with `no` (Inputs 8, Steps 9) |
-| DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
+| DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Creates `artefacts/` by default, as the greenfield scaffold does: a tracked `.gitkeep`, and its contents ignored by two lines appended to `.gitignore`. An existing scratch directory keeps its name and gets the ignore rule if it lacks one (Steps 7). Trigger: a confirmed finding, or the baseline item `baseline.scratch-dir`, applied by default (Preconditions) |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
 | DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or the baseline item `baseline.plain-language`, applied by default (Preconditions) |
 | NAV-01 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-01--declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
@@ -49,6 +49,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   opts out. The `DOC-05` steps are the "Plain language" and "Diagrams" sections of Steps 3 and the prose check of
   Steps 8 item 5. The item's own command in [`baseline.json`](../baseline.json) proves the two sections. The change
   has no finding for the re-audit to confirm, so say so in the pull request, under "What changed".
+- The `DOC-03` step (Steps 7) runs on a confirmed `DOC-03` finding. With no finding, it runs for the baseline item
+  `baseline.scratch-dir`, also when `DOC-03` passed because no scratch directory exists. The item is `apply`, asked
+  once in the triage baseline block; `skip` only when the owner opts out. Its own command in
+  [`baseline.json`](../baseline.json) shows the ignore rule and the tracked files under `artefacts/`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding that says "no `docs/` directory" can be stale: an
   earlier theme or an audit-report commit may have created `docs/`. The engine passes DOC-01 on any Markdown file under
   `docs/`, so the report folders alone make it pass. Add the index to the folder that exists; never create a second
@@ -268,11 +272,23 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    the paths in a "Repository notes" section of the architecture page, each tagged: generated, by design (a lock file,
    public images), or needs a decision. Do not move, untrack, resize or delete anything. Untracked runtime data
    directories are a separate, owner-recorded item (an `extra.*` preference) and are mentioned, not changed.
-7. **Scratch (DOC-03).** If an `artefacts/` (or `artifacts/`) directory exists, confirm it is ignored and that
-   `git ls-files artefacts` prints nothing. Add the ignore rule and `git rm --cached` only what is tracked
-   there, and only after the owner confirms those files are scratch. "`CON-03` artefacts/ excluded from index and
-   agent reads" reads the same rule and the tracked files under it. If no scratch directory exists, the check
-   passes and nothing is created.
+7. **Scratch (DOC-03).** This step runs for a confirmed `DOC-03` finding. With no finding, it runs for the baseline
+   item `baseline.scratch-dir`. Set the item `in_progress` and run its own command first. When the rule matches
+   and nothing but `artefacts/.gitkeep` is tracked there, end the item `done` with no commit.
+   - **No scratch directory.** Create `artefacts/` as the greenfield scaffold does. Add an empty
+     `artefacts/.gitkeep`, and append two lines at the end of the root `.gitignore`: `artefacts/*` and
+     `!artefacts/.gitkeep`. Create `.gitignore` when it is missing. Never change, reorder or remove its other lines.
+     When a rule already ignores the whole folder (such as `artefacts/`), add no line and no `.gitkeep`: git
+     tracks no file in an ignored folder.
+   - **A scratch directory exists.** Keep its name, `artefacts/` or `artifacts/`, and create no second one. Run the
+     item's command with that name. Confirm the directory is ignored and that `git ls-files` on it prints nothing
+     but its `.gitkeep`. When no rule covers it, append the same two lines with its name.
+     `git rm --cached` only what is tracked there, and only after the owner confirms those files are scratch.
+
+   "`CON-03` artefacts/ excluded from index and agent reads" reads the same rule and the tracked files under it.
+   Both checks allow the tracked `.gitkeep`, because a `!` rule re-includes it. The owner may keep files that are
+   not scratch tracked there: then the item does not apply (its `not_applicable_when`). Tell the owner, and change
+   nothing.
 8. **Docs lint (needs `ci.edits_authorised`).**
    1. Write the lint config. Tune the rules to how the repository is already written (line length, allowed
       inline HTML, repeated sub-headings). `markdownlint-cli2` has no per-path rule overrides (an `overrides`
@@ -441,7 +457,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 6 | Architecture overview with its diagram | `NAV-02`, `NAV-04` | hand |
 | 7 | Repository notes section: the NAV-03 census | `NAV-03` | hand |
 | 8 | Instruction-file line naming the docs pages | `DOC-02`, `DOC-04` | hand |
-| 9 | Ignore rule for the scratch directory (only when one exists and lacks it) | `DOC-03` | config |
+| 9 | Scratch directory: `artefacts/.gitkeep` and two ignore lines appended to `.gitignore` (default: a DOC-03 finding or `baseline.scratch-dir`; only the lines when a scratch directory exists; none when a rule covers it) | `DOC-03` | config |
 | 10 | Untrack the scratch files, `git rm --cached` (only those the owner confirms) | `DOC-03` | bulk |
 | 11 | One dense README section moved to a `docs/` page, with a link table left behind (one commit per section; only with `docs.split_readme=yes`) | `DOC-01` | hand |
 | 12 | Markdown lint config | - | config |
@@ -496,7 +512,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | README split | After each section commit: `python3 implement/tools/compare_reports.py <before report> <after report>`; `git show --stat` | Only with `docs.split_readme=yes`. "Checks that moved" says `None.`. The commit adds one page and its `docs/README.md` row, and leaves a link table in the README. `EXEC-03` and `TST-04` still find their commands in a root file. `no`: no diff, and the preference recorded |
 | DOC-05 | `grep -n -i 'plain language\|diagram' docs/STYLE_GUIDE.md`; the engine's DOC-05 | Both sections present; no cited line on a page this theme wrote; `PASS`, or `partial` with the counts as debt |
 | DOC-05 links | With `docs.plain_language_home=communication`: `test -f docs/<communication file>` and `grep -n -i 'plain.language\|diagram' docs/<communication file>` | The file each link line names exists and has both sections, and each link's anchor matches one of those headings. With `style_guide`: the full rules are in the style guide |
-| DOC-03 | `git ls-files artefacts artifacts` and `git check-ignore -v artefacts/x` | No scratch directory, or nothing tracked and the rule matches |
+| DOC-03 | `git ls-files artefacts artifacts` and `git check-ignore -v artefacts/x` | Default: the scratch directory exists, the rule matches, and nothing is tracked there but its `.gitkeep`. With `baseline.scratch-dir=skip` and no finding: no scratch directory, or nothing tracked and the rule matches |
 | DOC-04 | List `docs/architecture/adrs/`; read `docs/architecture/adrs/README.md`; `grep -n -i 'adr' <instruction file>` | At least one numbered file; the index links every numbered file by path, the template included; the ADR policy page exists and the instruction file names it |
 | NAV-01 | Read the components table in the overview | Every declared component listed with its manifest path |
 | NAV-02 | Read the entry-points list | Each entry point is a real path (check with `test -f`) |
@@ -529,6 +545,7 @@ both with owner consent. `git revert` returns them.
   fill in". The owner of this rule is rule 10 of the greenfield
   [`ADR_POLICY.md`](../../greenfield/templates/docs/ADR_POLICY.md#rules).
 - Do not move, resize, delete or untrack files for NAV-03.
+- Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -568,6 +585,8 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
 # With no DOC-05 finding, the baseline item; the tool records its own command from baseline.json:
 python3 implement/tools/progress.py set-status baseline.plain-language done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-result "Plain language and Diagrams headings found in docs/STYLE_GUIDE.md"
+python3 implement/tools/progress.py set-status baseline.scratch-dir done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result "artefacts/scratch.md matched by .gitignore; only artefacts/.gitkeep tracked"
 python3 implement/tools/progress.py pref set docs.prose_check <template|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> \

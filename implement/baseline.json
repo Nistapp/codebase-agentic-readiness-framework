@@ -16,6 +16,14 @@
       "step": "3",
       "verify": "grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md",
       "not_applicable_when": "The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding)."
+    },
+    {
+      "key": "scratch-dir",
+      "title": "A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git",
+      "playbook": "establish-docs-contract",
+      "step": "7",
+      "verify": "git check-ignore -v artefacts/scratch.md && git ls-files artefacts",
+      "not_applicable_when": "The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored."
     }
   ]
 }

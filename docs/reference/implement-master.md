@@ -283,7 +283,7 @@ not moved.
 |---|---|
 | [`DOC-01` docs/ exists](audit-master.md#doc-01-docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
 | [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text. By default the form rules are appended to its end as one section; the owner opts out with `no` (Inputs 8, Steps 9) |
-| [`DOC-03` artefacts/ exists and is ignored](audit-master.md#doc-03-artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
+| [`DOC-03` artefacts/ exists and is ignored](audit-master.md#doc-03-artefacts-exists-and-is-ignored) | Creates `artefacts/` by default, as the greenfield scaffold does: a tracked `.gitkeep`, and its contents ignored by two lines appended to `.gitignore`. An existing scratch directory keeps its name and gets the ignore rule if it lacks one (Steps 7). Trigger: a confirmed finding, or the baseline item `baseline.scratch-dir`, applied by default (Preconditions) |
 | [`DOC-04` ADR directory and index](audit-master.md#doc-04-adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
 | [`DOC-05` Docs are readable](audit-master.md#doc-05-docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or the baseline item `baseline.plain-language`, applied by default (Preconditions) |
 | [`NAV-01` Declared component boundaries](audit-master.md#nav-01-declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
@@ -303,6 +303,7 @@ not moved.
   fill in". The owner of this rule is rule 10 of the greenfield
   [`ADR_POLICY.md`](../../greenfield/templates/docs/ADR_POLICY.md#rules).
 - Do not move, resize, delete or untrack files for NAV-03.
+- Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -514,6 +515,7 @@ checked by its own command, since no finding exists for the re-audit to confirm.
 |---|---|---|---|---|
 | A "How to write for people" section in AGENTS.md and the long-form communication rules file | [`adapt-agents-md`](#adapt-agents-md) | [step 11](../../implement/playbooks/adapt-agents-md.md#steps) | `grep -n -i -E '^#+ .*(communicat\|how to write\|write for people\|writing for people\|reporting\|talking to the user)\|communicat[^ )]*\.md' AGENTS.md` | The repository has no root instruction file and the owner declined to create AGENTS.md (agents_md.create=no). |
 | "Plain language" and "Diagrams" sections in the style guide, and the prose check that holds the docs to them | [`establish-docs-contract`](#establish-docs-contract) | [step 3](../../implement/playbooks/establish-docs-contract.md#steps) | `grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md` | The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding). |
+| A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git | [`establish-docs-contract`](#establish-docs-contract) | [step 7](../../implement/playbooks/establish-docs-contract.md#steps) | `git check-ignore -v artefacts/scratch.md && git ls-files artefacts` | The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored. |
 
 ## Checks with no playbook
 

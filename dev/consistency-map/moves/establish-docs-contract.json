@@ -186,19 +186,22 @@
   {
     "action": "write",
     "content": [
+      "file",
       "rule-line"
     ],
     "id": "establish-docs-contract/row-9",
-    "note": "Adds the scratch-directory ignore rule only when artefacts/ or artifacts/ exists and lacks it.",
+    "note": "For a confirmed DOC-03 finding or, with none, the baseline item baseline.scratch-dir (implement/baseline.json), applied by default unless the owner opts out at triage. With no scratch directory, creates an empty artefacts/.gitkeep and appends artefacts/* and !artefacts/.gitkeep at the end of .gitignore; the ! rule re-includes the .gitkeep, which DOC-03 and CON-03 allow as tracked. An existing artefacts/ or artifacts/ keeps its name and gets the two lines only when no rule covers it. No other line of .gitignore changes. Greenfield already ships the same: artefacts/.gitkeep and those lines in its .gitignore template.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 9,
       "step": "Step 7"
     },
     "to": [
-      ".gitignore"
+      ".gitignore",
+      "artefacts/.gitkeep"
     ],
     "touches": [
+      "CON-03",
       "DOC-03"
     ]
   },
