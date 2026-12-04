@@ -47,6 +47,7 @@ from audit.stack import detect_stack  # noqa: E402
 FIXTURES: dict[str, tuple[str, str]] = {
     "doc-01-empty": ("DOC-01", "PARTIAL"),
     "doc-02-no-style-guide": ("DOC-02", "FAIL"),
+    "doc-02-no-plain-language-or-form": ("DOC-02", "PARTIAL"),
     "doc-04-adr-unindexed": ("DOC-04", "PARTIAL"),
     "doc-04-adr-tombstone": ("DOC-04", "PARTIAL"),
     "doc-05-long-sentences": ("DOC-05", "FAIL"),
@@ -86,6 +87,15 @@ class DocNavFixtureTests(unittest.TestCase):
         check = next(c for c in report["checks"] if c["id"] == "DOC-01")
         self.assertEqual(check["verdict"], "PARTIAL")
         self.assertIn("no markdown", check["summary"])
+
+    def test_doc_02_style_guide_without_both_sections_is_partial_and_names_them(self):
+        # Ruleset 2026-12-04.1: the guide is named, but it has neither section, so DOC-02 is PARTIAL; it was PASS.
+        report = support.run_audit(support.fixture("doc-02-no-plain-language-or-form"))
+        check = next(c for c in report["checks"] if c["id"] == "DOC-02")
+        self.assertEqual(check["summary"], "docs/STYLE_GUIDE.md exists but it has no plain-language or form section")
+        (finding,) = [f for f in report["findings"] if f["check"] == "DOC-02"]
+        self.assertEqual(finding["verdict"], "PARTIAL")
+        self.assertIn('"Plain language" and "Form follows content" sections', finding["remediation"])
 
     def test_doc_04_unindexed_names_the_missing_index(self):
         report = support.run_audit(support.fixture("doc-04-adr-unindexed"))

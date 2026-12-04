@@ -213,7 +213,8 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `DEGRADER` · scored · engine check · fixed by [`establish-docs-contract`](implement-master.md#establish-docs-contract)
 
-- **Passes when:** `docs/STYLE_GUIDE.md` exists and the instruction file names it.
+- **Passes when:** `docs/STYLE_GUIDE.md` exists, the instruction file names it, and it holds a plain-language section
+  and a form section, by heading or by link.
 - **Why it matters:** Agents need authoring rules they can cite instead of restating per page, or rules get restated and
   drift ([greenfield/README.md § 5.2 Templates & Guides](../../greenfield/README.md#52-templates--guides)).
 

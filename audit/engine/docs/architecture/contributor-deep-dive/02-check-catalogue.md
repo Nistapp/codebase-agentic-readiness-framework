@@ -98,7 +98,7 @@ so no one has to infer it from a suspicious verdict.
 | ID | Check | Tier | Sev | Evidence rule | Status |
 |---|---|---|---|---|---|
 | `DOC-01` | `docs/` exists | A | DEGRADER | Directory present with at least one markdown file | Implemented |
-| `DOC-02` | `docs/STYLE_GUIDE.md` exists | A | DEGRADER | File present; `AGT-03` must reference it | Implemented |
+| `DOC-02` | `docs/STYLE_GUIDE.md` exists | A | DEGRADER | File present and named by the instruction file; it holds a plain-language and a form section, each by heading or by link | Implemented |
 | `DOC-03` | `artefacts/` exists and is ignored | B | DEGRADER | Directory present and matched by an ignore rule; contents not tracked | Implemented |
 | `DOC-04` | ADR directory and index | A | COSMETIC | An ADR directory exists with an index listing its files | Implemented |
 | `DOC-05` | Docs are readable | B | COSMETIC | The prose under `docs/`: at most 10% of sentences over 25 words (20 in a numbered step), at most 1 vague word per 1,000 words, and a Mermaid block on each explanation or tutorial page ⇒ `PASS`; over 25% long ⇒ `FAIL`; else `PARTIAL`; under 10 sentences, or under 20% common English function words ⇒ `UNKNOWN` | Implemented |

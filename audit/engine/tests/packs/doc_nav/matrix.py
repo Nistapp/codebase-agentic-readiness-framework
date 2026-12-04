@@ -12,6 +12,16 @@ from __future__ import annotations
 ROWS: dict[str, dict[str, str]] = {
     "doc-01-empty": {"DOC-01": "PARTIAL"},
     "doc-02-no-style-guide": {"DOC-02": "FAIL"},
+    "doc-02-no-plain-language-or-form": {
+        "DOC-01": "PASS",
+        "DOC-02": "PARTIAL",
+        "DOC-03": "PASS",
+        "DOC-04": "PASS",
+        "DOC-05": "PASS",
+        "NAV-01": "PASS",
+        "NAV-02": "PASS",
+        "NAV-03": "PASS",
+    },
     "doc-02-ok-claude-md-fallback": {"DOC-02": "PASS"},
     "doc-03-tracked-artefacts": {"DOC-03": "FAIL"},
     "ignore-ok-nested-gitignore": {"DOC-03": "PASS", "CON-03": "PASS"},

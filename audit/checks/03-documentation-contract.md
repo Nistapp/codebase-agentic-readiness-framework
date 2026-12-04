@@ -51,28 +51,41 @@ Why it matters   Agents need authoring rules they can cite instead of restating 
 Severity         DEGRADER
 Engine           `DOC-02`. Exact presence of `docs/STYLE_GUIDE.md` is the primary evidence; the entry
                  instruction file (canonical, else `CLAUDE.md` — the same reader `AGT-03` uses) naming
-                 `STYLE_GUIDE.md` anywhere in its text is the second half. Present and named is `PASS`;
-                 present but unnamed is `PARTIAL`; absent is `FAIL` regardless of what the instruction file
-                 says. `AGT-03` passing is not a precondition — the two checks read independently and may
-                 disagree about the "named" half if `AGT-03`'s broader match (any of three terms) differs
-                 from this check's narrower one (the literal filename). Distrust a `FAIL` on a path
+                 `STYLE_GUIDE.md` anywhere in its text is the second half. The guide must also hold two
+                 sections: a plain-language section and a form section. A section counts by a Markdown
+                 heading that holds "plain language" or "form follows content". It also counts by a link
+                 whose `#` fragment holds those words (`COMMUNICATION_RULES.md#2-plain-language-rules`).
+                 The match is whole words in any case; each run of other characters reads as one space.
+                 Text in a fenced block or a code span never counts. Present, named and holding both
+                 sections is `PASS`. Present but unnamed, or missing a section, is `PARTIAL`. Absent is
+                 `FAIL`, whatever the instruction file says. `AGT-03` passing is not a precondition. The
+                 two checks read independently. They may disagree about the "named" half: `AGT-03`
+                 matches any of three terms, this check only the literal filename. A heading in other
+                 words ("Writing style", "Tone") does not count. Read such a section before you accept a
+                 `PARTIAL`, and name it in the finding. Distrust a `FAIL` on a path
                  variant (`docs/style-guide.md`, a different case) — verify by listing `docs/` directly for
                  a near-miss filename before accepting the absence.
 Method           automated
 Look for         The exact path `docs/STYLE_GUIDE.md`; the instruction file's text for the literal string
-                 `STYLE_GUIDE.md`.
-Rubric           PASS: `docs/STYLE_GUIDE.md` exists and the instruction file names it.
-                 PARTIAL: the file exists but no instruction file names it.
+                 `STYLE_GUIDE.md`. Then the guide's headings and link fragments for the two sections.
+Rubric           PASS: `docs/STYLE_GUIDE.md` exists, the instruction file names it, and it holds a
+                 plain-language section and a form section, by heading or by link.
+                 PARTIAL: the file exists but no instruction file names it, or it lacks one of the two
+                 sections. The finding names each gap.
                  FAIL: `docs/STYLE_GUIDE.md` does not exist, at that exact path.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never — presence is always knowable from the inventory.
+                 UNKNOWN when: the guide is named but cannot be read (binary, over 2 MiB or unreadable),
+                 so its sections cannot be seen.
 Evidence to cite A `file` evidence item citing `docs/STYLE_GUIDE.md`, plus a second citing the instruction
-                 file and the line naming it, when present.
+                 file and the line naming it, when present, and the heading or link line of each section.
 Absence proof    A FAIL records a `glob` search for `docs/STYLE_GUIDE.md` exactly, with a `0` hit count;
                  a PARTIAL's "unnamed" half records a `grep` search for the literal string `STYLE_GUIDE.md`
-                 scoped to the instruction file, also with a `0` hit count.
+                 scoped to the instruction file, also with a `0` hit count. A missing section records a
+                 `grep` search of the guide for the section's words, also with a `0` hit count.
 Remediation      Playbook: `establish-docs-contract`. Create `docs/STYLE_GUIDE.md` and name
-                 it from the instruction file (ties into `AGT-03`).
+                 it from the instruction file (ties into `AGT-03`). Add a "Plain language" section and a
+                 "Form follows content" section, or each heading with a link to the section that holds
+                 its rules.
 Pitfalls         A project that names a *different* canonical style document (not literally
                  `STYLE_GUIDE.md`) by a project-specific convention still fails this check as written — the
                  catalogue scores the framework's own filename, not an equivalent concept under another

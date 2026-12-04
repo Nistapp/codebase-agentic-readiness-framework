@@ -105,6 +105,10 @@ class PositiveFixtureTests(unittest.TestCase):
         # `.mcp.json` names codebase-memory-mcp, whatever the machine's user-level config says.
         self.assertEqual(verdicts["IDX-01"], "PASS")
 
+        # `DOC-02` needs the plain-language and form sections of the style guide (ruleset 2026-12-04.1): the
+        # scaffold's `docs/STYLE_GUIDE.md` holds "§ 8 Plain Language" and "§ 3.1 Form follows content".
+        self.assertEqual(verdicts["DOC-02"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 

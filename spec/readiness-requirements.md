@@ -189,7 +189,7 @@ The repository MUST have a `docs/` directory that contains at least one Markdown
 - **Checks:** DOC-01
 
 ### REQ-SH-017 — Style guide
-`docs/STYLE_GUIDE.md` MUST exist.
+`docs/STYLE_GUIDE.md` MUST exist and MUST hold a plain-language section and a form section ("Form follows content"), each as its own rules or as a link to the section that holds them.
 
 - **Phase:** 1
 - **Verification:** automated
