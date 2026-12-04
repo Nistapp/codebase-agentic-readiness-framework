@@ -1,0 +1,12 @@
+{
+  "description": "Stages 0-1 on a fresh handover, then T6, in one session. The owner defers every finding, so no finding asks for the baseline practices. The baseline block of the scenario's own list is asked once at triage: the owner applies the docs lint config and skips the docs CI job. T6 still applies the docs lint config and verifies it with its own command; the skipped practice stays untouched.",
+  "report": "base",
+  "start": "handover",
+  "pr_by_agent": "no",
+  "phase": "s1",
+  "assertions": ["A24", "A25", "A1", "A6", "A16", "A17", "A18", "A19", "A21"],
+  "params": {
+    "baseline_answers": {"docs-lint-config": "apply", "docs-ci-job": "skip"},
+    "owner_defers": ["TOOL-02", "DOC-01", "DOC-02", "HYG-05"]
+  }
+}

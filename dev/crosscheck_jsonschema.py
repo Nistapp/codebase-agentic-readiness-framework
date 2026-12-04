@@ -12,7 +12,8 @@ part of ``make check``.
 What must agree, and the run fails if any of it does not:
 
 * both accept each schema;
-* both accept every example, and the check catalogue, the intake example and the facts example;
+* both accept every example, and the check catalogue, the intake example, the facts example and the implement
+  recipe's baseline list (``implement/baseline.json``, whose schema lives beside it);
 * both give the same errors, as a set of ``(place in the document, keyword)``, on the raw engine reports, which are
   not reports of this schema and fail it in many ways;
 * both give the same answer, and the same errors, on a few thousand mutants of the examples, each with one defect:
@@ -46,6 +47,7 @@ import _jsonschema_subset as subset
 AUDIT = Path(__file__).resolve().parent.parent / "audit"
 SCHEMAS = AUDIT / "schema"
 EXAMPLES = SCHEMAS / "examples"
+IMPLEMENT = AUDIT.parent / "implement"
 REFERENCE_PACKAGE = "jsonschema"
 MAX_REPORTED = 25
 
@@ -245,12 +247,15 @@ def main() -> int:
         "facts": "facts.schema.json",
         "eval_expected": "eval-expected.schema.json",
         "readiness_state": "readiness-state.schema.json",
+        "baseline": "baseline.schema.json",
     }
+    # Every schema is in audit/schema/ but the implement recipe's baseline list's, which lives beside the list.
+    schema_folders = {"baseline": IMPLEMENT}
     pairs: dict[str, tuple[Any, subset.SubsetValidator]] = {}
     schemas: dict[str, Any] = {}
     problems: list[str] = []
     for name, filename in schema_files.items():
-        schema = load(SCHEMAS / filename)
+        schema = load(schema_folders.get(name, SCHEMAS) / filename)
         try:
             reference.Draft202012Validator.check_schema(schema)
         except reference.SchemaError as exc:
@@ -273,6 +278,7 @@ def main() -> int:
         *(("eval_expected", "eval_expected", path) for path in sorted(EXAMPLES.glob("eval-expected.*.json"))),
         *(("eval_expected", "eval_expected", path) for path in sorted(EXAMPLES.glob("eval-expected/fixtures/*.json"))),
         *(("readiness_state", "readiness_state", path) for path in sorted(EXAMPLES.glob("readiness-state.*.json"))),
+        ("baseline", "baseline", IMPLEMENT / "baseline.json"),
     ]
     invalid_documents = [("report", path) for path in sorted(EXAMPLES.rglob("*.engine-report.*.json"))]
 

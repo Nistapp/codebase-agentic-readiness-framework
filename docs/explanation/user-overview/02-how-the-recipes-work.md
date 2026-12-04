@@ -45,7 +45,9 @@ The implementation recipe ([`implement/SKILL.md`](../../../implement/SKILL.md)) 
 owner-confirmed audit report and closes its confirmed findings in the audited repository, one theme at a
 time. Everything a later session needs to resume lives in a state file beside the audit report, outside the
 target ([ADR 0004](../../../implement/docs/architecture/adrs/0004-implement-state-lives-in-the-audit-workspace.md)).
-The [state contract](../../../implement/state.md) describes it.
+The [state contract](../../../implement/state.md) describes it. Beside the findings, the recipe applies a fixed
+baseline list of practices, each with its own verification command. The owner can leave out any of them at triage
+([ADR 0009](../../../implement/docs/architecture/adrs/0009-baseline-practices.md)).
 
 1. **Intake (live).** `validate_report.py` refuses a report that is not `final`. `check_drift.py` shows how
    far the repository moved since the audit, and the agent re-verifies each finding whose evidence changed.

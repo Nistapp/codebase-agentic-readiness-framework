@@ -125,6 +125,10 @@
         "to": "python3 scripts/tools/"
       }
     ],
+    "data_files": [
+      "baseline.json",
+      "baseline.schema.json"
+    ],
     "greenfield_template_files": [
       "docs/COMMUNICATION_RULES.md"
     ],

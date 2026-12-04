@@ -67,7 +67,7 @@ and bind every stage. The table says what it may do to a repository and to the m
 
 | Area | It may | It never |
 |---|---|---|
-| **Findings** | Act on findings the person confirmed (`confirmed` or `edited`), one theme at a time | Queue a rejected finding; propose a finding the owner skipped again |
+| **Findings** | Act on findings the person confirmed (`confirmed` or `edited`), and on the practices of the baseline list the owner did not opt out of, one theme at a time ([ADR 0009](../../../implement/docs/architecture/adrs/0009-baseline-practices.md)) | Queue a rejected finding; propose a finding or a baseline practice the owner skipped again |
 | **Branches** | Create one branch per theme, `agentic-readiness/<phase>-<slug>`, in a separate worktree from the up-to-date integration branch | Commit to the default branch; force-push; push tags; publish a release; merge |
 | **Files it writes** | The change the theme needs, in the target. The two state files that [`progress.py`](../../../audit/tools/README.md) writes go in the workspace, the audit report's folder, outside the target ([ADR 0004](../../../implement/docs/architecture/adrs/0004-implement-state-lives-in-the-audit-workspace.md)) | Edit the audit report, which stays frozen; put a file of its own into the target, such as the state, a copy of the report or a pointer line; write anywhere else outside the target and the workspace |
 | **Commands it runs** | The target's own verbs (`format:check`, `lint`, `typecheck`, `test`, `check`, `security`), and only after the owner chose them | Run a destructive command unless asked for that exact action; open, print or quote a `.env` file or other secret store |

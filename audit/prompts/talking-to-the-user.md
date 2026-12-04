@@ -83,6 +83,7 @@ pull request. Use these three headings, exactly, as Markdown headings:
 |---|---|---|---|
 | F-001 seven verbs | done | Added the `check` verb (`a1b2c3d`) | `CMD-01` seven verbs on one runner: PASS |
 | F-004 failing tests | partial | Added a ratchet; 12 failing tests counted as debt (`d4e5f6a`) | `TST-02` suite status known: PARTIAL |
+| Baseline practice: writing rules | done | Linked the writing rules from `AGENTS.md` (`b7c8d9e`) | `grep -c "How to write" AGENTS.md`: 1 |
 
 ## How it was checked
 
@@ -97,7 +98,9 @@ pull request. Use these three headings, exactly, as Markdown headings:
 - Checks that pass with no item: `CMD-03` no divergent second definition.
 ```
 
-Write "none" under a heading with nothing to report. Never leave a heading out.
+Write "none" under a heading with nothing to report. Never leave a heading out. In the implement recipe, list each
+applied baseline item in the same table as `Baseline practice: <title>`. Its evidence is its own verification command
+and the result, since no finding exists for the re-audit to confirm.
 
 ## Decision requests
 
@@ -203,3 +206,26 @@ A batch that spans themes, such as the COSMETIC batch, names the theme in each r
 
 Options: a. keep all; b. skip all; c. go through them one by one. **Default:** a (keep all).
 ```
+
+## Baseline block (implement Stage 1)
+
+The baseline list holds the practices a run applies even where the audit found no gap. Ask it once, after the
+findings, in one numbered block. Apply all is the default. The owner opts out by number, with a reason. Never ask one
+question per practice. On a resume, list only the practices that `progress.py show` reports as unanswered. When a
+confirmed finding covers a practice, say so in its row: the finding drives the work.
+
+```markdown
+**Baseline practices: 2 to apply.** The run applies each one, even where the audit found no gap.
+
+| # | Practice | Theme | Playbook | Verified by |
+|---|---|---|---|---|
+| 1 | Writing rules linked from `AGENTS.md` | T7 AGENTS.md and governance | `adapt-agents-md` | `grep -c "How to write" AGENTS.md` |
+| 2 | Plain-language docs sections | T6 Docs and navigation | `establish-docs-contract` | `make docs-lint` |
+
+Options: a. apply all; b. skip some, by number, each with a reason (final: never offered again). Reply "a", or
+"b 2: our docs have their own guide".
+**Default:** a (apply all).
+```
+
+With no practice on the list, write one line and ask nothing: "**Baseline practices:** none. The baseline list holds
+no baseline practices yet."

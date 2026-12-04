@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.1",
+  "practices": [
+    {
+      "key": "docs-lint-config",
+      "title": "A Markdown lint config for the docs",
+      "playbook": "establish-docs-contract",
+      "step": "8.1",
+      "verify": "ls -d .markdownlint*",
+      "not_applicable_when": "The repository has no Markdown files."
+    },
+    {
+      "key": "docs-ci-job",
+      "title": "A CI job lints the docs and renders their diagrams",
+      "playbook": "establish-docs-contract",
+      "step": "8.3",
+      "verify": "ls .github/workflows/docs.yml",
+      "not_applicable_when": "The repository has no CI host."
+    }
+  ]
+}

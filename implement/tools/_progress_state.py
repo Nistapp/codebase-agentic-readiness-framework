@@ -10,7 +10,7 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 import _common
 import _jsonschema_subset as subset
@@ -46,6 +46,32 @@ MAX_REF_TIPS_BYTES = 8 * 1024 * 1024
 ITEM_STATUSES = ("queued", "in_progress", "done", "partial", "failed", "blocked", "deferred", "skipped")
 NEEDS_REASON = frozenset({"skipped", "deferred", "failed", "blocked"})
 OWNER_ONLY = frozenset({"skipped", "deferred"})
+#: A baseline item's statuses: an item's, but never `deferred` (the owner applies or skips a practice).
+BASELINE_STATUSES = tuple(status for status in ITEM_STATUSES if status != "deferred")
+#: The preference key of an owner's answer to a practice of the baseline list, and a baseline item's ID, start so.
+BASELINE_PREFIX = "baseline."
+#: The values of a baseline preference.
+BASELINE_VALUES = ("apply", "skip")
+#: Names under `baseline.` that stay ordinary preferences: the add-baselines-and-ratchet playbook records
+#: `baseline.form` and `baseline.exception.<what>`. A practice of the baseline list never takes one of these keys.
+PLAYBOOK_BASELINE_NAMES = frozenset({"form", "exception"})
+
+
+def is_baseline_answer(key: str) -> bool:
+    """True for `baseline.<key>` that answers a practice of the baseline list, never a finding ID.
+
+    A practice's key has no dot, so `baseline.exception.<what>` stays an ordinary preference, and so do the names in
+    :data:`PLAYBOOK_BASELINE_NAMES`.
+    """
+    if not key.startswith(BASELINE_PREFIX):
+        return False
+    name = key[len(BASELINE_PREFIX) :]
+    return bool(name) and "." not in name and name not in PLAYBOOK_BASELINE_NAMES
+
+
+def item_name(item: Mapping[str, Any]) -> str:
+    """How messages and the log name an item: its finding ID, or `baseline.<key>` for a baseline item."""
+    return str(item["finding"]) if "finding" in item else BASELINE_PREFIX + str(item["key"])
 
 
 # --- Paths --------------------------------------------------------------------------------------------
@@ -154,11 +180,52 @@ def state_rule_errors(state: dict[str, Any]) -> list[str]:
         if preference["key"] in keys:
             errors.append(f"/preferences/{index}: the key {preference['key']} is already set")
         keys.add(preference["key"])
+    errors += baseline_rule_errors(state)
     paths: set[str] = set()
     for index, report in enumerate(state["source_reports"]):
         if report["path"] in paths:
             errors.append(f"/source_reports/{index}: the report is already listed")
         paths.add(report["path"])
+    return errors
+
+
+def baseline_rule_errors(state: dict[str, Any]) -> list[str]:
+    """The rules of the baseline items (implement ADR 0009) a schema in the subset cannot express.
+
+    Each item answers one preference `baseline.<key>`: `skip` for a `skipped` item and `apply` for any other status.
+    Each baseline preference has its item. The status rules of an item hold, and a `done` item is proven by its own
+    verification command. A state with no `baseline` list has no baseline item.
+    """
+    errors: list[str] = []
+    answers = {
+        preference["key"]: preference["value"]
+        for preference in state["preferences"]
+        if is_baseline_answer(preference["key"])
+    }
+    seen: dict[str, str] = {}
+    for index, item in enumerate(state.get("baseline", [])):
+        ident = item_name(item)
+        where = f"/baseline/{index} ({ident})"
+        if ident in seen:
+            errors.append(f"{where}: the baseline item is already at {seen[ident]}")
+        seen.setdefault(ident, f"/baseline/{index}")
+        status = item["status"]
+        if status in NEEDS_REASON and item["reason"] is None:
+            errors.append(f"{where}: status {status} needs a reason")
+        if status in OWNER_ONLY and item["by"] != "owner":
+            errors.append(f"{where}: only the owner sets status {status}")
+        if status == "done" and item["debt"]:
+            errors.append(f"{where}: an item with debt is partial, never done")
+        if status == "done" and (item["verification"] or {}).get("command") != item["verify"]:
+            errors.append(f"{where}: a done baseline item is verified by its own command, {item['verify']!r}")
+        want = "skip" if status == "skipped" else "apply"
+        if answers.get(ident) != want:
+            errors.append(f"{where}: status {status} needs the preference {ident}={want}")
+    for key, value in sorted(answers.items()):
+        if value not in BASELINE_VALUES:
+            errors.append(f"/preferences ({key}): a baseline preference is apply or skip, not {value!r}")
+        elif key not in seen:
+            errors.append(f"/preferences ({key}): the baseline preference has no item in /baseline")
     return errors
 
 

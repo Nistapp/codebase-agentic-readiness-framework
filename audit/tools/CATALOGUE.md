@@ -115,17 +115,18 @@ compare_reports.py BEFORE AFTER [--state STATE] [--json]
 **Version:** 0.1.0  
 **Writes:** Only in the workspace, the report's folder, which must be outside the target: <label>-agentic-readiness-state.json (init, adopt) and <label>-agentic-readiness-STATE.md (init, adopt, render, and any command given --render), each replaced atomically; adopt also copies the source reports there, never over a different file. init and adopt never replace a state; show writes nothing; every other command rewrites the JSON after validating it. set-status, theme and accept-lost read the theme's LABEL-regressions-THEME.json verdict, which check_regressions.py writes. init, adopt and record-refs also write LABEL-ref-tips.json, the target's ref tips read with read-only git, and never replace it; accept-ref replaces one tip in it; verify-refs writes nothing.
 
-Create, show and render the implement recipe's per-repository state from a final audit report.
+Create, show and render the implement recipe's state from a final audit report, with the baseline items.
 
 ```text
 progress.py init --report REPORT --target REPO [--default-branch BRANCH] [--phase PHASE] [--date YYYY-MM-DD] [--framework-rev SHA]
 progress.py adopt --target REPO --workspace DIR --phase PHASE [--label LABEL] [--date YYYY-MM-DD]
 progress.py show --workspace DIR [--label LABEL] [--json]
 progress.py render --workspace DIR [--label LABEL]
-progress.py set-status FINDING STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD --verification-result TEXT] [--debt what=..,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT] [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]
+progress.py set-status FINDING|baseline.KEY STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD --verification-result TEXT] [--debt what=..,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT] [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]
 progress.py skip|defer FINDING --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 progress.py unskip|undefer FINDING --by owner --workspace DIR --phase PHASE [--reason TEXT] [--render]
 progress.py pref set KEY VALUE --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
+progress.py pref set baseline.KEY apply|skip --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 progress.py pref unset KEY --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 progress.py theme THEME --status branch_open|pr_open|merged [--branch B] [--pr N] [--merged-sha SHA] --workspace DIR --phase PHASE [--render]
 progress.py accept-lost THEME --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
