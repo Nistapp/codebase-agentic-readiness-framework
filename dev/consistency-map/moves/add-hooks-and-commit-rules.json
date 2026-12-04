@@ -27,7 +27,7 @@
     ],
     "id": "add-hooks-and-commit-rules/row-2",
     "intent": "The hook-manager config that TOOL-05 reads as wired; the name is the manager's own.",
-    "note": "The pre-commit stage runs the formatter check and, by default, the linter on staged files only (hooks.lint=staged; not with no), beside the secret scan. No tests in a hook.",
+    "note": "The pre-commit stage runs the formatter check and, by default, the linter on staged files only (hooks.lint=staged; not with no). The secret scan is row 11. No tests in a hook.",
     "origin": {
       "path": "implement/playbooks/add-hooks-and-commit-rules.md",
       "row": 2,
@@ -218,6 +218,30 @@
     ],
     "touches": [
       "TOOL-07"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-hooks-and-commit-rules/row-11",
+    "note": "Runs the secrets theme's scanner (scanner.secrets) at its one pin on staged changes only, blocking on a new hit; gitleaks reads the root .gitleaksignore, so a baselined hit does not block. Writes no version. On the pre-commit route the pinned gitleaks hook is already the scan. Not with scanner.secrets=none.",
+    "origin": {
+      "path": "implement/playbooks/add-hooks-and-commit-rules.md",
+      "row": 11,
+      "step": "Step 2"
+    },
+    "to": [
+      ".husky/pre-commit",
+      ".pre-commit-config.yaml",
+      "lefthook.yml",
+      ".githooks/pre-commit"
+    ],
+    "touches": [
+      "EXEC-08",
+      "SEC-02",
+      "TOOL-05"
     ]
   }
 ]

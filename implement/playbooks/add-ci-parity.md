@@ -7,7 +7,8 @@
 
 The gate an agent runs locally is the gate CI runs. CI calls the same verbs (`check`, and `security` where it
 exists), every scan or test step either blocks the merge or says in its name that it is report-only with its debt
-recorded, and a committed record shows which CI job the platform requires before a merge.
+recorded, and a committed record shows which CI job the platform requires before a merge. The secret scanner scans
+the full tree in CI and blocks the merge on a new hit.
 
 ## Checks resolved
 
@@ -18,6 +19,7 @@ recorded, and a committed record shows which CI job the platform requires before
 | CI-03 | [06-ci.md](../../audit/checks/06-ci.md#ci-03--ci-only-steps-flagged) | Every CI step is a local command; a step that exists only in CI is flagged in its name and in the CI doc |
 | CI-04 | [06-ci.md](../../audit/checks/06-ci.md#ci-04--ci-enforces-the-same-gate-as-the-local-check) | No gating step swallows its exit code; non-gating steps are visibly report-only; the required-check wiring is recorded with evidence |
 | CI-05 | [06-ci.md](../../audit/checks/06-ci.md#ci-05--workflow-files-are-linted) | A workflow linter that knows the CI provider runs from the local surface and in CI |
+| SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | The secret scanner runs over the full tree in CI as a blocking step, so a new hit fails the merge gate |
 
 ## Preconditions
 
@@ -26,9 +28,12 @@ recorded, and a committed record shows which CI job the platform requires before
 - **T1 done:** the verbs exist locally ([`define-command-surface`](define-command-surface.md)). **T2 done:** the
   toolchain CI uses is pinned ([`pin-execution-environment`](pin-execution-environment.md)). If a verb CI should
   call does not exist, stop and report; do not invent a CI-only command.
+- **T3 done for the secret scanner:** [`env-inventory-and-secrets`](env-inventory-and-secrets.md) found the
+  repository's scanner, or pinned gitleaks with its baseline file `.gitleaksignore`. This theme runs that scanner
+  at that one pin. It never pins a scanner of its own.
 - Preferences read, when present: `ci.edits_authorised` (a `no` or a scoped value limits which files may change;
   honour the exact scope), `ci.image_scan_debt`, `scanner.choice`, `format.mass_reformat`, `layout.command_runner`,
-  `lint.mode`, `security.verb`, `ci.workflow_linter`, `hooks.manager`.
+  `lint.mode`, `security.verb`, `ci.workflow_linter`, `hooks.manager`, `scanner.secrets`, `deps.tool_manifest`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a step already fixed or a wrapper already calling the verb
   makes a finding stale; re-read the workflow on the current integration branch.
 
@@ -132,6 +137,25 @@ recorded, and a committed record shows which CI job the platform requires before
    only in a PR. A fix keeps the line that reads the pull request's source branch (`github.head_ref`) outside a
    `group:` or `ref:` key. "`HYG-11` Branch protection declared as code" reads that line for the source-branch
    rule.
+8. **Secret scan (SEC-02).** Run the scanner that the secrets theme found or wired (`scanner.secrets`) over the
+   full tree, as a blocking CI step. It guards "`SEC-02` No key-shaped strings in tracked files" against a new
+   hit. A CI step that already runs the scanner stays: check only that it blocks. With `scanner.secrets=none`,
+   the owner opted out: add nothing, and say in the note that no CI step guards SEC-02.
+   - **Local command first.** Add a runner target named `secrets` (`make secrets`, `npm run secrets`, a Taskfile
+     task) when no local command runs the scanner. For a gitleaks pinned by the secrets theme, the target runs
+     the pin from the root: `go tool gitleaks dir . --redact --no-banner`, or the pin's own run. It writes no
+     version: "`EXEC-08` Tool versions visible to dependency automation" reads a runner file for a literal one.
+     gitleaks reads the baseline file `.gitleaksignore` at the root, so only a new hit fails.
+   - **CI step.** One `run:` line calls the target, in a job the merge gate's `needs` lists (step 5). No
+     `continue-on-error`, no `|| true`. Set up the toolchain the pin needs as the gate's other jobs do, such
+     as `actions/setup-go` with `go-version-file` set to the tool module's `go.mod`. Use the repository's existing
+     pin for the action. No version literal in the workflow, and no third-party scanner action.
+   - **Tracked files only.** A CI checkout holds no ignored file. A local run reads ignored files too, such as a
+     real `.env`. Run the target locally in a clean worktree, as Step 7 of the secrets theme does. Say so in the
+     CI doc.
+   - **A moved baselined hit.** An edit above a baselined hit changes its line, so its fingerprint no longer
+     matches and the scan fails. Regenerate that fingerprint with the scanner's own command in the same change,
+     and list it for the owner by path and line.
 
 ### GitHub Actions and Gradle
 
@@ -182,6 +206,10 @@ Lessons from the multi-app Node application (IR07.3):
 | 10 | Fixes the linters report in the edited workflows | `CI-05` | hand |
 | 11 | Local workflow-lint command that runs actionlint and zizmor (one only on the owner's opt-out) | `CI-05` | wiring |
 | 12 | Workflow-lint CI steps: actionlint and zizmor, both blocking | `CI-05` | wiring |
+| 13 | Local `secrets` target: the secret scanner at its one pin over the full tree (only when no local command runs it; not with `scanner.secrets=none`) | `CI-02`, `SEC-02` | wiring |
+| 14 | Secret-scan CI step that calls the `secrets` target, blocking, in the merge gate's `needs` (not with `scanner.secrets=none`) | `CI-03`, `CI-04`, `SEC-02` | wiring |
+
+Commits 13 and 14 write no version: the pin stays where the secrets theme put it.
 
 ## Continue on error
 
@@ -191,6 +219,8 @@ Lessons from the multi-app Node application (IR07.3):
   report-only step prints the count so a rise is visible. Never mass-fix, suppress or raise an ignore list without
   a reason and expiry per entry.
 - Local verbs that are ratchets or report-only (T1) stay so in CI.
+- The secret scan fails on a hit that is not in the baseline file: the step stays blocking. Hand the path and
+  line to the owner; never print the value. A hit enters the baseline file only with the owner's yes.
 - A plan that cannot enforce required checks: item `partial` with
   `--debt "what=required checks the plan cannot enforce,count=N"` and that reason in the note.
 
@@ -202,6 +232,7 @@ Lessons from the multi-app Node application (IR07.3):
 | CI-02 | Read each CI step and wrapper; run the wrapper locally | Every verb CI runs is the local verb with the same arguments; local run is green |
 | CI-03 | `grep -n "continue-on-error\|\|\| true" .github/workflows/*.yml scripts/ci/*.sh` plus the step list | Every CI-only step is named so and listed in the CI doc |
 | CI-04 | The same grep; the job summary of a CI run; the branch-protection record | No swallowed gating command. Every non-blocking step says report-only, and the repository holds its count and review date. The record names the required check, or says protection cannot be enforced |
+| SEC-02 (CI) | Run the `secrets` target in a clean worktree; read the CI step and the merge gate's `needs` | The scan exits 0 with the baseline file and fails on a fake token added in a scratch worktree; the step blocks; the scanner version is written in the tool manifest only |
 | CI-05 | Run the local workflow-lint command; read the CI steps | Both linters (actionlint and zizmor, unless the owner opted out to one) run locally and in CI and are clean on the edited workflows; the engine reads CI-05 `PASS` |
 
 "`CI-02` Local↔CI parity" reads a wrapper script one script deep. "`CI-03` CI-only steps flagged" reads `run:`
@@ -213,7 +244,8 @@ Say so in the pull request body; the close-out comparison (`SKILL.md` Stage 5) l
 
 `git revert` the commits, newest first: the workflow-lint CI step and local command before the linter pin. The pin
 carries its lockfile, so "`EXEC-02` Lockfile committed and consistent" holds after the revert. The other commits
-revert alone. A reverted scan returns to its prior state,
+revert alone. Revert the secret-scan CI step before its `secrets` target, and both before the secrets theme's pin
+and baseline file. A reverted scan returns to its prior state,
 but a reverted placeholder is a green no-op again: record that in the PR.
 
 ## Do-not-do
@@ -227,6 +259,7 @@ but a reverted placeholder is a green no-op again: record that in the PR.
   platform cannot enforce it.
 - Do not edit workflows outside a PR, or beyond the scope of `ci.edits_authorised`.
 - Do not mass-fix findings the scan reveals.
+- Do not pin a second secret scanner or write its version in a workflow: run the one pin of the secrets theme.
 
 ## State updates
 

@@ -9,7 +9,8 @@ A commit runs a fast local hook chain before it is created, with one committed c
 one-time install. The commit-message convention runs in two places with one type list: a local `commit-msg` stage,
 so an agent learns of a bad subject before it pushes, and a CI step, which no `--no-verify` can skip. The owner may
 instead record the pull-request title check as enough. A guard in the same chain refuses a commit on a protected
-branch, so an agent learns it is on the wrong branch before it commits, not when the push is refused.
+branch, so an agent learns it is on the wrong branch before it commits, not when the push is refused. The secret
+scanner runs on the staged changes and blocks a commit that adds a new hit.
 
 ## Checks resolved
 
@@ -18,6 +19,7 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 | TOOL-05 | [05-tooling.md](../../audit/checks/05-tooling.md#tool-05--local-hook-chain-active) | Commits a hook-manager configuration the engine reads as wired, with fast changed-files hooks |
 | TOOL-06 | [05-tooling.md](../../audit/checks/05-tooling.md#tool-06--commit-convention-enforced) | Writes the commit rule as a local `commit-msg` stage and a CI step (`PASS`); the owner may skip when the title check is enough (see Commit rule) |
 | TOOL-07 | [05-tooling.md](../../audit/checks/05-tooling.md#tool-07--local-guard-against-commits-to-a-protected-branch) | Adds a `pre-commit` guard in the same manager that names every protected branch (see [Branch guard](#branch-guard)) |
+| SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | Runs the secret scanner on the staged changes, so a new hit blocks the commit (see [Secret scan](#secret-scan)) |
 
 ## Preconditions
 
@@ -27,9 +29,12 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 - T1 done: the formatter and linter verbs exist, with a changed-files form
   ([`define-command-surface`](define-command-surface.md), [`configure-quality-tools`](configure-quality-tools.md)). A
   hook calls those verbs; it never defines its own commands.
+- T3 done for the secret scanner: [`env-inventory-and-secrets`](env-inventory-and-secrets.md) found the
+  repository's scanner, or pinned gitleaks with its baseline file `.gitleaksignore`. This theme runs that scanner
+  at that one pin. It never pins a scanner of its own.
 - Preferences read, when present: `format.mass_reformat` (a `no` means hooks check changed files only, never the
   full tree), `lint.mode`, `layout.command_runner`, `hooks.manager`, `hooks.lint`, `commit.convention`,
-  `commit.tool`, `hooks.protected_branches`.
+  `commit.tool`, `hooks.protected_branches`, `scanner.secrets`, `deps.tool_manifest`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding saying "no hook manager" can be stale; look for
   `lefthook.yml`, `.pre-commit-config.yaml`, `.husky/`, `.githooks/` and `core.hooksPath` on the current default branch.
   A `TOOL-06` `PARTIAL` names which half is missing: "only in a local hook" needs the CI step, "only in CI" needs
@@ -97,7 +102,8 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
    - the formatter's check on **staged files only** (the T1 changed-files form, never the full tree),
    - the linter on **staged files only**, by default (`hooks.lint=staged`). Use the T1 `lint` verb's tool and
      rules on the staged file list, with the same baseline or suppressions file, never the whole tree,
-   - the secret scanner on staged changes, at the version already pinned in CI (one pin, shared).
+   - the secret scanner on **staged changes only**, at its one pin, blocking on a new hit
+     (see [Secret scan](#secret-scan)).
    No tests, no whole-tree lint, no type check, no network access in a hook: those stay in the gate and in CI.
 3. **Install documentation.** Add the one-time install command to the instruction file and the contributing doc.
    That is `npm install` for Husky, `pre-commit install` or `lefthook install`. For a binary manager, add the
@@ -153,6 +159,37 @@ With lefthook (IR07.3):
   change. That is the ratchet working; say so in the install text rather than adding an exception.
 - Fetch the test binary into a scratch directory and compare its SHA-256 with the digest GitHub publishes for the
   release asset; do not put it on the owner's `PATH`.
+
+### Secret scan
+
+The hook runs the scanner that [`env-inventory-and-secrets`](env-inventory-and-secrets.md) found or wired
+(`scanner.secrets`). It scans the staged changes only and blocks the commit on a new hit, which guards
+"`SEC-02` No key-shaped strings in tracked files". A hook that already runs the scanner stays as it is. With
+`scanner.secrets=none`, the owner opted out: add no scan, and say in the note that no hook guards SEC-02.
+
+For a gitleaks pinned by that theme, run the pin from the repository root, in the `pre-commit` stage:
+
+```sh
+go tool gitleaks git --staged --redact --no-banner
+```
+
+- gitleaks reads the baseline file `.gitleaksignore` at the root, so a baselined hit does not block. It scans
+  only the lines a commit adds, so an existing hit outside the change does not block either.
+- Use the pin's own run when it is not `go tool` at the root. If that run needs another folder, give gitleaks the
+  root as its path and the root baseline file with `--gitleaks-ignore-path`.
+- Where the one pin is the gitleaks hook's `rev:` in `.pre-commit-config.yaml`, that hook is the scan. Do not
+  add a second entry.
+- `--redact` keeps each value out of the output. To find a hit, use the report form of Step 7 of the secrets
+  theme: the report outside the repository, read for its file, rule and line only.
+- A hit the owner calls fake goes into the baseline file only with the owner's yes. Write it with the scanner's
+  own command, in a commit of its own. Never advise `--no-verify` to pass a hit.
+
+| Manager | Where the scan goes |
+|---|---|
+| Python (pre-commit) | The gitleaks hook at the one pin, or a `local` hook with `language: system` that runs the line above |
+| Node with a root manifest (Husky) | The line above in `.husky/pre-commit`, after the branch guard and before `npx lint-staged` |
+| Mixed, Java, Node with no root manifest (lefthook) | A `pre-commit` command, `secrets: run: <the line above>` |
+| A committed `.githooks/` folder | The line above in `.githooks/pre-commit` |
 
 ### Branch guard
 
@@ -329,12 +366,13 @@ printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|test|chore|ci|refactor|perf
 
 ## Commits
 
-Commit the local stage and the CI step of the commit rule separately, so either reverts alone.
+Commit the local stage and the CI step of the commit rule separately, so either reverts alone. The secret scan
+is a commit of its own too.
 
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | `husky` and `lint-staged` dev dependencies in `package.json`, with the lockfile (only with Husky) | `TOOL-05` | bulk |
-| 2 | Hook-manager config: the `pre-commit` stage (formatter check and linter on staged files, secret scan) | `TOOL-05` | wiring |
+| 2 | Hook-manager config: the `pre-commit` stage (formatter check and linter on staged files) | `TOOL-05` | wiring |
 | 3 | One-time install in the instruction file and the contributing doc | `TOOL-05` | hand |
 | 4 | Contributing doc names the PR-title check and its type list (only with option A) | `TOOL-06` | hand |
 | 5 | commitlint dev dependency in `package.json`, with the lockfile (only with commitlint) | `TOOL-06` | bulk |
@@ -343,6 +381,9 @@ Commit the local stage and the CI step of the commit rule separately, so either 
 | 8 | Local `commit-msg` stage (only with option B or C) | `TOOL-06` | wiring |
 | 9 | CI step over the pull request's commits (only with option B or C) | `TOOL-06` | wiring |
 | 10 | Branch guard in the `pre-commit` stage | `TOOL-07` | wiring |
+| 11 | Secret scan in the `pre-commit` stage: the scanner at its one pin, on staged changes, blocking on a new hit (not with `scanner.secrets=none`) | `TOOL-05`, `SEC-02` | wiring |
+
+Commit 11 goes after commit 2, before commit 3. It writes no version: the pin stays where the secrets theme put it.
 
 ## Continue on error
 
@@ -352,6 +393,8 @@ Commit the local stage and the CI step of the commit rule separately, so either 
 - A hook that cannot be made fast: leave it out and record the reason in the note. The item stays `partial`, with
   `--debt "what=hooks left out as too slow,count=N"`.
 - An unavailable binary on a machine: the hook is local convenience, CI still gates; not an error.
+- The secret scan finds a hit in a staged change: the commit is refused. Hand the path and line to the owner;
+  never print the value and never baseline the hit without the owner's yes.
 
 ## Verification
 
@@ -361,6 +404,7 @@ Commit the local stage and the CI step of the commit rule separately, so either 
 | TOOL-05 (behaviour) | In a scratch worktree, stage a file with a deliberate format violation, a lint violation and a fake secret, run the hook; then each violation alone | The commit is refused with a clear message for each, the lint violation too unless the owner set `hooks.lint=no`; a clean staged change passes in a few seconds |
 | TOOL-06 | Option A: the contributing doc names the title check and the state records `skipped` with the owner's reason. Option B or C: the config and the `commit-msg` stage exist; a bad message is refused locally | As stated |
 | TOOL-06 (CI) | Option B or C: push a scratch branch with one bad subject and open a draft pull request only with the owner's approval; or run the CI command locally over `<base>..HEAD` | The CI step fails on the bad subject and passes on a clean range; the engine reads `TOOL-06` `PASS` |
+| SEC-02 (hook) | In a scratch worktree, stage a token-shaped fake value that gitleaks does not allowlist and run the hook; then stage an edit to a file with a baselined hit, away from that line | The new hit refuses the commit, with no value in the output; the baselined hit does not block; the scanner version is written in the tool manifest only |
 | TOOL-07 | In a scratch clone, check out a protected branch (`git switch -c` a local copy named like it is enough), stage a change and run the hook (`pre-commit run no-commit-to-branch`, `lefthook run pre-commit`, or the hook script); then the same on a work branch | Refused on each protected branch with the fix in the message; passes on the work branch; the engine reads `TOOL-07` `PASS` |
 
 The engine reads `TOOL-06` from files only: option A gives `PARTIAL` (CI only) by design.
@@ -369,7 +413,8 @@ The engine reads `TOOL-06` from files only: option A gives `PARTIAL` (CI only) b
 
 `git revert` the commits, newest first. Each reverts alone, a dependency with its lockfile in one commit. So
 "`EXEC-02` Lockfile committed and consistent" holds after each revert.
-Revert the install docs with the hook-manager config. Developers run the manager's uninstall
+Revert the install docs with the hook-manager config. Revert the secret scan before the secrets theme's pin
+and baseline file. Developers run the manager's uninstall
 (`lefthook uninstall`, `pre-commit uninstall`; for Husky, `git config --unset core.hooksPath`).
 
 ## Do-not-do
@@ -380,8 +425,9 @@ Revert the install docs with the hook-manager config. Developers run the manager
 - Do not advise `--no-verify` or add a bypass variable, in the branch guard either.
 - Do not re-propose a `skipped` commit-convention finding.
 - Do not pick a manager by what looks familiar or by what this framework uses: detect, then recommend by stack.
-- Do not duplicate the secret-scanner version: reuse the CI pin. A second inline copy is one more literal for
+- Do not duplicate the secret-scanner version: reuse the one pin. A second inline copy is one more literal for
   "`EXEC-08` Tool versions visible to dependency automation".
+- Do not scan the whole tree or the history in a hook: staged changes only. The CI theme scans the full tree.
 
 ## State updates
 

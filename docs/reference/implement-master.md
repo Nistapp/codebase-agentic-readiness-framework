@@ -35,7 +35,7 @@ Themes run in dependency order: the order and the dependencies are in
 | [T1 Command surface and quality tools](#t1-command-surface-and-quality-tools) | [`define-command-surface`](#define-command-surface), [`configure-quality-tools`](#configure-quality-tools) | 10 |
 | [T2 Execution determinism](#t2-execution-determinism) | [`pin-execution-environment`](#pin-execution-environment), [`untrack-generated`](#untrack-generated) | 6 |
 | [T3 Secrets and environment variables](#t3-secrets-and-environment-variables) | [`env-inventory-and-secrets`](#env-inventory-and-secrets) | 4 |
-| [T4 CI parity, Git hooks and commit messages](#t4-ci-parity-git-hooks-and-commit-messages) | [`add-ci-parity`](#add-ci-parity), [`add-hooks-and-commit-rules`](#add-hooks-and-commit-rules) | 8 |
+| [T4 CI parity, Git hooks and commit messages](#t4-ci-parity-git-hooks-and-commit-messages) | [`add-ci-parity`](#add-ci-parity), [`add-hooks-and-commit-rules`](#add-hooks-and-commit-rules) | 10 |
 | [T5 Tests and baselines](#t5-tests-and-baselines) | [`add-baselines-and-ratchet`](#add-baselines-and-ratchet) | 8 |
 | [T6 Docs and navigation](#t6-docs-and-navigation) | [`establish-docs-contract`](#establish-docs-contract) | 10 |
 | [T7 AGENTS.md and governance](#t7-agentsmd-and-governance) | [`adapt-agents-md`](#adapt-agents-md), [`add-deny-rules`](#add-deny-rules) | 18 |
@@ -188,7 +188,8 @@ Full playbook: [`env-inventory-and-secrets.md`](../../implement/playbooks/env-in
 
 The gate an agent runs locally is the gate CI runs. CI calls the same verbs (`check`, and `security` where it
 exists), every scan or test step either blocks the merge or says in its name that it is report-only with its debt
-recorded, and a committed record shows which CI job the platform requires before a merge.
+recorded, and a committed record shows which CI job the platform requires before a merge. The secret scanner scans
+the full tree in CI and blocks the merge on a new hit.
 
 | Check | What the playbook does |
 |---|---|
@@ -197,6 +198,7 @@ recorded, and a committed record shows which CI job the platform requires before
 | [`CI-03` CI-only steps flagged](audit-master.md#ci-03-ci-only-steps-flagged) | Every CI step is a local command; a step that exists only in CI is flagged in its name and in the CI doc |
 | [`CI-04` CI enforces the same gate as the local check](audit-master.md#ci-04-ci-enforces-the-same-gate-as-the-local-check) | No gating step swallows its exit code; non-gating steps are visibly report-only; the required-check wiring is recorded with evidence |
 | [`CI-05` Workflow files are linted](audit-master.md#ci-05-workflow-files-are-linted) | A workflow linter that knows the CI provider runs from the local surface and in CI |
+| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | The secret scanner runs over the full tree in CI as a blocking step, so a new hit fails the merge gate |
 
 **What it never does:**
 
@@ -209,6 +211,7 @@ recorded, and a committed record shows which CI job the platform requires before
   platform cannot enforce it.
 - Do not edit workflows outside a PR, or beyond the scope of `ci.edits_authorised`.
 - Do not mass-fix findings the scan reveals.
+- Do not pin a second secret scanner or write its version in a workflow: run the one pin of the secrets theme.
 
 Full playbook: [`add-ci-parity.md`](../../implement/playbooks/add-ci-parity.md).
 
@@ -218,13 +221,15 @@ A commit runs a fast local hook chain before it is created, with one committed c
 one-time install. The commit-message convention runs in two places with one type list: a local `commit-msg` stage,
 so an agent learns of a bad subject before it pushes, and a CI step, which no `--no-verify` can skip. The owner may
 instead record the pull-request title check as enough. A guard in the same chain refuses a commit on a protected
-branch, so an agent learns it is on the wrong branch before it commits, not when the push is refused.
+branch, so an agent learns it is on the wrong branch before it commits, not when the push is refused. The secret
+scanner runs on the staged changes and blocks a commit that adds a new hit.
 
 | Check | What the playbook does |
 |---|---|
 | [`TOOL-05` Local hook chain active](audit-master.md#tool-05-local-hook-chain-active) | Commits a hook-manager configuration the engine reads as wired, with fast changed-files hooks |
 | [`TOOL-06` Commit convention enforced](audit-master.md#tool-06-commit-convention-enforced) | Writes the commit rule as a local `commit-msg` stage and a CI step (`PASS`); the owner may skip when the title check is enough (see Commit rule) |
 | [`TOOL-07` Local guard against commits to a protected branch](audit-master.md#tool-07-local-guard-against-commits-to-a-protected-branch) | Adds a `pre-commit` guard in the same manager that names every protected branch (see [Branch guard](../../implement/playbooks/add-hooks-and-commit-rules.md#branch-guard)) |
+| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | Runs the secret scanner on the staged changes, so a new hit blocks the commit (see [Secret scan](../../implement/playbooks/add-hooks-and-commit-rules.md#secret-scan)) |
 
 **What it never does:**
 
@@ -234,8 +239,9 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 - Do not advise `--no-verify` or add a bypass variable, in the branch guard either.
 - Do not re-propose a `skipped` commit-convention finding.
 - Do not pick a manager by what looks familiar or by what this framework uses: detect, then recommend by stack.
-- Do not duplicate the secret-scanner version: reuse the CI pin. A second inline copy is one more literal for
+- Do not duplicate the secret-scanner version: reuse the one pin. A second inline copy is one more literal for
   "`EXEC-08` Tool versions visible to dependency automation".
+- Do not scan the whole tree or the history in a hook: staged changes only. The CI theme scans the full tree.
 
 Full playbook: [`add-hooks-and-commit-rules.md`](../../implement/playbooks/add-hooks-and-commit-rules.md).
 
