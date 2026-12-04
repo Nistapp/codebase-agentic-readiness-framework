@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:codebase-agentic-readiness-framework:implement-baseline:0.1",
+  "title": "Implement baseline list",
+  "description": "The implement recipe's baseline list, implement/baseline.json: the practices a run applies to a target even when no confirmed finding asks for them (implement ADR 0009). The owner opts out per practice at triage with the preference baseline.<key>. The rules the subset cannot express (unique keys, an existing playbook and step, a verification command that is not blank) are checked by dev/baseline_check.py.",
+  "type": "object",
+  "required": ["schema_version", "practices"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Version of this schema. 0.x versions may break between releases; a reader refuses a version it does not know.",
+      "const": "0.1"
+    },
+    "practices": {
+      "description": "The baseline practices, in the order triage asks them. An empty list means the recipe acts on the confirmed findings alone.",
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/practice" }
+    }
+  },
+  "$defs": {
+    "practice": {
+      "description": "One baseline practice: what it is, which playbook step applies it and which command verifies it.",
+      "type": "object",
+      "required": ["key", "title", "playbook", "step", "verify", "not_applicable_when"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "A lower-case slug, unique in the list. The owner's answer is the preference baseline.<key>, with the value apply or skip.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "maxLength": 40
+        },
+        "title": {
+          "description": "The practice in a few words, as triage and the pull request name it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "playbook": {
+          "description": "The name of the playbook that applies the practice: implement/playbooks/<playbook>.md, without the .md.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 80
+        },
+        "step": {
+          "description": "The step of that playbook that applies the practice: the text of one of its headings, or the number of a step in its Steps section, such as 3 or 2.4.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verify": {
+          "description": "The command that shows the practice is in place. Stage 3 runs it and records its result, since no finding exists for the re-audit to confirm.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "not_applicable_when": {
+          "description": "Plain text: when the practice does not apply to a target, for example no CI on this host.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

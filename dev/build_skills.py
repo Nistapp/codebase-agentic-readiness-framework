@@ -60,6 +60,8 @@ file there, not here.
   the same as the audit bundle's (:func:`_write_engine`). So the skill runs alone: ``engine.py`` scans,
   ``validate_report.py`` reads the engine's credential patterns and ``check_regressions.py`` its read declarations,
   all from the skill's own folder.
+  The recipe's data files (:data:`IMPLEMENT_DATA_FILES`: ``baseline.json`` and its schema) sit in ``scripts/``,
+  one folder above the tools, as they sit in ``implement/`` in this repository.
 
 Both bundles resolve every link they keep. Every carried Markdown file is rewritten in two ways. A command ``python3 audit/tools/<tool>.py`` or
 ``python3 implement/tools/<tool>.py`` becomes the path from the skill's own folder
@@ -429,6 +431,10 @@ TEMPLATE_SUFFIX = ".tmpl"
 #: only; `catalogue.schema.json` is there because `SCHEMA.md` links it.
 IMPLEMENT_SCHEMA_FILES = _string_list(_IMPLEMENT["schema_files"], "implement.schema_files")
 
+#: The implement recipe's own data files (in `implement/`): the baseline list (implement ADR 0009) and its schema.
+#: They go in `scripts/`, one folder above `scripts/tools/`, as `implement/` is one folder above `implement/tools/`.
+IMPLEMENT_DATA_FILES = _string_list(_IMPLEMENT["data_files"], "implement.data_files")
+
 #: The level-2 sections of the Tools CLI reference the implement bundle carries, in page order.
 TOOLS_CLI_SECTIONS = _sections(_IMPLEMENT, "implement")
 
@@ -496,6 +502,8 @@ def _carried_other() -> dict[Path, str]:
         carried[(IMPLEMENT_TEMPLATES / name).resolve()] = f"references/playbooks/templates/{name}"
     for name in IMPLEMENT_GREENFIELD_FILES:
         carried[(GREENFIELD_TEMPLATES / name).resolve()] = f"scripts/templates/{name}{TEMPLATE_SUFFIX}"
+    for name in IMPLEMENT_DATA_FILES:
+        carried[(IMPLEMENT / name).resolve()] = f"scripts/{name}"
     carried[(AUDIT / "catalogue.json").resolve()] = "scripts/catalogue.json"
     carried[LICENSE_CODE.resolve()] = "LICENSE"
     return carried
@@ -624,6 +632,8 @@ def build_implement_bundle(out_dir: Path) -> Path:
     for name in IMPLEMENT_SCHEMA_FILES:
         shutil.copy2(AUDIT_SCHEMA / name, schema_dir / name)
     shutil.copy2(AUDIT / "catalogue.json", bundle_dir / "scripts" / "catalogue.json")
+    for name in IMPLEMENT_DATA_FILES:
+        shutil.copy2(IMPLEMENT / name, bundle_dir / "scripts" / name)
     _write_engine(bundle_dir / "scripts")
     return bundle_dir
 
