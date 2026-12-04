@@ -15,7 +15,7 @@ not moved.
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
 | DOC-01 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-01--docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
-| DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text and gets the form rules only by the owner's choice (Steps 9) |
+| DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text. By default the form rules are appended to its end as one section; the owner opts out with `no` (Inputs 8, Steps 9) |
 | DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
 | DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
@@ -37,7 +37,7 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   (the pages the owner named for a prose rewrite), `layout.command_runner`, `ci.edits_authorised` (needed to add the
   docs CI job), `agents_md.pointer_section` (where the one instruction-file line goes), `docs.prose_check`
   (`template` or `skip`; default `template`; Inputs 6) and `docs.prose_check_licence` (Inputs 6),
-  `docs.style_guide_update` (`ask`, `yes` or `no`; default `ask`; Inputs 8),
+  `docs.style_guide_update` (`yes` or `no`; default `yes`; Inputs 8),
   `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9), `agents_md.comm_long_form` (`no` is the
   owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
@@ -83,7 +83,7 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    only when those rules are not private to a different repository.
    Either way, the guide gains the "Plain language" and "Diagrams" sections (Steps 3) when DOC-05 is in the theme.
    A new guide also carries the form rules and the README landing-page rule (Steps 3). A guide that already exists
-   gets them only by the owner's answer to Inputs 8.
+   gets them appended by default, unless the owner opts out (Inputs 8).
 3. **First ADRs.** Ask which two or three existing decisions to record. With no owner preference, pick them
    from the code and the existing docs, and say why you picked them. Good candidates: a schema-migration tool, a
    search or storage engine, an authentication or tenant-selection mechanism, a branch model.
@@ -120,9 +120,13 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    [`untrack-generated`](untrack-generated.md) playbook.
 8. **Form rules for an existing style guide** (`docs.style_guide_update`). Ask only when `docs/STYLE_GUIDE.md` already
    exists. One question, as a [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests): append
-   one section with the form rules to the owner's guide? a. `ask` (default): show the section in Steps 9, then record
-   the owner's answer as `yes` or `no`; b. `yes`: append it in one commit; c. `no`: record the answer and change
-   nothing. Record the answer with `pref set docs.style_guide_update`.
+   one section with the form rules to the end of the owner's guide? Show the section of Steps 9 with the question.
+   - a. **Append it (default).** Record `docs.style_guide_update=yes`. One commit adds the section at the end of the
+     file. It never rewrites, renumbers or moves the owner's text.
+   - b. **No.** Only when the owner asks for it. Record `docs.style_guide_update=no`, with the owner's words as the
+     reason, and change nothing.
+
+   Record the answer with `pref set docs.style_guide_update`.
 9. **Split a dense README** (`docs.split_readme`). Ask only when the root `README.md` has a dense section (Steps 10).
    One question, as a [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests): move the dense
    sections of the README into `docs/` pages, one section per commit? a. `ask` (default): list the dense sections in
@@ -306,9 +310,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
 9. **Style guide that already exists (`docs.style_guide_update`).** Run this step only when `docs/STYLE_GUIDE.md`
    existed before this theme, so step 3 did not write it. Make its commit right after step 3, before the lint
    baseline of step 1 is final: the new lines count there. Read the preference (Inputs 8):
-   - `ask` (default): show the owner the section described below, then record the answer as `yes` or `no`.
-   - `yes`: append the section in one commit (Commits row 4).
-   - `no`: record the preference and change nothing. Do not ask again in this run.
+   - `yes` (default): append the section in one commit (Commits row 4). The commit only adds lines at the end.
+   - `no` (only when the owner asked for it): record the preference and change nothing. Do not ask again in this run.
 
    The section holds the form rules and the README landing-page rule. Adapt it from the greenfield
    [§ 3.1 Form follows content](../../greenfield/templates/docs/STYLE_GUIDE.md#31-form-follows-content) and
@@ -398,7 +401,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 1 | Docs index, `docs/README.md` (only when missing) | `DOC-01` | hand |
 | 2 | Style guide, `docs/STYLE_GUIDE.md`, from the full greenfield template: placeholders filled, removed sections named in the pull request | `DOC-02` | hand |
 | 3 | Plain language and Diagrams sections in the style guide: link lines or the full rules (only for DOC-05) | `DOC-05` | hand |
-| 4 | Form rules section appended to an existing style guide (only with `docs.style_guide_update=yes`) | `DOC-02` | hand |
+| 4 | Form rules section appended at the end of an existing style guide (default; not with `docs.style_guide_update=no`) | `DOC-02` | hand |
 | 5 | Decision log: `docs/architecture/adrs/` index, template, ADR policy page, first records | `DOC-04` | hand |
 | 6 | Architecture overview with its diagram | `NAV-02`, `NAV-04` | hand |
 | 7 | Repository notes section: the NAV-03 census | `NAV-03` | hand |
@@ -453,7 +456,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | DOC-01 | `git ls-files 'docs/*.md' 'docs/**/*.md'` | At least one file; `docs/README.md` links every page; no second docs home |
 | DOC-02 | `test -f docs/STYLE_GUIDE.md` and `grep -n STYLE_GUIDE.md <instruction file>` | File exists; the instruction file names it |
 | DOC-02 new guide | `grep -n -E '<[a-z]+(_[a-z0-9]+)+>\|generated:' docs/STYLE_GUIDE.md`; compare its headings with the template's | No leftover slot and no region marker. Every template heading is present, or its removal is named in the pull request with a reason |
-| DOC-02 form rules | `grep -n -i 'form follows content\|landing page' docs/STYLE_GUIDE.md`; for an existing guide, `git diff --numstat <base> -- docs/STYLE_GUIDE.md` | New guide, or `yes`: both rules present, and an existing guide shows 0 deleted lines. `no`: 0 deleted lines, no added line holds either rule, and the preference recorded. Row 3 may still add lines to an existing guide |
+| DOC-02 form rules | `grep -n -i 'form follows content\|landing page' docs/STYLE_GUIDE.md`; for an existing guide, `git diff --numstat <base> -- docs/STYLE_GUIDE.md` and `git show <row 4 commit> -- docs/STYLE_GUIDE.md` | New guide, or `yes` (default): both rules present, and an existing guide shows 0 deleted lines. The row 4 commit has one hunk, at the end of the file. `no`: 0 deleted lines, no added line holds either rule, and the preference recorded with the owner's words. Row 3 may still add lines to an existing guide |
 | README split | After each section commit: `python3 implement/tools/compare_reports.py <before report> <after report>`; `git show --stat` | Only with `docs.split_readme=yes`. "Checks that moved" says `None.`. The commit adds one page and its `docs/README.md` row, and leaves a link table in the README. `EXEC-03` and `TST-04` still find their commands in a root file. `no`: no diff, and the preference recorded |
 | DOC-05 | `grep -n -i 'plain language\|diagram' docs/STYLE_GUIDE.md`; the engine's DOC-05 | Both sections present; no cited line on a page this theme wrote; `PASS`, or `partial` with the counts as debt |
 | DOC-05 links | With `docs.plain_language_home=communication`: `test -f docs/<communication file>` and `grep -n -i 'plain.language\|diagram' docs/<communication file>` | The file each link line names exists and has both sections, and each link's anchor matches one of those headings. With `style_guide`: the full rules are in the style guide |
@@ -498,8 +501,8 @@ both with owner consent. `git revert` returns them.
   read from its licence file, or given by the owner. Never guess it, never offer a list of licences, and never
   leave the framework's licence line on the copy. Never remove or replace the copyright line.
 - Do not add a status, date or approval line to an ADR. The owner's merge is the acceptance.
-- Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section, and
-  only with `docs.style_guide_update=yes`. With `no`, do not touch the file.
+- Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section at
+  the end (the default, `docs.style_guide_update=yes`). With `no`, do not touch the file.
 - Do not move the setup command or the single-test command out of the root files `README.md`, `AGENTS.md` or
   `CONTRIBUTING.md`. `EXEC-03` non-interactive setup path and `TST-04` fast path documented read only `README.md`,
   `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`, never `docs/`. `TST-04` reads the single-test command, not the setup
@@ -527,7 +530,7 @@ python3 implement/tools/progress.py pref set docs.prose_check <template|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
-python3 implement/tools/progress.py pref set docs.style_guide_update <ask|yes|no> \
+python3 implement/tools/progress.py pref set docs.style_guide_update <yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.plain_language_home <communication|style_guide> \
   --workspace <workspace> --phase <phase> --reason "Steps 3: <link lines or full rules>" --by agent

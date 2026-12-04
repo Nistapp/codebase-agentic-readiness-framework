@@ -70,7 +70,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-4",
-    "note": "Appends one form-rules section at the end of an existing guide, with docs.style_guide_update=yes only.",
+    "note": "By default (docs.style_guide_update=yes; not with no): appends one form-rules section at the end of an existing guide, never rewriting, renumbering or moving the owner's text.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 4,
