@@ -18,7 +18,7 @@ not moved.
 | DOC-02 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-02--docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text and gets the form rules only by the owner's choice (Steps 9) |
 | DOC-03 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-03--artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | DOC-04 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-04--adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
-| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
+| DOC-05 | [03-documentation-contract.md](../../audit/checks/03-documentation-contract.md#doc-05--docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
 | NAV-01 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-01--declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | NAV-02 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-02--obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | NAV-03 | [11-navigation.md](../../audit/checks/11-navigation.md#nav-03--structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
@@ -35,8 +35,9 @@ They stay here so a repository that has one has a procedure, and so the re-audit
 - Preferences this playbook reads, when present: `format.mass_reformat` (a `no` means every docs check is a
   baseline or ratchet, never a reformat; for prose, `yes` changes nothing, see Do-not-do), `extra.prose-rewrite`
   (the pages the owner named for a prose rewrite), `layout.command_runner`, `ci.edits_authorised` (needed to add the
-  docs CI job), `agents_md.pointer_section` (where the one instruction-file line goes), `docs.prose_check` and
-  `docs.prose_check_licence` (Inputs 6), `docs.style_guide_update` (`ask`, `yes` or `no`; default `ask`; Inputs 8),
+  docs CI job), `agents_md.pointer_section` (where the one instruction-file line goes), `docs.prose_check`
+  (`template` or `skip`; default `template`; Inputs 6) and `docs.prose_check_licence` (Inputs 6),
+  `docs.style_guide_update` (`ask`, `yes` or `no`; default `ask`; Inputs 8),
   `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9), `agents_md.comm_long_form` (`no` is the
   owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
@@ -101,11 +102,12 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    repository's own licence in place of the framework's: the framework
    [grants that](../../docs/reference/licensing.md#what-an-implement-run-puts-into-your-repository). Offer two
    answers as a [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests):
-   - a. **Skip (default).** Add no tool. The `DOC-05` counts are recorded as debt (`docs.prose_check=skip`).
-   - b. **Copy it under the repository's own licence.** Record `docs.prose_check=template`. The copy needs Python
-     3.11 or newer where it runs, and `ci.edits_authorised` for the runner command and the CI step.
+   - a. **Copy it under the repository's own licence (default).** Record `docs.prose_check=template`. The copy needs
+     Python 3.11 or newer where it runs, and `ci.edits_authorised` for the runner command and the CI step.
+   - b. **Skip.** Only when the owner asks for it. Add no tool. The `DOC-05` counts are recorded as debt
+     (`docs.prose_check=skip`), with the owner's words as the reason.
 
-   With answer b, find the repository's licence. Never offer a list of licences to pick from.
+   With answer a, find the repository's licence. Never offer a list of licences to pick from.
    - Read the root licence file (`LICENSE*`, `LICENCE*`, `COPYING*` or `UNLICENSE*`). Then read the licence field
      of the root manifest (`package.json`, `pyproject.toml` and the like).
    - When they name one licence, tell the owner the SPDX identifier you read and where you read it. Record it with
@@ -273,7 +275,7 @@ They stay here so a repository that has one has a procedure, and so the re-audit
       Check the repository's merge-gate job: a
       new job that must be green needs adding to it, which is the owner's call.
    4. If `lychee` was chosen: relative links only, report-only at first.
-   5. **Prose check (only with `docs.prose_check=template`).** Copy the template to the place and name the
+   5. **Prose check (default: `docs.prose_check=template`).** Copy the template to the place and name the
       repository uses for its scripts, for example `scripts/docs_prose_check.py`. Replace its SPDX line with
       the repository's own licence (`docs.prose_check_licence`, Inputs 6). Keep the copyright line: the template's
       author keeps the copyright, and the repository gets the copy under its own licence. Remove nothing else.
@@ -408,7 +410,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 13 | Lint ratchet: the gating and report commands, with the baseline | - | wiring |
 | 14 | Docs CI job: lint and Mermaid render | - | wiring |
 | 15 | Link check in the docs CI job (only when the owner chose `lychee`) | - | wiring |
-| 16 | Prose check copy with the repository's licence line (only with `docs.prose_check=template`) | `DOC-05` | bulk |
+| 16 | Prose check copy with the repository's licence line (default; not with `docs.prose_check=skip`) | `DOC-05` | bulk |
 | 17 | Third-party notice entry for the copy (only where the repository keeps such a list) | `DOC-05` | hand |
 | 18 | Prose ratchet: the runner command and the full-tree run (same condition as 16) | `DOC-05` | wiring |
 | 19 | Prose runs in the docs CI job (same condition as 16) | `DOC-05` | wiring |
@@ -462,7 +464,7 @@ so the lint and prose baselines (rows 13 and 18) count the new pages.
 | NAV-03 | The "Repository notes" section | Every counted path is listed with a tag; nothing moved (`git status` shows only docs and config) |
 | NAV-04 | `docs/architecture/overview.md` exists | Present, with a diagram that rendered |
 | NAV-05 | The ratio the re-audit prints | Recorded; no source edited |
-| Prose check | The runner's `docs-prose` command, then `head -2 <copy>` | Only with `docs.prose_check=template`: exit 0; the full-tree limit equals `docs.prose_ratchet`; the SPDX line is the repository's own licence (`docs.prose_check_licence`) |
+| Prose check | The runner's `docs-prose` command, then `head -2 <copy>` | Default, `docs.prose_check=template`: exit 0; the full-tree limit equals `docs.prose_ratchet`; the SPDX line is the repository's own licence (`docs.prose_check_licence`). With `skip`: no copy, the owner's reason in the preference, and the `DOC-05` counts recorded as debt |
 | Lint | The repository's docs lint command and the CI job | Zero violations in the ratchet path list; baseline total not higher than recorded |
 
 ## Rollback
@@ -521,7 +523,7 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --commit <sha> --debt "what=long sentences in docs,count=<n>" --debt "what=vague words in docs,count=<n>" \
   --debt "what=docs pages without a diagram,count=<n>" \
   --note "style guide sections added; worst pages: docs/a.md (12), docs/b.md (9)"
-python3 implement/tools/progress.py pref set docs.prose_check <skip|template> \
+python3 implement/tools/progress.py pref set docs.prose_check <template|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
