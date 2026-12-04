@@ -34,7 +34,7 @@ is a diff the owner reviews.
 |---|---|---|
 | HYG-01 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
 | HYG-02 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-02--codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
-| HYG-03 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-03--pull-request-template-present) | A `.github/pull_request_template.md` that asks for what the repository's gate and PR rules require |
+| HYG-03 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-03--pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is never changed |
 | HYG-04 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-04--issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | HYG-05 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-05--contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | HYG-06 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
@@ -145,7 +145,9 @@ is asked:
    - b. **No (default).** Write no page. Record the owner's words with `progress.py skip`. HYG-08 stays as the audit
      found it.
 8. **Everything else** is derived, not asked. The README comes from the repository's files. CONTRIBUTING comes from
-   the gate and the PR rules in `AGENTS.md`. The templates come from the PR and commit rules in the state.
+   the gate and the PR rules in `AGENTS.md`. The pull request template starts from its full template, with no
+   question. Its slots come from the gate and the PR and commit rules in the state (Step 4). The batch names each
+   whole item removed from it, with the reason (item 1).
 
 ## Steps
 
@@ -171,11 +173,22 @@ is asked:
    stays where it is. Keep every existing path rule.
    Verify each path in a rule exists (`test -e`); an owner rule for a path that is gone is a note, not a deletion.
 4. **PR template and issue templates (HYG-03, HYG-04).** Write `.github/pull_request_template.md` only when the
-   repository has none. It opens with the done-report headings: "What changed", "How it was checked" and "What was
-   not done". The greenfield
-   [pull request template](../../greenfield/templates/github/PULL_REQUEST_TEMPLATE.md) shows them. Then add a short
-   checklist from the repository's gate and rules. It names the verification command, docs updated with code, the
-   title rule and no secret added. Do not copy the full generic template. Never change an existing template.
+   repository has none. Never replace or change an existing template, whatever its name or case.
+
+   Start the new file from the full greenfield
+   [pull request template](../../greenfield/templates/github/PULL_REQUEST_TEMPLATE.md), as the rule at the top of
+   this playbook says. Never write a short checklist in its place.
+
+   - **Keep the done-report headings.** The file opens with "What changed", "How it was checked" and "What was not
+     done", as the template does.
+   - **Fill the slots.** Each command the template names is a slot: write the repository's own gate and security
+     commands, in the checklist and in the example under "How it was checked". So are the paths of the style guide,
+     the ADR policy and the ADR index.
+   - **Remove whole items that do not apply.** Remove a checklist line that is false for the repository, for
+     example the TypeScript line in a Python repository, the security line with no security command, or the ADR line
+     where the repository keeps no ADRs. Remove "Type of Change" whole when the repository has no commit-type rule.
+     Never reword or shorten a line that stays. Name each removed item in the batch (Inputs 1).
+
    Add `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md`, or their YAML forms. The check reads the
    directory, not the format. Name the real commands. Do not add a `config.yml` that disables blank issues unless
    the owner asks.
@@ -440,7 +453,7 @@ One commit per file or concern. A check that already passes makes no commit.
 |---|---|---|---|
 | 1 | Root README (only when missing or failing) | `HYG-01` | hand |
 | 2 | CODEOWNERS, routing-only header | `HYG-02` | config |
-| 3 | Pull-request template | `HYG-03` | hand |
+| 3 | Pull-request template from the full `PULL_REQUEST_TEMPLATE.md` template (only when the repository has none) | `HYG-03` | hand |
 | 4 | Issue templates | `HYG-04` | hand |
 | 5 | CONTRIBUTING, new or as a diff | `HYG-05` | hand |
 | 6 | SECURITY, with `TODO(owner)` placeholders | `HYG-06` | hand |
@@ -485,7 +498,7 @@ reworded. A file that existed before the run shows only the diff the owner accep
 |---|---|---|
 | [`HYG-01`](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | `wc -m README.md`; read the first lines; grep for the marker words | Root file, 200+ characters of body, no marker, not a bare title; `PASS` |
 | HYG-02 | `ls .github/CODEOWNERS` (or `.gitlab/`); `test -e` on each path in a rule | File present; routing-only header when no approval is required; `PASS` |
-| HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md` | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; `PASS` |
+| HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md`; `diff` it against `greenfield/templates/github/PULL_REQUEST_TEMPLATE.md` | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; each change fills a slot or removes a whole item the batch named; an existing template is unchanged; `PASS` |
 | HYG-04 | `ls .github/ISSUE_TEMPLATE/` | At least one file; `PASS` |
 | HYG-05 | `ls CONTRIBUTING*` at the root or `docs/` | Present, and its commands resolve; `PASS` |
 | HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |
@@ -516,6 +529,8 @@ Rows 16 and 17 name the branch that row 9 protects: revert them with row 9, befo
 - Do not invent a mailbox, a response time or a second reviewer.
 - Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
   for the repository; remove the section whole.
+- Do not write a short checklist in place of the full pull request template, and do not replace or change an
+  existing one.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../SKILL.md#hard-rules).
 - Do not choose a licence.

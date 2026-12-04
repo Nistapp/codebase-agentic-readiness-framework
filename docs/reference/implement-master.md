@@ -468,7 +468,7 @@ is a diff the owner reviews.
 |---|---|
 | [`HYG-01` README present and non-placeholder](audit-master.md#hyg-01-readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
 | [`HYG-02` CODEOWNERS present](audit-master.md#hyg-02-codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
-| [`HYG-03` Pull-request template present](audit-master.md#hyg-03-pull-request-template-present) | A `.github/pull_request_template.md` that asks for what the repository's gate and PR rules require |
+| [`HYG-03` Pull-request template present](audit-master.md#hyg-03-pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is never changed |
 | [`HYG-04` Issue templates present](audit-master.md#hyg-04-issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | [`HYG-05` CONTRIBUTING present](audit-master.md#hyg-05-contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | [`HYG-06` SECURITY present](audit-master.md#hyg-06-security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
@@ -490,6 +490,8 @@ is a diff the owner reviews.
 - Do not invent a mailbox, a response time or a second reviewer.
 - Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
   for the repository; remove the section whole.
+- Do not write a short checklist in place of the full pull request template, and do not replace or change an
+  existing one.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../../implement/SKILL.md#hard-rules).
 - Do not choose a licence.
