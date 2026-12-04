@@ -447,8 +447,8 @@ The repository tells a newcomer, human or agent:
 - who owns what (CODEOWNERS);
 - how to contribute (README, CONTRIBUTING, pull-request and issue templates);
 - how to report a vulnerability (SECURITY);
-- how releases happen: a release-process page, and a changelog. The release tool writes the changelog; with no
-  release tool, a keep-a-changelog skeleton is the default;
+- how releases happen: a release-process page for a repository that releases, and a changelog. The release tool
+  writes the changelog; with no release tool, a keep-a-changelog skeleton is the default;
 - where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
 
 Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
@@ -473,7 +473,7 @@ is a diff the owner reviews.
 | [`HYG-05` CONTRIBUTING present](audit-master.md#hyg-05-contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | [`HYG-06` SECURITY present](audit-master.md#hyg-06-security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
 | [`HYG-07` CHANGELOG present and recent](audit-master.md#hyg-07-changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
-| [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | A short document (name contains `release`) describing the release process in prose |
+| [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
 | [`HYG-09` Dependency update automation configured](audit-master.md#hyg-09-dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
 | [`HYG-10` License present](audit-master.md#hyg-10-license-present) | Verification only; the playbook never chooses a licence |
 | [`HYG-11` Branch protection declared as code](audit-master.md#hyg-11-branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
@@ -488,7 +488,8 @@ is a diff the owner reviews.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.
-- Do not copy `RELEASE_PROCESS.md` whole; write the short page.
+- Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
+  for the repository; remove the section whole.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../../implement/SKILL.md#hard-rules).
 - Do not choose a licence.

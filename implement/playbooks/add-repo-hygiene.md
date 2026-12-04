@@ -11,8 +11,8 @@ The repository tells a newcomer, human or agent:
 - who owns what (CODEOWNERS);
 - how to contribute (README, CONTRIBUTING, pull-request and issue templates);
 - how to report a vulnerability (SECURITY);
-- how releases happen: a release-process page, and a changelog. The release tool writes the changelog; with no
-  release tool, a keep-a-changelog skeleton is the default;
+- how releases happen: a release-process page for a repository that releases, and a changelog. The release tool
+  writes the changelog; with no release tool, a keep-a-changelog skeleton is the default;
 - where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
 
 Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
@@ -39,7 +39,7 @@ is a diff the owner reviews.
 | HYG-05 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-05--contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | HYG-06 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
 | HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
-| HYG-08 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-08--release-process-documented) | A short document (name contains `release`) describing the release process in prose |
+| HYG-08 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-08--release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
 | HYG-09 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
 | HYG-10 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-10--license-present) | Verification only; the playbook never chooses a licence |
 | HYG-11 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-11--branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
@@ -90,7 +90,8 @@ The templates are in [`greenfield/templates/`](../../greenfield/templates/): `SE
 `CHANGELOG.md`, `RELEASE_PROCESS.md`, and `github/` for `CODEOWNERS`, the pull-request template and the issue
 templates. The playbook fills the slots from the repository's own facts and removes only whole sections that do not
 apply. It shows the files together and takes one review. The owner is asked only for
-the policy files and the changelog opt-out, and for nothing else:
+the policy files, the changelog opt-out and, when the repository shows no release, whether it releases. Nothing else
+is asked:
 
 1. **Show the batch.** The list of files to create or change, each with the check it closes and whether it already
    exists. For a new file, name the template it starts from and each whole section removed, with the reason.
@@ -136,8 +137,15 @@ the policy files and the changelog opt-out, and for nothing else:
      template.
    - b. **No.** Only when the owner asks for it. Record `changelog.skeleton=no`, with the owner's words as the
      reason. HYG-07 stays as the audit found it.
-7. **Everything else** is derived, not asked: the README from the repository's files, CONTRIBUTING from the gate and
-   the PR rules in `AGENTS.md`, the templates from the PR and commit rules in the state.
+7. **Release-process page (HYG-08).** Show in the batch whether the repository releases, and the file that shows
+   it (Step 6). A repository that releases gets the page from the full template, and nothing is asked. The batch
+   names each whole section removed, with the reason (item 1). With no sign of a release, ask one question:
+   - a. **Yes, it releases.** The owner names the release tool, the release branch and who merges the release
+     pull request. Step 6 writes the page from the template with those facts.
+   - b. **No (default).** Write no page. Record the owner's words with `progress.py skip`. HYG-08 stays as the audit
+     found it.
+8. **Everything else** is derived, not asked. The README comes from the repository's files. CONTRIBUTING comes from
+   the gate and the PR rules in `AGENTS.md`. The templates come from the PR and commit rules in the state.
 
 ## Steps
 
@@ -191,15 +199,33 @@ the policy files and the changelog opt-out, and for nothing else:
 
    The greenfield scaffold already ships `CHANGELOG.md`, with Release Please writing it, so it has no such default.
 
-   The release-process page ("`HYG-08` Release process documented") is a short document, not the long
-   [`RELEASE_PROCESS.md`](../../greenfield/templates/RELEASE_PROCESS.md) template. A workflow file named
-   `release.yml` does not count; the check wants prose. It states:
+   **The release-process page** ("`HYG-08` Release process documented") is for a repository that releases. A
+   repository releases when one of these exists:
 
-   - which tool opens release pull requests and tags;
-   - what a merge to the release branch triggers;
-   - how versions are decided (the commit or title convention);
-   - who merges the release pull request;
-   - that agents never tag or release (when `agents_md.release_tags` says so).
+   - a release tool's config: `release-please-config.json`, `.releaserc*` or `.changeset/`;
+   - a workflow that tags, creates a release or publishes a package;
+   - a version tag (`git tag --list`);
+   - a changelog with version entries;
+   - a publish setting in a manifest, such as `publishConfig` in `package.json`.
+
+   With none of them, ask the owner (Inputs 7). Without the owner's yes, write no page.
+
+   Start the page from the full [`RELEASE_PROCESS.md`](../../greenfield/templates/RELEASE_PROCESS.md) template, as
+   the rule at the top of this playbook says. Never write a short summary in its place. A workflow file named
+   `release.yml` does not count; the check wants prose.
+
+   - **Fill the slots.** `<org>` and `<project>` are slots. So is each value the template names for its own stack:
+     a command, a workflow or job name, a branch name, a registry. Write this repository's value.
+   - **Remove whole sections that do not apply.** Remove a section with its diagram, or a paragraph or list item
+     that is false for the repository. Examples: the `dev` parts for a one-branch model, "npm Publishing" when
+     nothing goes to npm, "Future Plans" unless the owner has that plan. Never shorten or reword a section that
+     stays. Name each removed section in the batch (Inputs 1).
+   - **Release automation stays offered only.** With no release tool, remove the sections that describe one
+     ("Release App", "Release Automation Workflow", the back-merge). Name the tool as an option in the pull request
+     body; never add it to make the page true.
+   - **Check what it states.** The page names the tool that opens release pull requests and tags. It says what a
+     merge to the release branch triggers, how versions are decided and who merges the release pull request.
+     When `agents_md.release_tags` says so, add one line: agents never tag or release.
 
    Name it with `release` in the file name, at the root or `docs/`. It needs no CI edit; if the page would need a
    workflow change to become true, say so as a finding instead of editing CI.
@@ -419,7 +445,7 @@ One commit per file or concern. A check that already passes makes no commit.
 | 5 | CONTRIBUTING, new or as a diff | `HYG-05` | hand |
 | 6 | SECURITY, with `TODO(owner)` placeholders | `HYG-06` | hand |
 | 7 | Changelog skeleton (default with no release tool and no changelog; not with `changelog.skeleton=no`) | `HYG-07` | hand |
-| 8 | Release-process page | `HYG-08` | hand |
+| 8 | Release-process page from the full `RELEASE_PROCESS.md` template (only for a repository that releases) | `HYG-08` | hand |
 | 9 | Branch rules as code: ruleset files or Terraform (none on GitLab without Terraform) | `HYG-11` | config |
 | 10 | Source-branch CI job (only for a two-branch model) | `HYG-11` | wiring |
 | 11 | Source-branch job in the release branch's required checks (same condition as 10) | `HYG-11` | config |
@@ -464,7 +490,7 @@ reworded. A file that existed before the run shows only the diff the owner accep
 | HYG-05 | `ls CONTRIBUTING*` at the root or `docs/` | Present, and its commands resolve; `PASS` |
 | HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |
 | HYG-07 | Launcher run; `git diff --stat` of the row 7 commit | Release tool: `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial`. No tool, `changelog.skeleton=yes` (default): the commit adds `CHANGELOG.md` and changes no other file; `PASS`. With `no`: no commit, and the preference recorded with the owner's words |
-| HYG-08 | `ls` for a document with `release` in its name | Present as prose, not only `release.yml`; `PASS` |
+| HYG-08 | `ls` for a document with `release` in its name; `diff` it against `greenfield/templates/RELEASE_PROCESS.md` | Present as prose, not only `release.yml`; each change fills a slot or removes a whole section the batch named; `PASS`. A repository that does not release: no page, and the item `skipped` in the owner's words |
 | HYG-09 | Launcher run; read each `updates:` entry | An entry per detected ecosystem, no `target-branch` beside `ignore` or `groups`; `PASS` |
 | HYG-10 | `ls LICENSE*` | Present; `PASS` (verified, not added) |
 | HYG-11 | `python3 -m json.tool` on each `.github/rulesets/*.json`; launcher run | Each file parses; the source-branch job exists for a two-branch model; the page says "recorded, not enforced" where that is true; `PASS` (`PARTIAL` on GitLab without Terraform) |
@@ -488,7 +514,8 @@ Rows 16 and 17 name the branch that row 9 protects: revert them with row 9, befo
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.
-- Do not copy `RELEASE_PROCESS.md` whole; write the short page.
+- Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
+  for the repository; remove the section whole.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../SKILL.md#hard-rules).
 - Do not choose a licence.
@@ -514,6 +541,8 @@ python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --debt "what=changelog absent until first release,count=1" \
   --note "release tool writes it; revisit when the first release pull request is merged"
+python3 implement/tools/progress.py skip F-nnn --reason "<the owner's words: the repository does not release>" \
+  --by owner --workspace <workspace> --phase <phase>
 python3 implement/tools/progress.py pref set github.owner_handle <@handle> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set codeowners.default owner-owns-all \
