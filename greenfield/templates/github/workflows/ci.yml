@@ -13,16 +13,25 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
 
+# No job gets a permission it does not name below (zizmor: excessive-permissions).
+permissions: {}
+
 jobs:
   changes:
     name: Detect changed paths
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # paths-filter lists a pull request's changed files through the API.
+      pull-requests: read
     outputs:
       docs-only: ${{ steps.filter.outputs.docs-only }}
       deps: ${{ steps.filter.outputs.deps }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -39,6 +48,8 @@ jobs:
     # steps.filter.outputs.docs-only is the list of changed files that are NOT docs; empty means docs-only
     if: ${{ github.event_name != 'schedule' && needs.changes.outputs.docs-only == '' }}
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +57,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js <node-version>
         uses: actions/setup-node@v4
@@ -61,10 +74,21 @@ jobs:
       - name: Check (format, lint, typecheck, tests)
         run: npm run check
 
-      # The same linter as `npm run lint:workflows`; the action installs the binary.
+      # The same two linters as `npm run lint:workflows`. actionlint finds workflow mistakes and blocks;
+      # the action installs the binary.
       - name: Lint workflow files
         if: ${{ runner.os == 'Linux' }}
         uses: raven-actions/actionlint@v2
+
+      # zizmor finds workflow security faults: script injection, over-broad permissions, unpinned actions.
+      # --offline needs no token and no network; pipx comes with the GitHub-hosted Ubuntu runner.
+      # Report-only for now: the step shows zizmor's findings and does not fail the job. Roadmap step FP7.6 of
+      # the readiness framework fixes the findings in .github, pins every action and zizmor itself, and then
+      # removes continue-on-error so that this step blocks.
+      - name: Lint workflow security (report-only)
+        if: ${{ runner.os == 'Linux' }}
+        continue-on-error: true
+        run: pipx run zizmor --offline .github
 
       # Coverage thresholds are enabled with the first real test (see vitest.config.ts).
       # - name: Verify Coverage Thresholds
@@ -78,9 +102,13 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.deps != '' || github.ref == 'refs/heads/main' || github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js <node-version>
         uses: actions/setup-node@v4
@@ -100,11 +128,14 @@ jobs:
     name: Commit Messages
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js <node-version>
         uses: actions/setup-node@v4
@@ -126,12 +157,15 @@ jobs:
     needs: [changes, verify, audit, commits]
     if: always()
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Require verify, audit and commits to have succeeded or been intentionally skipped
+        # The results come in through env, never expanded into the script (zizmor: template-injection).
+        env:
+          verify: ${{ needs.verify.result }}
+          audit: ${{ needs.audit.result }}
+          commits: ${{ needs.commits.result }}
         run: |
-          verify="${{ needs.verify.result }}"
-          audit="${{ needs.audit.result }}"
-          commits="${{ needs.commits.result }}"
           echo "verify: $verify"
           echo "audit: $audit"
           echo "commits: $commits"

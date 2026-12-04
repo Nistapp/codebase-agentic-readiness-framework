@@ -225,7 +225,8 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 **What it never does:**
 
 - Do not install the hook manager on the owner's machine or add it as a repository dependency without approval.
-- Do not run tests, a full lint, a full-tree format or any network call in a hook.
+- Do not run tests, a whole-tree lint, a full-tree format or any network call in a hook. The linter runs on
+  staged files only.
 - Do not advise `--no-verify` or add a bypass variable, in the branch guard either.
 - Do not re-propose a `skipped` commit-convention finding.
 - Do not pick a manager by what looks familiar or by what this framework uses: detect, then recommend by stack.
@@ -281,10 +282,10 @@ not moved.
 | Check | What the playbook does |
 |---|---|
 | [`DOC-01` docs/ exists](audit-master.md#doc-01-docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
-| [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text and gets the form rules only by the owner's choice (Steps 9) |
+| [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text. By default the form rules are appended to its end as one section; the owner opts out with `no` (Inputs 8, Steps 9) |
 | [`DOC-03` artefacts/ exists and is ignored](audit-master.md#doc-03-artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
 | [`DOC-04` ADR directory and index](audit-master.md#doc-04-adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
-| [`DOC-05` Docs are readable](audit-master.md#doc-05-docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
+| [`DOC-05` Docs are readable](audit-master.md#doc-05-docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
 | [`NAV-01` Declared component boundaries](audit-master.md#nav-01-declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | [`NAV-02` Obvious entry points](audit-master.md#nav-02-obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | [`NAV-03` Structural red flags](audit-master.md#nav-03-structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
@@ -305,6 +306,7 @@ not moved.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
+- Do not rename the merge-gate job, or drop a job from its `needs`, when the docs job joins it.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one
   commit per page.
@@ -312,8 +314,8 @@ not moved.
   read from its licence file, or given by the owner. Never guess it, never offer a list of licences, and never
   leave the framework's licence line on the copy. Never remove or replace the copyright line.
 - Do not add a status, date or approval line to an ADR. The owner's merge is the acceptance.
-- Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section, and
-  only with `docs.style_guide_update=yes`. With `no`, do not touch the file.
+- Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section at
+  the end (the default, `docs.style_guide_update=yes`). With `no`, do not touch the file.
 - Do not move the setup command or the single-test command out of the root files `README.md`, `AGENTS.md` or
   `CONTRIBUTING.md`. `EXEC-03` non-interactive setup path and `TST-04` fast path documented read only `README.md`,
   `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`, never `docs/`. `TST-04` reads the single-test command, not the setup
@@ -441,7 +443,7 @@ action in the state, never an invented contact.
 | [`HYG-04` Issue templates present](audit-master.md#hyg-04-issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | [`HYG-05` CONTRIBUTING present](audit-master.md#hyg-05-contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | [`HYG-06` SECURITY present](audit-master.md#hyg-06-security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
-| [`HYG-07` CHANGELOG present and recent](audit-master.md#hyg-07-changelog-present-and-recent) | Verification, and a decision: a changelog the release tool writes is not hand-written (Steps 6) |
+| [`HYG-07` CHANGELOG present and recent](audit-master.md#hyg-07-changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
 | [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | A short document (name contains `release`) describing the release process in prose |
 | [`HYG-09` Dependency update automation configured](audit-master.md#hyg-09-dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
 | [`HYG-10` License present](audit-master.md#hyg-10-license-present) | Verification only; the playbook never chooses a licence |
@@ -452,6 +454,7 @@ action in the state, never an invented contact.
 
 - Do not overwrite an existing hygiene file with a template; propose a diff.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
+- Do not overwrite, rewrite or move an existing changelog. Do not add release automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.

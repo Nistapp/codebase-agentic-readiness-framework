@@ -218,7 +218,7 @@
     ],
     "id": "add-baselines-and-ratchet/row-11",
     "mode": "add",
-    "note": "Sets the floor at today's measured number, rounded down, in the runner's configuration.",
+    "note": "By default (tests.branch_floor=yes; lines only with no): sets a line floor and a branch floor, each at its own measured number rounded down, in the runner's configuration.",
     "origin": {
       "path": "implement/playbooks/add-baselines-and-ratchet.md",
       "row": 11,

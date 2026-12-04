@@ -194,7 +194,8 @@ or c. Reply "all a", or "all a except 3b: we use Bazel".
 **Default:** a (keep).
 ```
 
-A batch that spans themes, such as the COSMETIC batch, names the theme in each row:
+A batch that spans themes, such as the COSMETIC batch, names the theme in each row. Keep all is the COSMETIC
+batch's default; the owner opts out by choosing b or c:
 
 ```markdown
 **Triage: COSMETIC batch, 15 findings.**

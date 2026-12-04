@@ -185,8 +185,8 @@ The owner also states the choices that bind every later theme. Triage writes onl
    **defer**, each with a reason. You never skip or defer on your own. Ask for one theme at a time, in the
    [triage layout](../audit/prompts/talking-to-the-user.md#triage-implement-stage-1):
    numbered rows, lettered options, and keep as the default.
-3. **Cosmetic findings.** Offer the findings of COSMETIC severity as one batch question (keep all, skip all,
-   or go through them) instead of one by one.
+3. **Cosmetic findings.** Ask about the findings of COSMETIC severity in one batch, not one by one. Keep all is
+   the default; the owner may skip all or go through them.
 4. **Record each answer** the moment it is given, with the owner's words (short) as the reason:
    `progress.py skip F-nnn --reason "<owner's words>" --by owner --workspace <workspace> --phase <phase>`, likewise
    `defer`. Relay the owner's answer verbatim. `--by owner` is a claim you make; the tool cannot check it.

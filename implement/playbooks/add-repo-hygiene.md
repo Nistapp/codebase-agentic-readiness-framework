@@ -27,7 +27,7 @@ action in the state, never an invented contact.
 | HYG-04 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-04--issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | HYG-05 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-05--contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | HYG-06 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
-| HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | Verification, and a decision: a changelog the release tool writes is not hand-written (Steps 6) |
+| HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
 | HYG-08 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-08--release-process-documented) | A short document (name contains `release`) describing the release process in prose |
 | HYG-09 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
 | HYG-10 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-10--license-present) | Verification only; the playbook never chooses a licence |
@@ -70,6 +70,7 @@ observation.
 | `format.mass_reformat` | `no`: new Markdown only, no reformatting of existing pages |
 | `deps.update_policy` | `security-only` (default), `security-and-minor` or `all`: which pull requests the dependency-update tool opens (Step 8) |
 | `contributing.content` | `suggest` (default): propose each missing contributing item. `suggest-and-move`: also offer to move Git rules that live elsewhere into `CONTRIBUTING.md`. `skip`: leave the file as it is (Inputs 5, Step 9) |
+| `changelog.skeleton` | `yes` (default) or `no`: whether Step 6 writes the keep-a-changelog skeleton when no release tool writes the changelog and none exists (Inputs 6) |
 
 ## Inputs to ask
 
@@ -77,7 +78,7 @@ No tool is installed. Ask once, as one batch: the playbook writes every file bel
 the repository's own facts, adapted from [`greenfield/templates/`](../../greenfield/templates/)
 (`SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `RELEASE_PROCESS.md`, and `github/` for `CODEOWNERS`, the
 pull-request template and the issue templates), shows them together, and takes one review. The owner is asked only for
-the policy files, and for nothing else:
+the policy files and the changelog opt-out, and for nothing else:
 
 1. **Show the batch.** The list of files to create or change, each with the check it closes and whether it already
    exists. Offer item-by-item review only if the owner asks for it.
@@ -116,7 +117,13 @@ the policy files, and for nothing else:
    you accept (default); b. do the same, and offer to move branch, commit and pull-request rules that live in
    another file (for example `CONVENTIONS.md` or `AGENTS.md`) into `CONTRIBUTING.md`, with a link left behind;
    c. skip: the file stays as it is. Without a contributing file, HYG-13 is `UNKNOWN` and HYG-05 owns the finding.
-6. **Everything else** is derived, not asked: the README from the repository's files, CONTRIBUTING from the gate and
+6. **Changelog skeleton (HYG-07)** (`changelog.skeleton`). Show it in the batch only when no release tool writes the
+   changelog and no changelog file exists. A release tool's changelog is never seeded (Step 6).
+   - a. **Write the skeleton (default).** Record `changelog.skeleton=yes`. Step 6 writes `CHANGELOG.md` from the
+     template.
+   - b. **No.** Only when the owner asks for it. Record `changelog.skeleton=no`, with the owner's words as the
+     reason. HYG-07 stays as the audit found it.
+7. **Everything else** is derived, not asked: the README from the repository's files, CONTRIBUTING from the gate and
    the PR rules in `AGENTS.md`, the templates from the PR and commit rules in the state.
 
 ## Steps
@@ -162,8 +169,14 @@ the policy files, and for nothing else:
      file risks a malformed first entry. HYG-07 stays `partial` with the debt "no changelog until the first release
      is cut" and the revisit trigger "first release pull request merged". The check reads the file's last commit
      within 365 days of `HEAD`, so it recovers by itself once the tool commits.
-   - **No tool:** offer the keep-a-changelog skeleton from the template, one entry per release, and let the owner
-     decide.
+   - **No tool:** by default (`changelog.skeleton=yes`; not with `no`), write the keep-a-changelog skeleton as
+     `CHANGELOG.md` at the root. Adapt the [template](../../greenfield/templates/CHANGELOG.md): keep the title and
+     the format lines, and drop the line that names Release Please. The repository adds one entry per release.
+     An existing changelog is never overwritten, rewritten or moved, whatever its name or form.
+   - **Release automation** (a release tool, a release workflow) is offered only, never added by default. Name it as
+     an option in the pull request body.
+
+   The greenfield scaffold already ships `CHANGELOG.md`, with Release Please writing it, so it has no such default.
 
    The release-process page ("`HYG-08` Release process documented") is a short document, not the long
    [`RELEASE_PROCESS.md`](../../greenfield/templates/RELEASE_PROCESS.md) template. A workflow file named
@@ -392,7 +405,7 @@ One commit per file or concern. A check that already passes makes no commit.
 | 4 | Issue templates | `HYG-04` | hand |
 | 5 | CONTRIBUTING, new or as a diff | `HYG-05` | hand |
 | 6 | SECURITY, with `TODO(owner)` placeholders | `HYG-06` | hand |
-| 7 | Changelog skeleton (only with no release tool, on the owner's yes) | `HYG-07` | hand |
+| 7 | Changelog skeleton (default with no release tool and no changelog; not with `changelog.skeleton=no`) | `HYG-07` | hand |
 | 8 | Release-process page | `HYG-08` | hand |
 | 9 | Branch rules as code: ruleset files or Terraform (none on GitLab without Terraform) | `HYG-11` | config |
 | 10 | Source-branch CI job (only for a two-branch model) | `HYG-11` | wiring |
@@ -433,7 +446,7 @@ One commit per file or concern. A check that already passes makes no commit.
 | HYG-04 | `ls .github/ISSUE_TEMPLATE/` | At least one file; `PASS` |
 | HYG-05 | `ls CONTRIBUTING*` at the root or `docs/` | Present, and its commands resolve; `PASS` |
 | HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |
-| HYG-07 | Launcher run | `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial` |
+| HYG-07 | Launcher run; `git diff --stat` of the row 7 commit | Release tool: `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial`. No tool, `changelog.skeleton=yes` (default): the commit adds `CHANGELOG.md` and changes no other file; `PASS`. With `no`: no commit, and the preference recorded with the owner's words |
 | HYG-08 | `ls` for a document with `release` in its name | Present as prose, not only `release.yml`; `PASS` |
 | HYG-09 | Launcher run; read each `updates:` entry | An entry per detected ecosystem, no `target-branch` beside `ignore` or `groups`; `PASS` |
 | HYG-10 | `ls LICENSE*` | Present; `PASS` (verified, not added) |
@@ -453,6 +466,7 @@ Rows 16 and 17 name the branch that row 9 protects: revert them with row 9, befo
 
 - Do not overwrite an existing hygiene file with a template; propose a diff.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
+- Do not overwrite, rewrite or move an existing changelog. Do not add release automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.
@@ -489,6 +503,8 @@ python3 implement/tools/progress.py pref set codeowners.default owner-owns-all \
 python3 implement/tools/progress.py pref set security.disclosure <github-private-reporting|private-contact> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set contributing.content <suggest|suggest-and-move|skip> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set changelog.skeleton <yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --commit <sha> --debt "what=contributing items missing (gate),count=1" --note "owner declined the line"

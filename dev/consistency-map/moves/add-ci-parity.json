@@ -185,7 +185,7 @@
       "key"
     ],
     "id": "add-ci-parity/row-9",
-    "note": "The pin goes where the repository pins its other dev tools (Inputs 6), with the lockfile.",
+    "note": "The pins go where the repository pins its other dev tools (Inputs 6), with the lockfile. For GitHub, actionlint and zizmor by default (ci.workflow_linter=actionlint+zizmor; one only on the owner's opt-out).",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 9,
@@ -234,6 +234,7 @@
       "key"
     ],
     "id": "add-ci-parity/row-11",
+    "note": "For GitHub the local command runs actionlint and zizmor by default (ci.workflow_linter=actionlint+zizmor); zizmor runs with --offline.",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 11,
@@ -259,6 +260,7 @@
       "key"
     ],
     "id": "add-ci-parity/row-12",
+    "note": "For GitHub both actionlint and zizmor run in CI as blocking steps by default (ci.workflow_linter=actionlint+zizmor).",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 12,

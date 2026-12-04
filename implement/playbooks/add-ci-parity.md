@@ -60,23 +60,26 @@ recorded, and a committed record shows which CI job the platform requires before
 6. **Workflow linter (CI-05).** Detect first and keep a linter that already runs. Look in Makefile targets,
    `package.json` scripts, hooks (`.husky/`, `.pre-commit-config.yaml`, `lefthook.yml`) and CI steps. If there is
    none, choose the linter by CI provider and the route by stack (the stack profile's Tooling options).
+   For GitHub Actions the default is actionlint and zizmor together (`ci.workflow_linter=actionlint+zizmor`).
+   Each finds faults the other misses. Where one of them already runs, add the other beside it. The owner opts
+   out to one linter by asking for it; record the owner's words as the reason.
    Currency checked 2026-11-09 (GitHub releases API, PyPI); re-check when applied.
 
    | Provider | Recommend | Version, date | Notes |
    |---|---|---|---|
-   | GitHub Actions | actionlint, plus zizmor for security | actionlint v1.7.12, 2026-03-30; zizmor 1.32.0, 2026-11-02 | actionlint checks syntax, expressions and action inputs; zizmor finds script injection and over-broad permissions. One is enough for CI-05; offer both |
+   | GitHub Actions | actionlint and zizmor together (default) | actionlint v1.7.12, 2026-03-30; zizmor 1.32.0, 2026-11-02 | actionlint checks syntax, expressions and action inputs; zizmor finds script injection and over-broad permissions. Run zizmor with `--offline`: no token, no network. CI-05 passes with either one; one alone is an opt-out |
    | GitLab, Azure, Bitbucket, CircleCI, Buildkite | check-jsonschema with the provider's built-in schema | 0.39.0, 2026-10-26 | Offline. `glab ci lint` and `circleci config validate` also count but need the platform CLI |
    | Jenkins | none offline | — | CI-05 reads `UNKNOWN`; say so, add nothing |
 
    | Stack | Local route |
    |---|---|
-   | Node with Husky | a `lint:workflows` script, called from `.husky/pre-commit` when workflow files are staged |
-   | Python with pre-commit | the `actionlint` hook (`rhysd/actionlint`), `zizmorcore/zizmor-pre-commit`, or check-jsonschema's `check-github-workflows` / `check-gitlab-ci` hooks |
-   | Make, Gradle, lefthook or mixed | a `workflow-lint` target or lefthook command that runs the linter on the workflow folder |
+   | Node with Husky | a `lint:workflows` script that runs both (`actionlint && zizmor --offline .github`), called from `.husky/pre-commit` when workflow files are staged |
+   | Python with pre-commit | the `actionlint` hook (`rhysd/actionlint`) and `zizmorcore/zizmor-pre-commit` for GitHub; check-jsonschema's `check-github-workflows` / `check-gitlab-ci` hooks otherwise |
+   | Make, Gradle, lefthook or mixed | a `workflow-lint` target or lefthook command that runs each chosen linter on the workflow folder |
 
    Each developer installs the linter once. Pin its version where the repository pins its other dev tools, never
    in the workflow alone. That place is a manifest, so "`EXEC-08` Tool versions visible to dependency automation"
-   sees the pin. Record the choice as the preference `ci.workflow_linter`.
+   sees the pin. Record the choice as the preference `ci.workflow_linter`: `actionlint+zizmor` by default.
 
 ## Steps
 
@@ -122,7 +125,8 @@ recorded, and a committed record shows which CI job the platform requires before
    the page's path, such as `docs/branch-protection.md`, or extend that page if `add-repo-hygiene` wrote it. The
    check "`HYG-11` Branch protection declared as code" finds the record by that name only.
 7. **Workflow lint (CI-05).** Add the chosen linter to the local surface (the route from Inputs 6). Run the same
-   command in CI as a blocking step, beside the gate. Prefer calling the local command over a third-party
+   command in CI as a blocking step, beside the gate. By default both actionlint and zizmor run, locally and in
+   CI; a repository that runs one already gets the other. Prefer calling the local command over a third-party
    `uses:` action; an action needs the owner's approval. Fix what the linter reports in the workflows you edit.
    Record older findings as debt, as for scans. Lint every workflow you changed before pushing. Edit workflows
    only in a PR. A fix keeps the line that reads the pull request's source branch (`github.head_ref`) outside a
@@ -174,10 +178,10 @@ Lessons from the multi-app Node application (IR07.3):
 | 6 | Scan ignore list, a reason and expiry per entry (only for a blocking scan with debt) | `CI-04` | config |
 | 7 | Merge gate: `needs`, `if: always()`, the result check | `CI-04` | wiring |
 | 8 | Branch-protection record | `CI-04` | hand |
-| 9 | Workflow-linter version pin, with the lockfile when the pin adds a dev dependency | `CI-05` | config |
-| 10 | Fixes the linter reports in the edited workflows | `CI-05` | hand |
-| 11 | Local workflow-lint command | `CI-05` | wiring |
-| 12 | Workflow-lint CI step | `CI-05` | wiring |
+| 9 | Workflow-linter version pins (actionlint and zizmor by default), with the lockfile when a pin adds a dev dependency | `CI-05` | config |
+| 10 | Fixes the linters report in the edited workflows | `CI-05` | hand |
+| 11 | Local workflow-lint command that runs actionlint and zizmor (one only on the owner's opt-out) | `CI-05` | wiring |
+| 12 | Workflow-lint CI steps: actionlint and zizmor, both blocking | `CI-05` | wiring |
 
 ## Continue on error
 
@@ -198,7 +202,7 @@ Lessons from the multi-app Node application (IR07.3):
 | CI-02 | Read each CI step and wrapper; run the wrapper locally | Every verb CI runs is the local verb with the same arguments; local run is green |
 | CI-03 | `grep -n "continue-on-error\|\|\| true" .github/workflows/*.yml scripts/ci/*.sh` plus the step list | Every CI-only step is named so and listed in the CI doc |
 | CI-04 | The same grep; the job summary of a CI run; the branch-protection record | No swallowed gating command. Every non-blocking step says report-only, and the repository holds its count and review date. The record names the required check, or says protection cannot be enforced |
-| CI-05 | Run the local workflow-lint command; read the CI step | The linter runs locally and in CI and is clean on the edited workflows; the engine reads CI-05 `PASS` |
+| CI-05 | Run the local workflow-lint command; read the CI steps | Both linters (actionlint and zizmor, unless the owner opted out to one) run locally and in CI and are clean on the edited workflows; the engine reads CI-05 `PASS` |
 
 "`CI-02` Local↔CI parity" reads a wrapper script one script deep. "`CI-03` CI-only steps flagged" reads `run:`
 text only. After a correct wrapper-based fix a re-audit can still read CI-03 wrongly (a known engine defect). It can
@@ -238,6 +242,6 @@ python3 implement/tools/progress.py pref set ci.shape <wrappers-call-verbs|direc
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set ci.edits_authorised <value> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
-python3 implement/tools/progress.py pref set ci.workflow_linter <actionlint|zizmor|check-jsonschema|...> \
+python3 implement/tools/progress.py pref set ci.workflow_linter <actionlint+zizmor|actionlint|zizmor|check-jsonschema|...> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```

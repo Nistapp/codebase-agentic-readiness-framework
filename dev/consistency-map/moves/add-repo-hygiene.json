@@ -139,7 +139,7 @@
     ],
     "id": "add-repo-hygiene/row-7",
     "intent": "HYG-07 reads a CHANGELOG file and dates its last commit.",
-    "note": "Only with no release tool and on the owner's yes.",
+    "note": "By default with no release tool and no changelog (changelog.skeleton=yes; not with no). An existing changelog is never overwritten.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 7,
