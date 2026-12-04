@@ -500,6 +500,15 @@ offered, never assumed: it makes every contributor's agent start a local tool.
 
 Full playbook: [`register-index.md`](../../implement/playbooks/register-index.md).
 
+## Baseline practices
+
+Besides the confirmed findings, an implement run applies each practice in the baseline list,
+[`implement/baseline.json`](../../implement/baseline.json), unless the owner skips it at triage. Each practice is
+checked by its own command, since no finding exists for the re-audit to confirm. The decision is [implement ADR
+0009](../../implement/docs/architecture/adrs/0009-baseline-practices.md).
+
+No practice is in the list yet, so a run acts on the confirmed findings alone.
+
 ## Checks with no playbook
 
 - [`CON-04` Draft allow/deny emitted](audit-master.md#con-04-draft-allowdeny-emitted): the audit emits it, and a

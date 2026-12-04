@@ -74,6 +74,11 @@ class Sandbox(unittest.TestCase):
             shutil.copytree(REPO / folder, self.root / folder)
         (self.root / build_masters.OUT_DIR).mkdir(parents=True)
         shutil.copy(REPO / build_masters.CATALOGUE, self.root / build_masters.CATALOGUE)
+        shutil.copy(REPO / build_masters.BASELINE, self.root / build_masters.BASELINE)
+
+    def write_baseline(self, practices: list[dict[str, str]]) -> None:
+        document = {"schema_version": "0.1", "practices": practices}
+        (self.root / build_masters.BASELINE).write_text(json.dumps(document), encoding="utf-8")
 
     def run_main(self, *argv: str) -> tuple[int, str]:
         err = io.StringIO()
@@ -117,6 +122,98 @@ class Sandbox(unittest.TestCase):
         code, err = self.run_main("--check")
         self.assertEqual(code, 2)
         self.assertIn("new-playbook", err)
+
+    def test_a_baseline_change_makes_the_implement_page_stale(self) -> None:
+        self.write_baseline([])
+        self.assertEqual(self.run_main("--write")[0], 0)
+        self.assertEqual(self.run_main("--check")[0], 0)
+        self.write_baseline([PRACTICE_BY_HEADING])
+        code, err = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("implement-master.md is stale", err)
+        self.assertNotIn("audit-master.md", err)
+        self.assertEqual(self.run_main("--write")[0], 0)
+        self.assertEqual(self.run_main("--check")[0], 0)
+        page = (self.root / build_masters.IMPLEMENT_PAGE).read_text(encoding="utf-8")
+        self.assertIn("| Turn on the CI gate |", page)
+
+    def test_a_baseline_practice_with_an_unlisted_playbook_is_refused(self) -> None:
+        self.write_baseline([{**PRACTICE_BY_HEADING, "playbook": "no-such-playbook"}])
+        code, err = self.run_main("--check")
+        self.assertEqual(code, 2)
+        self.assertIn("ci-gate names the playbook no-such-playbook", err)
+
+    def test_a_baseline_entry_with_a_missing_field_is_refused(self) -> None:
+        entry = dict(PRACTICE_BY_HEADING)
+        del entry["verify"]
+        self.write_baseline([entry])
+        code, err = self.run_main("--check")
+        self.assertEqual(code, 2)
+        self.assertIn("/practices/0 needs the text fields", err)
+
+
+PRACTICE_BY_HEADING = {
+    "key": "ci-gate",
+    "title": "Turn on the CI gate",
+    "playbook": "add-ci-parity",
+    "step": "GitHub Actions and Gradle",
+    "verify": "make check | tee gate.log",
+    "not_applicable_when": "The repository has no CI host.",
+}
+PRACTICE_BY_NUMBER = {
+    "key": "ci-steps",
+    "title": "Run the generic CI steps",
+    "playbook": "add-ci-parity",
+    "step": "2.1",
+    "verify": "grep -c `make check` ci.yml",
+    "not_applicable_when": "No CI host.",
+}
+
+
+class BaselineSection(unittest.TestCase):
+    """The ``Baseline practices`` section of the implement page, rendered from a given list."""
+
+    def render(self, practices: list[dict[str, str]]) -> str:
+        _, checks, _ = build_masters.read_checks(REPO)
+        playbooks = build_masters.read_playbooks(REPO)
+        listed = [build_masters.Practice(**entry) for entry in practices]
+        page = build_masters.render_implement(checks, playbooks, listed)
+        start = page.index("## Baseline practices")
+        return page[start : page.index("\n## ", start)]
+
+    def test_an_empty_list_renders_a_sentence_and_no_table(self) -> None:
+        section = self.render([])
+        self.assertIn("No practice is in the list yet", section)
+        self.assertNotIn("| Practice |", section)
+        self.assertIn("(../../implement/baseline.json)", section)
+        self.assertIn("(../../implement/docs/architecture/adrs/0009-baseline-practices.md)", section)
+
+    def test_two_entries_render_one_row_each_in_list_order(self) -> None:
+        section = self.render([PRACTICE_BY_HEADING, PRACTICE_BY_NUMBER])
+        self.assertNotIn("No practice is in the list yet", section)
+        rows = [line for line in section.splitlines() if line.startswith("| ") and not line.startswith("| Practice")]
+        self.assertEqual(
+            rows,
+            [
+                "| Turn on the CI gate | [`add-ci-parity`](#add-ci-parity) | [GitHub Actions and Gradle]"
+                "(../../implement/playbooks/add-ci-parity.md#github-actions-and-gradle) "
+                "| `make check \\| tee gate.log` | The repository has no CI host. |",
+                "| Run the generic CI steps | [`add-ci-parity`](#add-ci-parity) | [step 2.1]"
+                "(../../implement/playbooks/add-ci-parity.md#steps) | `` grep -c `make check` ci.yml `` "
+                "| No CI host. |",
+            ],
+        )
+
+    def test_read_baseline_joins_the_whitespace_of_each_field(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        (root / build_masters.BASELINE).parent.mkdir(parents=True)
+        messy = {**PRACTICE_BY_NUMBER, "not_applicable_when": "No   CI\n  host."}
+        document = {"schema_version": "0.1", "practices": [PRACTICE_BY_HEADING, messy]}
+        (root / build_masters.BASELINE).write_text(json.dumps(document), encoding="utf-8")
+        practices = build_masters.read_baseline(root)
+        self.assertEqual([p.key for p in practices], ["ci-gate", "ci-steps"])
+        self.assertEqual(practices[1].not_applicable_when, "No CI host.")
 
 
 if __name__ == "__main__":

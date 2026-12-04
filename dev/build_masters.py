@@ -13,11 +13,13 @@ The pages are ``docs/reference/audit-master.md`` (every audit check, grouped by 
 - ``audit/checks/NN-*.md``: each family's name (the H1) and each check's ``Why it matters`` and rubric ``PASS``.
 - ``implement/playbooks/README.md``: each playbook's theme (the "Playbook list" table).
 - ``implement/playbooks/<name>.md``: each playbook's ``Goal``, ``Checks resolved`` and ``Do-not-do`` sections.
+- ``implement/baseline.json``: the baseline practices an implement run applies with no finding (implement ADR 0009).
 
 A page is never edited by hand. ``make check`` runs ``--check``, so a change to a source that leaves a page stale
 fails the gate, in CI too. Links copied from a source are rewritten relative to ``docs/reference/``;
 ``recipe_lint.py`` then checks that every link and anchor resolves. Exit 2 when a source is malformed (a family
-with no area, a check with no section, a playbook with no theme). Standard library only.
+with no area, a check with no section, a playbook with no theme, a baseline practice whose playbook is not in the
+list). Standard library only.
 """
 
 from __future__ import annotations
@@ -39,6 +41,8 @@ IMPLEMENT_PAGE = OUT_DIR / "implement-master.md"
 CATALOGUE = Path("audit/catalogue.json")
 CHECKS_DIR = Path("audit/checks")
 PLAYBOOKS_DIR = Path("implement/playbooks")
+BASELINE = Path("implement/baseline.json")
+BASELINE_ADR = Path("implement/docs/architecture/adrs/0009-baseline-practices.md")
 
 # The reader's grouping of the check families. Every family in the catalogue must appear here exactly once; a new
 # family fails the build until it is placed.
@@ -85,6 +89,7 @@ _FAMILY_H1 = re.compile(r"^# (.+?) \(`([A-Z]+)`\)", re.MULTILINE)
 _CHECK_SECTION = re.compile(r"^## ([A-Z]+-[0-9]+) — .*?$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 _THEME_ROW = re.compile(r"^\| \[`([a-z0-9-]+)`\]\([a-z0-9-]+\.md\) \| (T[0-9]+) ([^|]+?) \|", re.MULTILINE)
 _RESOLVED_ROW = re.compile(r"^\| ([A-Z]+-[0-9]+) \| [^|]+ \| (.+?) \|\s*$", re.MULTILINE)
+_STEP_NUMBER = re.compile(r"^\d+(\.\d+)*$")  # a numbered step, as in dev/baseline_check.py
 
 
 class SourceError(Exception):
@@ -112,6 +117,18 @@ class Playbook:
     goal: str
     resolves: tuple[tuple[str, str], ...]
     never: str
+
+
+@dataclass(frozen=True)
+class Practice:
+    """One entry of ``implement/baseline.json``."""
+
+    key: str
+    title: str
+    playbook: str
+    step: str
+    verify: str
+    not_applicable_when: str
 
 
 # --- Reading the sources ------------------------------------------------------------------------------------
@@ -226,6 +243,24 @@ def read_playbooks(root: Path) -> list[Playbook]:
             )
         )
     return playbooks
+
+
+def read_baseline(root: Path) -> list[Practice]:
+    """Every baseline practice, in the order of ``implement/baseline.json``.
+
+    ``dev/baseline_check.py`` validates the list against its schema; this reads only the fields the page shows.
+    """
+    document: Any = json.loads((root / BASELINE).read_text(encoding="utf-8"))
+    entries = document.get("practices") if isinstance(document, dict) else None
+    if not isinstance(entries, list):
+        raise SourceError(f"{BASELINE}: no 'practices' list")
+    fields = ("key", "title", "playbook", "step", "verify", "not_applicable_when")
+    practices: list[Practice] = []
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict) or not all(isinstance(entry.get(name), str) for name in fields):
+            raise SourceError(f"{BASELINE}: /practices/{index} needs the text fields {', '.join(fields)}")
+        practices.append(Practice(**{name: " ".join(entry[name].split()) for name in fields}))
+    return practices
 
 
 # --- Rendering ----------------------------------------------------------------------------------------------
@@ -351,7 +386,61 @@ flowchart LR
 ```"""
 
 
-def render_implement(checks: Sequence[Check], playbooks: Sequence[Playbook]) -> str:
+def table_cell(text: str) -> str:
+    """``text`` made safe for one cell of a Markdown table: a pipe is escaped."""
+    return text.replace("|", "\\|")
+
+
+def code_span(text: str) -> str:
+    """``text`` as one inline code span, with a fence longer than any run of backticks inside it."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if longest or text.startswith(" ") or text.endswith(" ") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def step_link(practice: Practice) -> str:
+    """A link to the playbook step that applies ``practice``: a heading's anchor, or the Steps section."""
+    page = f"../../{PLAYBOOKS_DIR.as_posix()}/{practice.playbook}.md"
+    if _STEP_NUMBER.match(practice.step):
+        return f"[step {practice.step}]({page}#steps)"
+    return f"[{practice.step}]({page}#{slug(practice.step)})"
+
+
+def render_baseline(practices: Sequence[Practice]) -> list[str]:
+    """The ``Baseline practices`` section: one row per practice, or one sentence when the list is empty."""
+    out = [
+        "",
+        "## Baseline practices",
+        "",
+        *wrap(
+            "Besides the confirmed findings, an implement run applies each practice in the baseline list, "
+            f"[`{BASELINE.as_posix()}`](../../{BASELINE.as_posix()}), unless the owner skips it at triage. "
+            "Each practice is checked by its own command, since no finding exists for the re-audit to confirm. "
+            f"The decision is [implement ADR 0009](../../{BASELINE_ADR.as_posix()})."
+        ),
+        "",
+    ]
+    if not practices:
+        out.append("No practice is in the list yet, so a run acts on the confirmed findings alone.")
+        return out
+    out += [
+        "| Practice | Playbook | Step | Verified by | Does not apply when |",
+        "|---|---|---|---|---|",
+    ]
+    for practice in practices:
+        cells = (
+            practice.title,
+            f"[`{practice.playbook}`](#{practice.playbook})",
+            step_link(practice),
+            code_span(practice.verify),
+            practice.not_applicable_when,
+        )
+        out.append("| " + " | ".join(table_cell(cell) for cell in cells) + " |")
+    return out
+
+
+def render_implement(checks: Sequence[Check], playbooks: Sequence[Playbook], baseline: Sequence[Practice] = ()) -> str:
     titles = {c.id: check_heading(c) for c in checks}
     by_theme: dict[str, list[Playbook]] = {}
     theme_names: dict[str, str] = {}
@@ -411,6 +500,7 @@ def render_implement(checks: Sequence[Check], playbooks: Sequence[Playbook]) -> 
             if playbook.never:
                 out += ["", "**What it never does:**", "", playbook.never]
             out += ["", f"Full playbook: [`{playbook.name}.md`](../../implement/playbooks/{playbook.name}.md)."]
+    out += render_baseline(baseline)
     if orphans:
         out += ["", "## Checks with no playbook", ""]
         for check in orphans:
@@ -434,12 +524,23 @@ def render(root: Path) -> dict[Path, str]:
     """Both pages, keyed by their path relative to ``root``."""
     version, checks, names = read_checks(root)
     playbooks = read_playbooks(root)
+    practices = read_baseline(root)
     known = {c.id for c in checks}
     for playbook in playbooks:
         for check_id, _ in playbook.resolves:
             if check_id not in known:
                 raise SourceError(f"{PLAYBOOKS_DIR}/{playbook.name}.md resolves {check_id}, which the catalogue lacks")
-    return {AUDIT_PAGE: render_audit(version, checks, names), IMPLEMENT_PAGE: render_implement(checks, playbooks)}
+    listed = {p.name for p in playbooks}
+    for practice in practices:
+        if practice.playbook not in listed:
+            raise SourceError(
+                f"{BASELINE}: the practice {practice.key} names the playbook {practice.playbook}, "
+                f"which {PLAYBOOKS_DIR}/README.md does not list"
+            )
+    return {
+        AUDIT_PAGE: render_audit(version, checks, names),
+        IMPLEMENT_PAGE: render_implement(checks, playbooks, practices),
+    }
 
 
 # --- Entry point --------------------------------------------------------------------------------------------
