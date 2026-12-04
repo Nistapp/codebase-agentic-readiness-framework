@@ -124,8 +124,8 @@ is asked:
 
    Either way record two owner actions as a note on the item (`--note "owner action: ..."`) and list them in the
    pull request body: "enable private vulnerability reporting in the repository settings" (an agent can neither
-   read nor set it), and "fill the `TODO(owner)` values". The placeholder marker does
-   not affect HYG-06, which reads only that a `SECURITY` document exists.
+   read nor set it), and "fill the `TODO(owner)` values". The `TODO(owner)` placeholders make HYG-06 `FAIL` until
+   the owner fills them.
 4. **Branch protection (HYG-11).** When HYG-11 has an item, confirm in the same batch: the protected branches
    (default: the default branch, plus the integration branch when the state or `AGENTS.md` names one), the required
    status check (default: the gate job's `name:` as the workflow writes it), and the approval count (default `0` with
@@ -549,7 +549,7 @@ reworded. A file that existed before the run shows only the diff the owner accep
 | HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md`; `diff` it against `greenfield/templates/github/PULL_REQUEST_TEMPLATE.md` | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; each change fills a slot or removes a whole item the batch named; an existing template is unchanged; `PASS` |
 | HYG-04 | `ls .github/ISSUE_TEMPLATE/` | At least one file; `PASS` |
 | HYG-05 | `ls CONTRIBUTING*` at the root or `docs/` | Present, and its commands resolve; `PASS` |
-| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |
+| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` only once the `TODO(owner)` values are filled; until then `FAIL` |
 | HYG-07 | Launcher run; `git diff --stat` of the row 7 commit | Release tool: `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial`. No tool, `changelog.skeleton=yes` (default): the commit adds `CHANGELOG.md` and changes no other file; `PASS`. With `no`: no commit, and the preference recorded with the owner's words |
 | HYG-08 | `ls` for a document with `release` in its name; `diff` it against `greenfield/templates/RELEASE_PROCESS.md` | Present as prose, not only `release.yml`; each change fills a slot or removes a whole section the batch named; `PASS`. A repository that does not release: no page, and the item `skipped` in the owner's words |
 | HYG-09 | Launcher run; read each `updates:` entry (or the Renovate config) | An entry per detected ecosystem, no `target-branch` beside `ignore` or `groups`. With `weekly-grouped` (default), each new entry is weekly, with the `minor-and-patch` version-update group, `cooldown: default-days: 7` and `open-pull-requests-limit: 5`; Renovate extends `schedule:weekly` and `group:allNonMajor`. Another policy only with the owner's words recorded; `PASS` |

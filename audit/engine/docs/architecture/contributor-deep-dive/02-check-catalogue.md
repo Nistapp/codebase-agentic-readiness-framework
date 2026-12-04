@@ -228,7 +228,7 @@ pattern is *named* when it stands in a code span of the section. The audit also 
 | `HYG-03` | Pull-request template present | A | Present | Implemented |
 | `HYG-04` | Issue templates present | A | At least one present | Implemented |
 | `HYG-05` | CONTRIBUTING present | A | Present | Implemented |
-| `HYG-06` | SECURITY present | A | Present | Implemented |
+| `HYG-06` | SECURITY present | A | Present, and free of placeholder text such as `TODO(owner)` or `<your-email>` | Implemented |
 | `HYG-07` | CHANGELOG present and recent | A | Present and dated recently | Implemented |
 | `HYG-08` | Release process documented | A | A release document exists | Implemented |
 | `HYG-09` | Dependency update automation configured | A | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |

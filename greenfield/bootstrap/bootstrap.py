@@ -182,6 +182,11 @@ PLACEHOLDER_TOKENS = (
     "[@github-handle]",
 )
 
+# A template line that holds one of these tokens is dropped when the token's value is empty. With no email from
+# --email or git config, SECURITY.md names only the private reporting channel: never an empty address, and never an
+# address the scaffold picked for the owner. The audit's HYG-06 fails a SECURITY document that holds placeholder text.
+OPTIONAL_LINE_TOKENS = ("<your-email>",)
+
 
 # ---------------------------------------------------------------------------
 # input validation
@@ -330,6 +335,14 @@ def apply_substitutions(text: str, subs: dict[str, str], allow_date: bool) -> st
     return text
 
 
+def drop_empty_optional_lines(text: str, subs: dict[str, str]) -> str:
+    """``text`` without each line that holds an :data:`OPTIONAL_LINE_TOKENS` token whose value is empty."""
+    empty = [token for token in OPTIONAL_LINE_TOKENS if token in subs and not subs[token]]
+    if not empty:
+        return text
+    return "".join(line for line in text.splitlines(keepends=True) if not any(token in line for token in empty))
+
+
 def strip_generated_markers(text: str) -> str:
     """``text`` without the generated-region markers of the framework's template generator."""
     return GENERATED_MARKER_LINE.sub("", text)
@@ -363,7 +376,9 @@ def write_project(args: argparse.Namespace, templates: Path, plan: list[tuple[Pa
                 raw
                 if exempt
                 else strip_generated_markers(
-                    apply_substitutions(raw, subs, allow_date=rel.startswith("docs/architecture/"))
+                    apply_substitutions(
+                        drop_empty_optional_lines(raw, subs), subs, allow_date=rel.startswith("docs/architecture/")
+                    )
                 )
             )
         dest.write_text(rendered, encoding="utf-8")
@@ -650,7 +665,9 @@ def main(argv: list[str]) -> int:
     print("    3. npm run check   (green today; the seed test in src/core/index.test.ts meets the")
     print("       coverage thresholds in vitest.config.ts: keep it, or replace it with your own tests)")
     print("    4. choose a license + add LICENSE, then enable npm Trusted Publishing")
-    print("       for release-and-sync.yml (see RELEASE_PROCESS.md)\n")
+    print("       for release-and-sync.yml (see RELEASE_PROCESS.md)")
+    print("    5. enable private vulnerability reporting in the repository settings: SECURITY.md")
+    print("       names it as the private channel for a vulnerability report\n")
     return 0
 
 

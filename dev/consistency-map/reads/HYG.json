@@ -86,12 +86,22 @@
     ]
   },
   {
-    "binding": "file",
+    "binding": "line",
     "check": "HYG-06",
-    "note": "The base name starts with security, any case, and has a doc suffix or none.",
+    "note": "The base name starts with security, any case, and has a doc suffix or none. The first such file in path order is read. It fails on a placeholder in any line: the whole word todo, tbd or fixme in any case (so TODO(owner) counts), placeholder, lorem ipsum, fill this in, a slot such as <your-email>, [your email] or <insert contact>, or an address at example.com, example.org or example.net.",
     "source": "engine",
     "what": {
-      "kind": "exists"
+      "kind": "word-list",
+      "text": [
+        "todo",
+        "tbd",
+        "fixme",
+        "placeholder",
+        "lorem ipsum",
+        "fill this in",
+        "<your ...>",
+        "@example.com"
+      ]
     },
     "where": [
       {

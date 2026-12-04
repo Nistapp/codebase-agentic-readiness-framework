@@ -172,25 +172,39 @@ Pitfalls         A `CONTRIBUTING` section embedded inside `README.md` rather tha
 Why it matters   A vulnerability should have a documented, private way to be reported, not left to
                   whatever channel the reporter happens to try first.
 Severity         COSMETIC
-Engine           `HYG-06`. Any file at the root, under `.github/`, or under `docs/` whose basename starts
-                 with `security` and is either a bare name or carries a document suffix is `PASS`. None
-                 found is `FAIL`.
+Engine           `HYG-06`. The evidence is a repository-level file whose basename starts with `security`.
+                 It is a bare name or carries a document suffix. With more than one, the first in path
+                 order is read. It is `PASS` when no line holds a placeholder, and `FAIL` when one does.
+                 Case does not matter. These are placeholders:
+                 - the whole word `todo`, `tbd` or `fixme`, so `TODO(owner)` counts and `todos` does not;
+                 - the phrase `placeholder`, `lorem ipsum` or `fill this in`;
+                 - a template slot such as `<your-email>`, `[your email]` or `<insert contact>`, but not
+                   the text of a Markdown link;
+                 - an address at `example.com`, `example.org` or `example.net`.
+                 Present but unreadable (binary or oversized) is `UNKNOWN`. None found is `FAIL`.
 Method           automated
 Look for         Any repository-level file whose basename starts with `security` and is a bare name or a
-                 document-suffixed file.
-Rubric           PASS: at least one `SECURITY`-prefixed document exists at a repository-level location.
+                 document-suffixed file. In the first one, look for a line that holds a placeholder.
+Rubric           PASS: a `SECURITY`-prefixed document exists at a repository-level location and holds no
+                 placeholder (see Engine).
                  PARTIAL: not used by this check.
-                 FAIL: no `SECURITY`-prefixed document exists.
+                 FAIL: no `SECURITY`-prefixed document exists, or the one read still holds a
+                 placeholder. The implement recipe writes `TODO(owner)` for each value the owner has
+                 not supplied, and that counts.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the document path found, for PASS.
-Absence proof    A FAIL states that no repository-level file has a basename starting with `security`
-                 and a recognised document form.
+                 UNKNOWN when: the document exists but cannot be read as text (binary or oversized).
+Evidence to cite A `file` evidence item citing the document path found, for PASS. For a placeholder FAIL,
+                 the path and the line, which the summary quotes.
+Absence proof    A FAIL for "no SECURITY document" states that no repository-level file has a basename
+                 starting with `security` and a recognised document form. A placeholder FAIL names the
+                 line and the placeholder.
 Remediation      `add-repo-hygiene`
 Pitfalls         Do not confuse this with `SEC-01`–`SEC-04` (the scored `SECURITY HYGIENE` family in
-                 [`12-security-hygiene.md`](12-security-hygiene.md)): `HYG-06` only checks whether a
-                 disclosure policy document exists, unscored; it says nothing about tracked secrets, ignore
-                 coverage or a secret scanner.
+                 [`12-security-hygiene.md`](12-security-hygiene.md)). `HYG-06` is unscored. It checks
+                 that a disclosure policy exists and is filled in. It says nothing about tracked secrets,
+                 ignore coverage or a secret scanner. A placeholder `FAIL` closes only when the owner
+                 supplies the value. Never fill a mailbox or a response time for the owner to turn it
+                 green.
 
 ## HYG-07 — CHANGELOG present and recent
 

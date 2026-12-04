@@ -109,6 +109,11 @@ class PositiveFixtureTests(unittest.TestCase):
         # scaffold's `docs/STYLE_GUIDE.md` holds "§ 8 Plain Language" and "§ 3.1 Form follows content".
         self.assertEqual(verdicts["DOC-02"], "PASS")
 
+        # `HYG-06` fails a security policy that holds placeholder text (ruleset 2026-12-04.2). It is unscored, but the
+        # scaffold's `SECURITY.md` must still pass: the scaffolder fills the owner's email, or drops the email line when
+        # it knows none, and the private vulnerability reporting channel needs no value.
+        self.assertEqual(verdicts["HYG-06"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 

@@ -105,7 +105,7 @@
     "check": "HYG-06",
     "home": {
       "path": "implement/playbooks/add-repo-hygiene.md",
-      "quote": "| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |",
+      "quote": "| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` only once the `TODO(owner)` values are filled; until then `FAIL` |",
       "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
     },
     "move": "add-repo-hygiene/row-6",

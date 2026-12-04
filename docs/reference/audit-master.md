@@ -809,7 +809,8 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 `COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
-- **Passes when:** at least one `SECURITY`-prefixed document exists at a repository-level location.
+- **Passes when:** a `SECURITY`-prefixed document exists at a repository-level location and holds no placeholder (see
+  Engine).
 - **Why it matters:** A vulnerability should have a documented, private way to be reported, not left to whatever channel
   the reporter happens to try first.
 
