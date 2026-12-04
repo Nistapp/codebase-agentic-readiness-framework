@@ -48,6 +48,7 @@ TST-04 has two playbooks: this one writes the fenced line when the repository's 
 | `lint.mode`, `typecheck.*` | The ratchet already chosen in T1; reuse it, do not replace it |
 | `tests.stack_dependent` | How tests that need live services are run (see [Stack-dependent tests](#stack-dependent-tests)) |
 | `tests.coverage_gate` | `check` (default) or `ci`: where the coverage floor is enforced (asked in Inputs) |
+| `tests.branch_floor` | `yes` (default) or `no`: a branch floor beside the line floor (asked in Inputs) |
 | `check.verify_without_stack` | `yes` means `check` must pass without the local service stack |
 | `ci.edits_authorised` | Workflow and build-file edits allowed |
 | `baseline.exception.*` | Owner-approved raises recorded earlier; never re-ask for one already recorded |
@@ -87,10 +88,15 @@ TST-04 has two playbooks: this one writes the fenced line when the repository's 
      Local green can then fail in CI. Suggest it when the suite is slow or needs live services and
      `check.verify_without_stack=yes`.
 
-4. **Coverage floor value.** Measure line coverage on the untouched tree; the floor is that number rounded **down**
-   to a whole percent. Never a target the repository fails today. A higher floor turns `test` red, and "`TST-02`
-   Suite status known" then reads a failing suite. It is raised only by a deliberate commit when the
-   measured value is at least one point above the floor; no script rewrites it.
+4. **Coverage floor value.** Measure line coverage and branch coverage on the untouched tree. Each floor is its own
+   measured number rounded **down** to a whole percent. Never a target the repository fails today. A higher floor
+   turns `test` red, and "`TST-02` Suite status known" then reads a failing suite. A floor is raised only by a
+   deliberate commit, when its measured value is at least one point above it. No script rewrites it.
+   Record `pref set tests.branch_floor yes|no`:
+   - a. **Lines and branches (default).** Record `tests.branch_floor=yes`. Both floors go in the runner's
+     configuration, each at its measured value.
+   - b. **Lines only.** Only when the owner asks for it. Record `tests.branch_floor=no`, with the owner's words as
+     the reason. When the tool reports no branch data, set no branch floor and record that as the reason.
 
 5. **Tool choice when nothing exists.** Offer from the table, recommend, let the owner decide, record the choice.
 
@@ -169,7 +175,10 @@ Profile: [`stacks/java.md`](../../audit/stacks/java.md#baseline--ratchet).
   lists). A PMD ruleset `<exclude-pattern>` list is the lint baseline; it only shrinks. Neither needs a counts-file
   entry; both are named in `AGENTS.md`. A scanner count (OSV-Scanner, an image scan) goes into the counts file.
 - **Coverage.** Apply the core `jacoco` plugin; `jacocoTestReport` writes the report and
-  `jacocoTestCoverageVerification { violationRules { rule { limit { minimum = 0.NN } } } }` holds the floor.
+  `jacocoTestCoverageVerification { violationRules { rule { limit { counter = 'LINE'; minimum = 0.NN } } } }` holds
+  the line floor. Name the counter: a `limit` without one counts instructions, not lines. With
+  `tests.branch_floor=yes` (the default), add a second `limit { counter = 'BRANCH'; minimum = 0.MM }` in the same
+  rule, at the measured branch value. In Maven, the `check` goal takes the same two `<limit>` entries.
   For `tests.coverage_gate=check`, make `check` depend on the verification task; for `ci`, run it in its own CI step.
 - **Quarkus.** `@QuarkusTest` classes run inside the Quarkus application; Gradle's JaCoCo agent alone reports them
   wrongly low, and a floor taken from that number is wrong. Add `io.quarkus:quarkus-jacoco` (test scope, version from
@@ -197,11 +206,13 @@ Profile: [`stacks/typescript-node.md`](../../audit/stacks/typescript-node.md#bas
   changed-files ratchet T1 chose and put the full-run count in the counts file, or a `--max-warnings <N>` budget when
   the debt is warnings only. A strict-mode debt list of files from T1 is a baseline; its error count goes into the
   counts file.
-- **Coverage.** Jest: `coverageThreshold.global.lines` (and `branches` only when the owner wants it) in the Jest
-  configuration, set to the measured floor; `collectCoverageFrom` limited to source files. Per app in a
-  multi-component repository. Create React App passes `coverageThreshold` through its `jest` key in
-  `package.json`; check the supported keys for the repository's `react-scripts` version. Vitest:
-  `test.coverage.thresholds`.
+- **Coverage.** Each tool takes a line floor and, with `tests.branch_floor=yes` (the default), a branch floor. Each
+  is set to its own measured value. Jest: `coverageThreshold.global.lines` and `coverageThreshold.global.branches`
+  in the Jest configuration; `collectCoverageFrom` limited to source files. Per app in a multi-component repository.
+  Create React App passes `coverageThreshold` through its `jest` key in `package.json`; check the supported keys for
+  the repository's `react-scripts` version. Vitest: `test.coverage.thresholds.lines` and
+  `test.coverage.thresholds.branches`. `c8` and `nyc`: `check-coverage` with `lines` and `branches` in their
+  configuration file (`.c8rc.json`, `.nycrc.json`), or the same flags on the verb.
 - **Engine visibility.** BASE-04 reads every `package.json` (a `jest` key in a component's own manifest included)
   and `jest.config.*`/`vitest.config.*` files at any depth. Verify from the real config. BASE-02 reads only a budget
   flag, so a counts file alone reads `PARTIAL` (framework issue #45). TST-04 accepts a Jest line with `-t`,
@@ -253,7 +264,7 @@ A commit that raises a count or lowers a floor carries the `Baseline-Exception` 
 | 8 | Baseline paragraph in `AGENTS.md` | `BASE-01`, `BASE-03` | hand |
 | 9 | Coverage configuration in the runner | `TST-05` | config |
 | 10 | Coverage verb (only when none exists) | `TST-05` | wiring |
-| 11 | Coverage floor in the runner's configuration | `BASE-04` | config |
+| 11 | Coverage floors in the runner's configuration: lines and branches, each at its measured value (lines only with `tests.branch_floor=no`) | `BASE-04` | config |
 | 12 | Floor wired into `check` or a CI step, per `tests.coverage_gate` | `BASE-04` | wiring |
 | 13 | Floor sentence in `AGENTS.md` (only where the engine cannot read the floor) | `BASE-04` | hand |
 | 14 | Failing-suite entry in the counts file (only when a suite outside `check` fails) | `TST-02` | bulk |
@@ -266,14 +277,15 @@ A commit that raises a count or lowers a floor carries the `Baseline-Exception` 
 | Debt | How it is counted | How it cannot grow |
 |---|---|---|
 | Lint, format, type-check, scan violations | The tool's full read-only run | Native baseline or counts file, compared in `format:check` |
-| Coverage below what the owner wants | Measured line coverage | Floor at today's number, in the runner's config |
+| Coverage below what the owner wants | Measured line and branch coverage | A floor for each at today's number, in the runner's config |
 | Failing tests | Tests failing in a real run, by name | Recorded; a new failure fails `test` |
 | Skip markers | Census of markers, each judged | Marker list as baseline; a new marker is a review item |
 
 Every count is recorded on its item with `--debt what=...,count=N,baseline=FILE`, and the item stays `partial`
 until the compare step runs in the gate; after that, an item whose only debt is a guarded baseline is still
-`partial` (debt exists), never `done`. A coverage floor is recorded as debt that only goes up:
-`--debt "what=coverage floor (line %),count=<NN>,baseline=<config file>"`.
+`partial` (debt exists), never `done`. Each coverage floor is recorded as debt that only goes up:
+`--debt "what=coverage floor (line %),count=<NN>,baseline=<config file>"`, and with `tests.branch_floor=yes`
+`--debt "what=coverage floor (branch %),count=<MM>,baseline=<config file>"`.
 
 **Owner-approved exception.** When a count must go up or a floor down (a new rule the owner turned on, a large
 removal of tested code), the owner approves it, and the same commit that edits the baseline records it twice:
@@ -294,7 +306,7 @@ phrases, and misses mechanisms it has no reader for.
 | BASE-01 | The counts file and each native baseline; the `AGENTS.md` paragraph | Each tool with debt has a baseline; the paragraph names them | A `*baseline*.json` name, or a "quality baseline" / "no new violations" sentence in `AGENTS.md` or `CLAUDE.md`: `PASS` |
 | BASE-02 | The counts file entries and any budget flag | One number per tool, matching a fresh full run | Only a budget flag (`--max-warnings N`, `max-issues N`) in a manifest or counting config gives `PASS`; a counts file alone reads `PARTIAL` |
 | BASE-03 | Raise one count by one in a scratch copy and run `format:check` | Exits non-zero naming the tool; the real tree exits 0 | The counts file named in a CI workflow, or a "ratchet" / "no new violations" sentence: `PASS` |
-| BASE-04 | The runner config key and its value; run the coverage verb | Floor equals today's number rounded down; the run passes | Any `package.json`, `jest.config.*`, `vitest.config.*`, a JaCoCo floor in a Gradle or Maven build, root Python coverage configs: `PASS` |
+| BASE-04 | The runner config keys and their values; run the coverage verb | A line floor and (with `tests.branch_floor=yes`) a branch floor, each equal to its measured number rounded down; the run passes | Any `package.json`, `jest.config.*`, `vitest.config.*`, a JaCoCo floor in a Gradle or Maven build, root Python coverage configs: `PASS` |
 | TST-02 | The recorded run | Green, or failing tests listed as debt | `UNKNOWN` without a Tier-C probe |
 | TST-03 | The marker list | Every marker has a reason or an owner item | Engine `PASS` is a census; the rubric's reading is `FAIL` when the total is above zero |
 | TST-04 | The fenced block in `AGENTS.md` | One single-test command for the runner | A fenced single-test command: `PASS` |
@@ -334,7 +346,10 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --debt "what=dependency advisories,count=<N>,baseline=quality-baseline.json" \
   --verification-command "<format:check verb>" --verification-result "exit 0; exit 1 with one count raised"
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
-  --commit <sha> --debt "what=coverage floor (line %),count=<NN>,baseline=<runner config file>"
+  --commit <sha> --debt "what=coverage floor (line %),count=<NN>,baseline=<runner config file>" \
+  --debt "what=coverage floor (branch %),count=<MM>,baseline=<runner config file>"
+python3 implement/tools/progress.py pref set tests.branch_floor <yes|no> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-command "grep -n -A2 'single test' AGENTS.md" --verification-result "fenced block"
 python3 implement/tools/progress.py pref set baseline.exception.<what> "<old>-><new> <YYYY-MM-DD> <reason>" \
