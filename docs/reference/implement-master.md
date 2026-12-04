@@ -189,8 +189,9 @@ Full playbook: [`env-inventory-and-secrets.md`](../../implement/playbooks/env-in
 
 The gate an agent runs locally is the gate CI runs. CI calls the same verbs (`check`, and `security` where it
 exists), every scan or test step either blocks the merge or says in its name that it is report-only with its debt
-recorded, and a committed record shows which CI job the platform requires before a merge. The secret scanner scans
-the full tree in CI and blocks the merge on a new hit.
+recorded, and a committed record shows which CI job the platform requires before a merge. A report-only scan's
+count is guarded too: by default a scan-count compare blocks the merge when the count rises. The secret scanner
+scans the full tree in CI and blocks the merge on a new hit.
 
 | Check | What the playbook does |
 |---|---|
@@ -277,7 +278,10 @@ floor needs the owner, and is recorded as described in [Continue on error](../..
 - No coverage floor above today's measured number, and no floor taken from a run known to misreport.
 - No upgrade of a tool or runner only to get its native baseline format, without the owner.
 - No agent edit that raises a count or lowers a floor; no script that rewrites a baseline or floor by itself.
-- No new member of `check` for a ratchet; it goes in `format:check`.
+- No new member of `check` for a ratchet; it goes in `format:check`. The scan-count compare is the one exception:
+  it needs the network, so it is its own command and CI step, never part of `check`.
+- No `continue-on-error` on the scan-count compare, and no compare inside the report-only scan's step. Only
+  the owner's `scan.count_compare=report` leaves a rise unblocked.
 - Do not start or stop services outside the repository's own scripts, unless the person asks for that exact
   action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 

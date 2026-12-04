@@ -49,6 +49,7 @@ TST-04 has two playbooks: this one writes the fenced line when the repository's 
 | `tests.stack_dependent` | How tests that need live services are run (see [Stack-dependent tests](#stack-dependent-tests)) |
 | `tests.coverage_gate` | `check` (default) or `ci`: where the coverage floor is enforced (asked in Inputs) |
 | `tests.branch_floor` | `yes` (default) or `no`: a branch floor beside the line floor (asked in Inputs) |
+| `scan.count_compare` | `block` (default) or `report`: whether a rise in a report-only scan's count fails the merge gate (asked in Inputs) |
 | `check.verify_without_stack` | `yes` means `check` must pass without the local service stack |
 | `ci.edits_authorised` | Workflow and build-file edits allowed |
 | `baseline.exception.*` | Owner-approved raises recorded earlier; never re-ask for one already recorded |
@@ -98,7 +99,17 @@ TST-04 has two playbooks: this one writes the fenced line when the repository's 
    - b. **Lines only.** Only when the owner asks for it. Record `tests.branch_floor=no`, with the owner's words as
      the reason. When the tool reports no branch data, set no branch floor and record that as the reason.
 
-5. **Tool choice when nothing exists.** Offer from the table, recommend, let the owner decide, record the choice.
+5. **Scan-count compare.** A scan with existing findings, such as a dependency audit or an image scan, cannot
+   block yet. Its count per severity goes into the counts file. That count is the measured count, and it only goes
+   down. Record `pref set scan.count_compare block|report`:
+   - a. **Block (default).** Record `scan.count_compare=block`. A compare step fails when a count rises, and it
+     blocks the merge (step 4). The scan step itself stays report-only while its findings exist
+     ([`add-ci-parity`](add-ci-parity.md), step 4). A new advisory against an unchanged lockfile also fails it.
+     The owner then fixes the finding or approves an exception ([Continue on error](#continue-on-error)).
+   - b. **Report only.** Only when the owner asks for it. Record `scan.count_compare=report`, with the owner's
+     words as the reason. Add no compare step: the report-only scan prints its count in the job summary, and a
+     rise does not block.
+6. **Tool choice when nothing exists.** Offer from the table, recommend, let the owner decide, record the choice.
 
 ### Tool currency
 
@@ -136,6 +147,18 @@ Dropped: `betterer` (latest tag 6.0.0-alpha.1, 2024-12; no stable release in abo
    The script writes nothing, so `format:check` stays read-only for "`CMD-04` Write verbs separated from
    read-only verbs". Give each public function in it a docstring or doc comment. "`NAV-05` Public-symbol
    documentation coverage" counts them.
+   - **Scan counts (`scan.count_compare=block`, the default).** A scan needs the network, so `format:check` skips
+     the scan entries. A second call of the same script compares only them, behind a local command beside the scan
+     verb, such as `security:compare`. It reruns each scan in its machine-readable form and counts per severity. It
+     exits non-zero when a count went up, never on a finding alone, and it writes nothing. A lower count is
+     handled as above.
+   - **The CI step.** Run that command as a blocking step: no `continue-on-error`, no `|| true`. Put it in a job
+     that the merge gate's `needs` lists, never in the report-only scan's job, which stays outside `needs`. Name
+     the counts file in the step or its comment. The scan step itself stays report-only while its findings exist
+     ([`add-ci-parity`](add-ci-parity.md), step 4). "`CI-04` CI enforces the same gate as the local check"
+     accepts a report-only step only outside `needs`.
+   - **Debt cleared.** When a scan's count reaches zero, remove its counts-file entry, and the compare step once no
+     scan entry is left. That scan step itself then blocks, inside the merge gate's `needs`.
 5. **Counts written down (BASE-02).** Where a tool has a budget flag, put today's count on the flag in the verb
    (`--max-warnings <N>`) instead of a counts-file entry. Every other count lives in the counts file. Add only
    the flag: the verb stays read-only, with no `--fix` or `--write`.
@@ -230,9 +253,10 @@ Profile: [`stacks/typescript-node.md`](../../audit/stacks/typescript-node.md#bas
   coverage off (`npm test -- --coverage=false --watchAll=false <file>`) or calls the runner directly
   (`npx jest <file> -t "<name>"`).
 - **`npm audit` and other scans**: the count per severity goes into the counts file with the review date already
-  recorded; the compare step fails on a higher count, not on any finding. Run it from the report-only scan script
-  (the same script that writes the job summary), so the step stays report-only; it can turn red when an advisory is
-  published against an unchanged lockfile, by design.
+  recorded. The scan-count compare (step 4) reruns `npm audit --json` and fails on a higher count, not on any
+  finding. It runs as its own blocking step, so a rise blocks the merge. The report-only scan script keeps
+  writing the job summary, so the scan step itself stays report-only. The compare can turn red when an advisory
+  is published against an unchanged lockfile, by design. With `scan.count_compare=report`, no compare runs.
 - **Fast path**: `npx jest <path/to/file.spec.ts> -t "<name>"` or `npm test -- <name>`; for Create React App,
   `npm test -- --watchAll=false <pattern>` (add `--coverage=false` when `test` runs with coverage).
 
@@ -271,12 +295,15 @@ A commit that raises a count or lowers a floor carries the `Baseline-Exception` 
 | 15 | One-line reasons next to deliberate skip markers | `TST-03` | hand |
 | 16 | Fenced single-test command in `AGENTS.md` (only when the item is in T5) | `TST-04` | hand |
 | 17 | Secrets allowlist regenerated after row 15 (only when it names a line that row 15 shifted) | - | bulk |
+| 18 | Scan-count compare command beside the scan verb, such as `security:compare` (only when a scan has findings; not with `scan.count_compare=report`) | `BASE-03` | wiring |
+| 19 | Scan-count compare CI step: blocking, in a job the merge gate's `needs` lists, the counts file named; the scan step stays report-only (same condition as row 18) | `BASE-03` | wiring |
 
 ## Continue on error
 
 | Debt | How it is counted | How it cannot grow |
 |---|---|---|
-| Lint, format, type-check, scan violations | The tool's full read-only run | Native baseline or counts file, compared in `format:check` |
+| Lint, format, type-check violations | The tool's full read-only run | Native baseline or counts file, compared in `format:check` |
+| Scan findings (dependency audit, image scan) | The scan's count per severity | Counts file, compared by the blocking scan-count compare step in CI; the scan step stays report-only |
 | Coverage below what the owner wants | Measured line and branch coverage | A floor for each at today's number, in the runner's config |
 | Failing tests | Tests failing in a real run, by name | Recorded; a new failure fails `test` |
 | Skip markers | Census of markers, each judged | Marker list as baseline; a new marker is a review item |
@@ -306,6 +333,7 @@ phrases, and misses mechanisms it has no reader for.
 | BASE-01 | The counts file and each native baseline; the `AGENTS.md` paragraph | Each tool with debt has a baseline; the paragraph names them | A `*baseline*.json` name, or a "quality baseline" / "no new violations" sentence in `AGENTS.md` or `CLAUDE.md`: `PASS` |
 | BASE-02 | The counts file entries and any budget flag | One number per tool, matching a fresh full run | Only a budget flag (`--max-warnings N`, `max-issues N`) in a manifest or counting config gives `PASS`; a counts file alone reads `PARTIAL` |
 | BASE-03 | Raise one count by one in a scratch copy and run `format:check` | Exits non-zero naming the tool; the real tree exits 0 | The counts file named in a CI workflow, or a "ratchet" / "no new violations" sentence: `PASS` |
+| BASE-03 (scan) | Lower one scan count by one in a scratch copy of the counts file and run the scan-count compare command; read its CI step and the merge gate's `needs` | Exits non-zero naming the scan and the severity; the real tree exits 0; the step has no `continue-on-error`, its job is in `needs`, and the scan step stays report-only | The counts file named in a CI workflow: `PASS`. "`CI-04` CI enforces the same gate as the local check" is read by the agent, not the engine |
 | BASE-04 | The runner config keys and their values; run the coverage verb | A line floor and (with `tests.branch_floor=yes`) a branch floor, each equal to its measured number rounded down; the run passes | Any `package.json`, `jest.config.*`, `vitest.config.*`, a JaCoCo floor in a Gradle or Maven build, root Python coverage configs: `PASS` |
 | TST-02 | The recorded run | Green, or failing tests listed as debt | `UNKNOWN` without a Tier-C probe |
 | TST-03 | The marker list | Every marker has a reason or an owner item | Engine `PASS` is a census; the rubric's reading is `FAIL` when the total is above zero |
@@ -319,8 +347,9 @@ last column above.
 
 `git revert` the commits, newest first. The baseline paragraph in `AGENTS.md` goes together with the counts file,
 the compare script, the compare call and the CI step it names. The floor sentence goes together with the coverage
-floor and its wiring. The regenerated allowlist (row 17) goes together with the skip reasons it follows. The other
-commits revert alone. A shrunk exclude list can stay shrunk.
+floor and its wiring. The regenerated allowlist (row 17) goes together with the skip reasons it follows. Revert the
+scan-count compare CI step (row 19) before its command (row 18). The other commits revert alone. A shrunk exclude
+list can stay shrunk.
 
 ## Do-not-do
 
@@ -329,7 +358,10 @@ commits revert alone. A shrunk exclude list can stay shrunk.
 - No coverage floor above today's measured number, and no floor taken from a run known to misreport.
 - No upgrade of a tool or runner only to get its native baseline format, without the owner.
 - No agent edit that raises a count or lowers a floor; no script that rewrites a baseline or floor by itself.
-- No new member of `check` for a ratchet; it goes in `format:check`.
+- No new member of `check` for a ratchet; it goes in `format:check`. The scan-count compare is the one exception:
+  it needs the network, so it is its own command and CI step, never part of `check`.
+- No `continue-on-error` on the scan-count compare, and no compare inside the report-only scan's step. Only
+  the owner's `scan.count_compare=report` leaves a rise unblocked.
 - Do not start or stop services outside the repository's own scripts, unless the person asks for that exact
   action ([Hard rules](../SKILL.md#hard-rules)).
 
@@ -349,6 +381,8 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --commit <sha> --debt "what=coverage floor (line %),count=<NN>,baseline=<runner config file>" \
   --debt "what=coverage floor (branch %),count=<MM>,baseline=<runner config file>"
 python3 implement/tools/progress.py pref set tests.branch_floor <yes|no> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set scan.count_compare <block|report> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-command "grep -n -A2 'single test' AGENTS.md" --verification-result "fenced block"
