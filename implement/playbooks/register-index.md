@@ -60,7 +60,7 @@ server is reachable, and freshness means nothing before an index exists.
 | `index.registration` | `project-file`, `document-only` or `none`: what the owner chose for this repository (Inputs 2) |
 | `index.user_config_consent` | `yes`: the owner allowed one named user-level edit. Absent or `no`: never edit a user-level file |
 | `index.freshness` | `agents-md-rule` (default), `hook` or `auto-refresh-documented` (Inputs 3) |
-| `index.first_run_offer` | `no` (default) or `yes`: whether the target's instruction file makes the first-run setup offer (Inputs 5) |
+| `index.first_run_offer` | `yes` (default) or `no`: whether the target's instruction file makes the first-run setup offer (Inputs 5) |
 | `agents_md.harness_deny` | Independent; a committed MCP config is not a permission file, but check both are consistent |
 
 ## Inputs to ask
@@ -109,10 +109,14 @@ No dependency is installed. Ask:
 4. **User-level edit.** Ask only if the owner wants the playbook to edit a file under `$HOME`. Show the exact file and
    the exact change first. Without a recorded `index.user_config_consent=yes`, do not touch it; give the owner the text
    to add.
-5. **First-run offer in the target.** Default `no`. With `yes`, the target gets the offer this framework makes in
-   its own repository ([Set up the agent tools](../../docs/how-to/set-up-agent-tools.md#for-agents-the-first-run-offer)).
+5. **First-run offer in the target.** The target gets the offer this framework makes in its own repository
+   ([Set up the agent tools](../../docs/how-to/set-up-agent-tools.md#for-agents-the-first-run-offer)).
    The first agent that changes the repository asks the person once to set up the index server. It costs one line
-   in the instruction file and one docs section. Recorded as `index.first_run_offer`.
+   in the instruction file and one docs section. The offer still asks before it writes anything, and it never edits
+   a user-level config.
+   - a. **Add the offer (default).** Record `index.first_run_offer=yes`. Step 7 adds the section and the line.
+   - b. **No.** Only when the owner asks for it. Record `index.first_run_offer=no`, with the owner's words as the
+     reason, and skip Step 7.
 
 ## Steps
 
@@ -180,13 +184,14 @@ No dependency is installed. Ask:
    file (`go.work`, a Cargo `[workspace]`) can change the components the engine sees. So run "`AGT-02` Component
    coverage by instruction files" and "`CMD-01` Seven verbs resolvable on one runner" after the commit. If either
    verdict falls, revert the commit and tell the owner.
-7. **First-run offer ([Inputs](#inputs-to-ask) 5).** Only with `index.first_run_offer=yes`. Add a short section
-   with the offer's steps to the docs home that T6 Docs and navigation chose:
+7. **First-run offer ([Inputs](#inputs-to-ask) 5).** By default (`index.first_run_offer=yes`); skip this step only
+   with `no`. Add a short section with the offer's steps to the docs home that T6 Docs and navigation chose:
    1. Name your harness.
    2. If the record file says this harness was asked, stop.
    3. Check that the binary is on `PATH`.
    4. Explain the server and ask once.
-   5. With a yes, write the entry from the table in Step 3.
+   5. With a yes, write the entry from the table in Step 3. Never edit a user-level file. A harness that reads
+      only a user-level config gets the command for the person to run.
    6. Record the answer.
 
    The record is one git-ignored file (`.agentic-readiness/setup.json`, one key per harness). Add its folder to the
@@ -220,7 +225,7 @@ One commit per concern. Building the index (Step 4) commits nothing: the index i
 | 4 | Ignore rule for the harness copy (only on a yes, for a harness that needs a copy) | `IDX-02` | config |
 | 5 | Freshness line in the instruction file | `IDX-03` | hand |
 | 6 | Language-server input (one per input the owner accepted) | - | config |
-| 7 | First-run offer section in the docs (only with `index.first_run_offer=yes`) | - | hand |
+| 7 | First-run offer section in the docs (default; not with `index.first_run_offer=no`) | - | hand |
 | 8 | Ignore rule for `.agentic-readiness/` (same condition as 7) | - | config |
 | 9 | Instruction-file line pointing at the offer section (same condition as 7) | - | hand |
 
@@ -244,7 +249,7 @@ The engine re-check ([Stage 4](../SKILL.md#stage-4-close-the-theme), step 1) run
 | IDX-01 | Launcher with `--no-user-config`; read the project config | `project-file`: names `codebase-memory-mcp`, `PASS`. `document-only`: `FAIL` under the flag, item `partial` |
 | IDX-02 | `list_projects` and `get_architecture` | The project is listed with this root; counts match; `PASS` |
 | IDX-03 | `detect_changes` against `HEAD`; the instruction file's line | No drift reported, and the rule is written; the engine reports `UNKNOWN`, which the note explains |
-| (offer) | `git status --ignored` after the harness copy is written; the instruction file's first lines | The harness copy and `.agentic-readiness/` are ignored, not staged; with `index.first_run_offer=yes`, the line points at a section that exists |
+| (offer) | `git status --ignored` after the harness copy is written; the instruction file's first lines; the offer section | The harness copy and `.agentic-readiness/` are ignored, not staged. With `index.first_run_offer=yes` (default), the line points at a section that exists, and the section asks before it writes and edits no user-level file. With `no`: no section, no line, and the preference recorded with the owner's words |
 
 ## Rollback
 
@@ -284,7 +289,7 @@ python3 implement/tools/progress.py pref set index.user_config_consent no \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set index.freshness agents-md-rule \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
-python3 implement/tools/progress.py pref set index.first_run_offer no \
+python3 implement/tools/progress.py pref set index.first_run_offer <yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```
 

@@ -136,6 +136,7 @@
       "prose"
     ],
     "id": "register-index/row-7",
+    "note": "By default (index.first_run_offer=yes; not with no). The offer asks before it writes and edits no user-level file.",
     "origin": {
       "path": "implement/playbooks/register-index.md",
       "row": 7,
