@@ -78,6 +78,8 @@ In an implementation, the owner decides:
 - at intake, what to do about drifted findings;
 - at triage, keep, skip or defer for every finding, and the preferences for the run;
 - per theme, the option for each choice, and the change list;
+- per file a theme writes, whether the agent creates it, completes it in place (the default) or rewrites it. A
+  rewrite is shown as one whole diff and made only when the owner accepts it;
 - the merge of every theme's branch. Only the owner or their review process merges.
 
 Both recipes ask and report in the same way. They follow one shared prompt,

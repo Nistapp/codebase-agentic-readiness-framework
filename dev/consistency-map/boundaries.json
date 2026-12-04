@@ -214,5 +214,16 @@
     "note": "A23 (long_form_rules, scenario comm-agents-md) fails when the theme branch has no Markdown file under docs/ with communicat in its name, when the How to write for people section of AGENTS.md neither links nor names it, when a slot token is left in it, when a line of the greenfield template (read through render_template.py) is missing or reworded, or when it does not name the reader the owner confirmed. A line matches with any slot value and any link target; added lines pass. With agents_md.comm_long_form=no it passes without a file and fails on one. test_implement_eval.py (CommAgentsMdTests) holds each case. Nothing refuses a hand-written file on a run: render_template.py only renders into the workspace, and the eval scores the copy only on a paid run.",
     "statement": "The long-form communication rules file is the rendered template, copied unreworded and linked from AGENTS.md: never written by hand, reworded or filled by hand.",
     "symbol": "long_form_rules"
+  },
+  {
+    "enforcement": "prose",
+    "home": {
+      "path": "implement/SKILL.md",
+      "quote": "Never delete a section, or text whose meaning would be lost, without the owner's explicit yes for that section.",
+      "section": "implement/SKILL.md#implement/stage-3-apply/files-a-playbook-writes"
+    },
+    "id": "B-18",
+    "note": "Prose is its only home for now. No tool compares a file a playbook wrote with the owner's lines before it, and progress.py does not read the file.<path> preference that records the owner's answer. ADR 0010 in implement/docs/architecture/adrs/ records the decision.",
+    "statement": "A file a playbook writes is created when missing and completed in place when present, keeping every owner line; a fuller rewrite or a deleted section needs the owner's yes, and with no owner present no rewrite runs."
   }
 ]
