@@ -371,7 +371,7 @@ section, one commit at a time ([details](../../implement/playbooks/adapt-agents-
 | Check | What the playbook does |
 |---|---|
 | [`AGT-01` Instruction file present, canonical, and non-trivial](audit-master.md#agt-01-instruction-file-present-canonical-and-non-trivial) | Verification: a canonical root `AGENTS.md`, correctly cased, no stub markers, no override file. Creates the file from the greenfield skeleton when none exists |
-| [`AGT-02` Component coverage by instruction files](audit-master.md#agt-02-component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` by default for each component whose stack, command surface or boundary differs from the root, built from facts; the state records each other component's choice (Step 10) |
+| [`AGT-02` Component coverage by instruction files](audit-master.md#agt-02-component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` by default for each component whose stack, command surface or boundary differs from the root, built from facts; an existing component file completed in place; the state records each other component's choice (Step 10) |
 | [`AGT-03` Documentation contract named](audit-master.md#agt-03-documentation-contract-named) | One line each for `docs/`, `docs/STYLE_GUIDE.md` and the scratch directory |
 | [`AGT-04` Definition of done stated](audit-master.md#agt-04-definition-of-done-stated) | One definition-of-done sentence tying documentation triggers to the same change set |
 | [`AGT-05` Seven verbs named](audit-master.md#agt-05-seven-verbs-named) | The seven verbs named as whole tokens, in the runner's own spelling, annotated with inline comments |
