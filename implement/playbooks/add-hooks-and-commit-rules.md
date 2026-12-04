@@ -40,6 +40,12 @@ scanner runs on the staged changes and blocks a commit that adds a new hit.
   `lefthook.yml`, `.pre-commit-config.yaml`, `.husky/`, `.githooks/` and `core.hooksPath` on the current default branch.
   A `TOOL-06` `PARTIAL` names which half is missing: "only in a local hook" needs the CI step, "only in CI" needs
   the local stage. Keep the half that exists and add the other with the same tool and type list.
+- **The prose files it writes.** The install lines and the commit rule go in the instruction file and the
+  contributing doc (Steps 3 and 4). Each follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). This playbook adds lines to files
+  other playbooks own, so it [completes them in place](README.md#lines-in-a-file-another-playbook-owns) by default
+  and offers no rewrite (Inputs 5). The hook-manager config, the commit-rule config and the scripts are not prose:
+  they keep the rules of the Steps.
 
 ## Inputs to ask
 
@@ -92,6 +98,18 @@ scanner runs on the staged changes and blocks a commit that adds a new hit.
    rules, propose the default branch (`git symbolic-ref refs/remotes/origin/HEAD`) and the integration branch when
    the state or `AGENTS.md` names one. Record the answer as `hooks.protected_branches`. Never guard a branch the
    owner did not confirm.
+5. **The instruction file and the contributing doc** (`file.agents.md`, `file.contributing.md`). One item per
+   file in the batch, as the [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `complete in place`, the default for an existing file: add the install lines (Step 3) and, with option A, the
+     title check and its type list (Step 4). Add only what the file does not yet say, and keep every owner line.
+   - `create`: no instruction file exists. Write the skeleton of [Stage 3, step 11](../SKILL.md#stage-3-apply)
+     first. A missing contributing doc is `add-repo-hygiene`'s to create; until it exists, the lines go in the
+     instruction file only.
+
+   A rewrite of the whole file is not this playbook's: `adapt-agents-md` offers it for `AGENTS.md` (Inputs 13) and
+   `add-repo-hygiene` for `CONTRIBUTING.md` (Inputs 9). Record each answer with `pref set file.<path> <value>`, the
+   owner's words as `--reason` and `--by owner`. With no owner present, `complete in place` runs and no answer is
+   recorded.
 
 ## Steps
 
@@ -116,6 +134,8 @@ scanner runs on the staged changes and blocks a commit that adds a new hit.
    - In the contributing doc, add the lines as a paragraph of their own. Never insert one inside the paragraph
      that says CI runs the same gate: "`HYG-13` Contributing rules written" reads that paragraph whole. Step 4
      adds its text the same way.
+   - Both files are completed in place (Inputs 5). Add only what a file does not yet say, and keep every owner
+     line.
 4. **Commit rule** per the owner's option. For A: the contributing doc names the PR-title workflow and the type
    list it enforces. For B or C: add the config and the `commit-msg` stage, then the CI step for the provider
    (see [Commit rule in CI](#commit-rule-in-ci)), with the same type list as the title rule so they cannot
@@ -375,8 +395,8 @@ is a commit of its own too.
 |---|---|---|---|
 | 1 | `husky` and `lint-staged` dev dependencies in `package.json`, with the lockfile (only with Husky) | `TOOL-05` | bulk |
 | 2 | Hook-manager config: the `pre-commit` stage (formatter check and linter on staged files) | `TOOL-05` | wiring |
-| 3 | One-time install in the instruction file and the contributing doc | `TOOL-05` | hand |
-| 4 | Contributing doc names the PR-title check and its type list (only with option A) | `TOOL-06` | hand |
+| 3 | One-time install in the instruction file and the contributing doc, added in place, every owner line kept | `TOOL-05` | hand |
+| 4 | Contributing doc names the PR-title check and its type list, added in place, every owner line kept (only with option A) | `TOOL-06` | hand |
 | 5 | commitlint dev dependency in `package.json`, with the lockfile (only with commitlint) | `TOOL-06` | bulk |
 | 6 | Commit-rule config (only with option B or C and a tool's own config) | `TOOL-06` | config |
 | 7 | Commit-lint script (only with option B or C on the script route) | `TOOL-06` | hand |
@@ -402,9 +422,9 @@ Commit 11 goes after commit 2, before commit 3. It writes no version: the pin st
 
 | Check | Command or file | Expected |
 |---|---|---|
-| TOOL-05 | `test -f <manager config>` (`.husky/pre-commit`, `.pre-commit-config.yaml`, `lefthook.yml`) and `git config core.hooksPath` or the install step in the docs | The engine's wiring file exists; the install step is documented |
+| TOOL-05 | `test -f <manager config>` (`.husky/pre-commit`, `.pre-commit-config.yaml`, `lefthook.yml`) and `git config core.hooksPath` or the install step in the docs; `git diff <base> -- AGENTS.md CONTRIBUTING.md` | The engine's wiring file exists; the install step is documented; each file's diff only adds lines |
 | TOOL-05 (behaviour) | In a scratch worktree, stage a file with a deliberate format violation, a lint violation and a fake secret, run the hook; then each violation alone | The commit is refused with a clear message for each, the lint violation too unless the owner set `hooks.lint=no`; a clean staged change passes in a few seconds |
-| TOOL-06 | Option A: the contributing doc names the title check and the state records `skipped` with the owner's reason. Option B or C: the config and the `commit-msg` stage exist; a bad message is refused locally | As stated |
+| TOOL-06 | Option A: the contributing doc names the title check and the state records `skipped` with the owner's reason. `git diff <base> -- CONTRIBUTING.md` only adds lines. Option B or C: the config and the `commit-msg` stage exist; a bad message is refused locally | As stated |
 | TOOL-06 (CI) | Option B or C: push a scratch branch with one bad subject and open a draft pull request only with the owner's approval; or run the CI command locally over `<base>..HEAD` | The CI step fails on the bad subject and passes on a clean range; the engine reads `TOOL-06` `PASS` |
 | SEC-02 (hook) | In a scratch worktree, stage a token-shaped fake value that gitleaks does not allowlist and run the hook; then stage an edit to a file with a baselined hit, away from that line | The new hit refuses the commit, with no value in the output; the baselined hit does not block; the scanner version is written in the tool manifest only |
 | SEC-04 | Re-run the audit's `SEC-04` | `PASS`, and its summary names the scanner and the hook file |
@@ -431,6 +451,8 @@ and baseline file. Developers run the manager's uninstall
 - Do not duplicate the secret-scanner version: reuse the one pin. A second inline copy is one more literal for
   "`EXEC-08` Tool versions visible to dependency automation".
 - Do not scan the whole tree or the history in a hook: staged changes only. The CI theme scans the full tree.
+- Do not rewrite the instruction file or the contributing doc, or delete an owner line in them; add the lines in
+  place only.
 
 ## State updates
 
@@ -450,4 +472,7 @@ python3 implement/tools/progress.py skip F-nnn --workspace <workspace> --phase <
   --reason "<the owner's words: why the title check is enough>"
 python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-command "test -f <manager config>" --verification-result "present; install documented"
+# One answer per prose file the theme writes (Inputs 5):
+python3 implement/tools/progress.py pref set file.contributing.md complete \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```

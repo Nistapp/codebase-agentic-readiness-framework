@@ -164,7 +164,7 @@
     ],
     "id": "add-ci-parity/row-8",
     "intent": "The branch-protection record page; a path that holds branch-protection is read by HYG-11 as a document of the declared rules.",
-    "note": "The playbook leaves the name free (docs/ or the CI doc); only a name with branch-protection counts for HYG-11.",
+    "note": "The playbook leaves the name free (docs/ or the CI doc); only a name with branch-protection counts for HYG-11. An existing page is completed in place, every owner line kept, by the shared rule for the files a playbook writes (implement/SKILL.md); the record is complete-only, so no rewrite is offered.",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 8,

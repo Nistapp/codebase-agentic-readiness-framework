@@ -66,6 +66,20 @@ edited findings (an edited finding's note goes into `notes`), imports a finding 
 as `deferred` with the owner's note as its reason, and lists rejected findings as `not_queued`. Each item gets the
 theme of its check from the table in the tool.
 
+### When `progress.py` refuses
+
+Each `progress.py` command the [recipe](SKILL.md#tools) runs, its expected result and what to do when it fails:
+
+| Command | Call | Expected result | Fallback |
+|---|---|---|---|
+| `progress.py init` | Stage 0, step 6 | Exit 0; two state files beside the report; `data.items`, `data.not_queued` | Exit 1: a bad path, a report inside the target, or a state that exists (resume). Exit 2: the report is invalid or not final (back to the audit recipe). Never write the JSON by hand |
+| `progress.py adopt` | Stage 0, step 6 | Exit 0; the state and the reports copied into the workspace; `data.may_remove` | Exit 1: no state in the checkout, two states (pass `--label`), a missing report, or a workspace that holds the label. Exit 2: a report edited since `init`, or a state of another schema version; give the owner the message |
+| `progress.py show` | `show --workspace <workspace> [--json]` | Exit 0; counts, skips, preferences, themes; a warning if the view is stale | Exit 1: no state (Stage 0) or two states (pass `--label`). Exit 2: the state fails its schema; it was edited by hand, so tell the owner |
+| `progress.py set-status`, `skip`, `defer`, `pref`, `theme`, `accept-lost` | Stages 1-5 | Exit 0; one log entry; `--render` rewrites the view | Exit 1 names the refused move and the allowed ones: take an allowed path, never force it |
+| `progress.py render` | `render --workspace <workspace>` | Exit 0; STATE.md rewritten from the JSON | Exit 2: the JSON is invalid; it was edited by hand, so tell the owner |
+
+`progress.py` records a merge only with a pull request number. Ask the owner how to record any other merge.
+
 ## Move a state kept in the target
 
 A run started with an earlier framework release keeps its state in the target's `docs/agentic-readiness/`
@@ -141,6 +155,12 @@ The owner may decide to skip or defer an item already `in_progress`. Set it `blo
 then `queued`, both with `--by owner`. Then record the owner's `skip` or `defer`. For a baseline item, the last step
 is `pref set baseline.<key> skip`.
 
+A `blocked` item, in any theme, whose reason is now resolved goes back at Stage 2 of the next theme: for example,
+a lockfile the blocker named has merged, or an owner answer has come. Move it back with
+`set-status F-nnn queued --note "..."`, and add `--by owner` when the owner's answer unblocked it. Work it in the
+current theme's branch. When a playbook says the fix lands with its blocker (the T1 `security` verb with T2's
+lockfile), work it in the blocker's branch instead.
+
 - A transition not in the diagram MUST NOT be recorded.
 - Every transition MUST record who made it (`owner` or `agent`), the date and, for `skipped`, `deferred`,
   `failed` and `blocked`, a reason.
@@ -206,7 +226,8 @@ theme, and the change list names it.
   underscore, hyphen). A key matches `^[a-z0-9][a-z0-9._-]{0,63}$` (lowercase: `extra.t3`, not `extra.T3`) and takes
   one value. When the owner was asked and has no preference, record the value `none` with the owner's
   words as the reason (`pref set tool.formatter none --reason "..." --by owner`), so the question is not asked
-  again.
+  again. When the owner chooses no extra work at triage, record the key `extra.none` with the value `none`, so the
+  next session knows the question was asked. Keep each reason short: it becomes a table row in the generated file.
 - **Baseline answers.** The key `baseline.<key>` answers a practice of the baseline list, with the value `apply` or
   `skip`, and makes its [baseline item](#baseline-items). Two keys under `baseline.` stay ordinary preferences of
   the `add-baselines-and-ratchet` playbook: `baseline.form` and `baseline.exception.<what>`.
@@ -229,6 +250,31 @@ read them:
 
 Every other key is listed, with its effect, in the Preconditions of the playbook that reads it, and is asked in that
 theme's Stage 2.
+
+## Files a playbook writes
+
+The [recipe](SKILL.md#files-a-playbook-writes) states the rule for each file a playbook writes. It creates a missing
+file and completes an existing one in place. It rewrites a file only with the owner's yes. This section says how a
+session asks and records each answer.
+
+- **One item per file.** Stage 2 asks one item for each file the theme writes, in the batch of the playbook's
+  "Inputs to ask". The item offers `create` for a missing file. For an existing file it offers `complete in place`,
+  the default, or `rewrite (diff attached)` with the whole diff of the rewrite. The owner accepts the item, edits it,
+  refuses it or guides it in their own words.
+- **Its key.** Record the answer at once: `pref set file.<path> <value> --reason "<owner's words>" --by owner`.
+  `<path>` is the file's path from the repository root, in lower case, with each `/` written as `.` and each other
+  character the [key format](#skip-defer-and-preferences) does not allow written as `-`. So `docs/STYLE_GUIDE.md`
+  gives `file.docs.style_guide.md`. A path too long for the key keeps its file name and as many of its last folders
+  as fit. The value is `create`, `complete`, `rewrite` or `none`, the last when the owner refused. An edit or a
+  guide in the owner's words records the action that follows from it, with those words as the reason.
+- **Deleted text stays in the note.** A section, or text whose meaning would be lost, is deleted only with the
+  owner's explicit yes for that section. Copy its text into the note of the item the file serves:
+  `set-status <item> <its status> --note "..."`.
+- **The playbook's own rule wins.** A config file keeps the rule of its playbook. A playbook may also make a file
+  complete-only, with no rewrite offered, such as a `CHANGELOG.md`.
+- **No owner present.** When no owner answers, for example in an unattended run, only `create` and
+  `complete in place` run. No rewrite is made, and no answer is recorded with `--by owner`. Note the rewrite you
+  would offer on the item, and ask the owner in the next session.
 
 ## Continue on error
 

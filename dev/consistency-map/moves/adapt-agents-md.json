@@ -370,7 +370,7 @@
     ],
     "id": "adapt-agents-md/row-16",
     "intent": "A component instruction file that AGT-02 asks for, written by default for each component whose stack, command surface or boundary differs from the root, built from the facts tool's components: the root link, the component's commands, its fast test path and its boundary.",
-    "note": "Default agents_md.components=write; skip only when the owner asks. A component that does not differ gets no file, and the AGT-02 item's note records it. Greenfield is one component: the scaffold declares no component beyond the root, so it writes no component file.",
+    "note": "Default agents_md.components=write; skip only when the owner asks. A component that does not differ gets no new file, and the AGT-02 item's note records it. A component AGENTS.md that already exists follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default, keeping every owner line; rewritten only when the owner accepts the whole diff; one Inputs item per file (create, complete in place, rewrite (diff attached)), recorded as file.<component>.agents.md with --by owner. Greenfield is one component: the scaffold declares no component beyond the root, so it writes no component file.",
     "origin": {
       "path": "implement/playbooks/adapt-agents-md.md",
       "row": 16,
@@ -415,7 +415,7 @@
     ],
     "id": "adapt-agents-md/row-18",
     "intent": "The long-form communication rules; the file name keeps communicat so AGT-12 reads it as a linked file.",
-    "note": "Written by default with the section, for an AGT-12 finding or the baseline item baseline.comm-rules, unless the owner opted out (agents_md.comm_long_form=no, or baseline.comm-rules=skip). Greenfield already writes the file from the same template. render_template.py fills the greenfield template into the workspace and the agent copies it, unreworded. The name and place follow the target's convention under docs/; a link line goes into the AGT-12 section of AGENTS.md. When docs.plain_language_home is style_guide, the same commit swaps the style guide's Plain language and Diagrams sections for link lines.",
+    "note": "Written by default with the section, for an AGT-12 finding or the baseline item baseline.comm-rules, unless the owner opted out (agents_md.comm_long_form=no, or baseline.comm-rules=skip). Greenfield already writes the file from the same template. render_template.py fills the greenfield template into the workspace and the agent copies it, unreworded. The name and place follow the target's convention under docs/; a link line goes into the AGT-12 section of AGENTS.md. When docs.plain_language_home is style_guide, the same commit swaps the style guide's Plain language and Diagrams sections for link lines. An existing communication rules file follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default with the rules it lacks, word for word from the rendered file; one Inputs item (create, complete in place, rewrite (diff attached)) recorded as file.docs.communication_rules.md with --by owner; a rewrite is row 27.",
     "origin": {
       "path": "implement/playbooks/adapt-agents-md.md",
       "row": 18,
@@ -559,7 +559,7 @@
       "code-span"
     ],
     "id": "adapt-agents-md/row-23",
-    "note": "Completes the conventions in place, so an item can land in a conventions section of AGENTS.md.",
+    "note": "Completes the conventions in place, so an item can land in a conventions section of AGENTS.md. Complete in place is the default of the shared rule for the files a playbook writes (implement/SKILL.md), recorded as file.conventions.md; a rewrite is row 26.",
     "origin": {
       "path": "implement/playbooks/adapt-agents-md.md",
       "row": 23,
@@ -596,6 +596,95 @@
     ],
     "touches": [
       "AGT-13"
+    ]
+  },
+  {
+    "action": "rewrite",
+    "content": [
+      "heading",
+      "prose",
+      "rule-line",
+      "fenced-command",
+      "code-span"
+    ],
+    "id": "adapt-agents-md/row-25",
+    "note": "Only when the owner accepted the whole diff (file.agents.md=rewrite), never with no owner present: the shared rule for the files a playbook writes (implement/SKILL.md). The draft takes the greenfield template's six sections, keeps every owner rule's meaning, leaves the prohibitions section as it is and keeps the root-only sections in the root file. A deleted section needs the owner's yes for that section and keeps its text in the item's note. An engine run before and after stops the rewrite on a regressed or removed verdict. Greenfield is not touched: a scaffold has no existing file to rewrite.",
+    "origin": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "row": 25,
+      "step": "Step 17"
+    },
+    "to": [
+      "AGENTS.md"
+    ],
+    "touches": [
+      "AGT-01",
+      "AGT-03",
+      "AGT-04",
+      "AGT-05",
+      "AGT-06",
+      "AGT-07",
+      "AGT-08",
+      "AGT-09",
+      "AGT-10",
+      "AGT-11",
+      "AGT-12",
+      "AGT-13",
+      "BASE-01",
+      "BASE-03",
+      "BASE-04",
+      "CON-01",
+      "CON-02",
+      "DOC-02",
+      "EXEC-03",
+      "EXEC-06",
+      "TST-04"
+    ]
+  },
+  {
+    "action": "rewrite",
+    "content": [
+      "heading",
+      "prose",
+      "rule-line",
+      "code-span"
+    ],
+    "id": "adapt-agents-md/row-26",
+    "note": "Only when the owner accepted the whole diff (file.conventions.md=rewrite), never with no owner present. The draft takes the greenfield CONVENTIONS.md template's five sections and keeps every owner rule's meaning; a deleted section keeps its text in the AGT-13 item's note. The target's own name and place win, with the key taken from the path.",
+    "origin": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "row": 26,
+      "step": "Step 17"
+    },
+    "to": [
+      "CONVENTIONS.md"
+    ],
+    "touches": [
+      "AGT-08",
+      "AGT-13",
+      "DOC-05"
+    ]
+  },
+  {
+    "action": "rewrite",
+    "content": [
+      "heading",
+      "prose",
+      "rule-line"
+    ],
+    "id": "adapt-agents-md/row-27",
+    "note": "Only when the owner accepted the whole diff (file.docs.communication_rules.md=rewrite), never with no owner present. The rendered file replaces the old one, unreworded; a deleted section keeps its text in the AGT-12 item's note. The name keeps communicat so AGT-12 still reads it as a linked file.",
+    "origin": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "row": 27,
+      "step": "Step 17"
+    },
+    "to": [
+      "docs/COMMUNICATION_RULES.md"
+    ],
+    "touches": [
+      "AGT-12",
+      "DOC-05"
     ]
   }
 ]

@@ -59,6 +59,11 @@ server is reachable, and freshness means nothing before an index exists.
 - **T7 done or `partial`.** The freshness rule is a line in the instruction file
   ([`adapt-agents-md`](adapt-agents-md.md) owns that file; this playbook adds one line, in the section the T7 work
   chose).
+- **The prose files it writes.** Lines in the instruction file (Steps 2, 5 and 7) and a section in a docs page
+  (Steps 2 and 7). Each follows the [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes).
+  This playbook adds lines to files other playbooks own, so it
+  [completes them in place](README.md#lines-in-a-file-another-playbook-owns) by default and offers no rewrite
+  (Inputs 6). `.mcp.json`, a harness copy and the ignore file are config: they keep this playbook's own rules.
 - The index tool is installed on the machine that runs the playbook, or the person installs it after Step 3's offer.
   This playbook installs nothing.
 - Preferences this playbook reads, when present:
@@ -127,6 +132,17 @@ No dependency is installed. Ask:
    - a. **Add the offer (default).** Record `index.first_run_offer=yes`. Step 7 adds the section and the line.
    - b. **No.** Only when the owner asks for it. Record `index.first_run_offer=no`, with the owner's words as the
      reason, and skip Step 7.
+6. **The instruction file and the docs page** (`file.agents.md`, `file.<docs page>`). One item per file in the
+   batch, as the [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `complete in place`, the default: add this playbook's lines or section where the file's own sections put
+     them, and keep every owner line.
+   - `create`: no instruction file exists. Write the skeleton of [Stage 3, step 11](../SKILL.md#stage-3-apply)
+     first. This playbook creates no docs page: its section goes in a page that exists.
+
+   A rewrite of the whole file is its owning playbook's item
+   ([table](README.md#lines-in-a-file-another-playbook-owns)). Record each answer with
+   `pref set file.<path> <value>`, the owner's words as `--reason` and `--by owner`. With no owner present,
+   `complete in place` runs and no answer is recorded.
 
 ## Steps
 
@@ -188,7 +204,7 @@ No dependency is installed. Ask:
    the playbook is working in, and say which.
 5. **Freshness (IDX-03).** Add one line to the instruction file: the agent re-indexes at the start of a task and after
    the last commit, and checks freshness with `detect_changes`. Write the sentence in the file's own voice, in the
-   section where the file already keeps tool guidance, and keep it within the 400-line
+   section where the file already keeps tool guidance. Add it in place (Inputs 6), and keep it within the 400-line
    [budget](../../audit/checks/02-agent-governance.md#the-a14-rubric-r-16-score-content-not-presence).
    Run `detect_changes` and record the result as the evidence; if it names changed files, re-index and run it again.
 6. **Language server (advisory).** Optional, and never a gate: the target's `typecheck` verb stays the source of
@@ -223,7 +239,8 @@ No dependency is installed. Ask:
    [budget](../../audit/checks/02-agent-governance.md#the-a14-rubric-r-16-score-content-not-presence). The line names a
    one-time step, not a file to read before every change. "`AGT-10` Instruction indirection resolved" reads a line such
    as "read X first" or "before you change anything, read X" as a deferral. The target has no helper script: the agent
-   follows the section by hand.
+   follows the section by hand. Add the section and the line in place (Inputs 6), and keep every owner line of both
+   files.
 
 ### Gradle and Quarkus
 
@@ -243,14 +260,14 @@ One commit per concern. Building the index (Step 4) commits nothing: the index i
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | Project config, `.mcp.json`: created, or the `codebase-memory-mcp` entry added to an existing one with its other servers kept (default: an IDX-01 finding or `baseline.mcp-json`; not with `document-only`; none when the entry exists) | `IDX-01` | config |
-| 2 | Instruction-file line: other harnesses copy the entry from `.mcp.json` (same condition as 1) | `IDX-01` | hand |
-| 3 | Registration section in the docs or `AGENTS.md` (only with `document-only`) | `IDX-01` | hand |
+| 2 | Instruction-file line, added in place: other harnesses copy the entry from `.mcp.json` (same condition as 1) | `IDX-01` | hand |
+| 3 | Registration section in the docs or `AGENTS.md`, added in place (only with `document-only`) | `IDX-01` | hand |
 | 4 | Ignore rule for the harness copy (only on a yes, for a harness that needs a copy) | `IDX-02` | config |
-| 5 | Freshness line in the instruction file | `IDX-03` | hand |
+| 5 | Freshness line in the instruction file, added in place, every owner line kept | `IDX-03` | hand |
 | 6 | Language-server input (one per input the owner accepted) | - | config |
-| 7 | First-run offer section in the docs (default; not with `index.first_run_offer=no`) | - | hand |
+| 7 | First-run offer section in the docs, added in place, every owner line kept (default; not with `index.first_run_offer=no`) | - | hand |
 | 8 | Ignore rule for `.agentic-readiness/` (same condition as 7) | - | config |
-| 9 | Instruction-file line pointing at the offer section (same condition as 7) | - | hand |
+| 9 | Instruction-file line pointing at the offer section, added in place (same condition as 7) | - | hand |
 
 ## Continue on error
 
@@ -271,7 +288,8 @@ The engine re-check ([Stage 4](../SKILL.md#stage-4-close-the-theme), step 1) run
 |---|---|---|
 | IDX-01 | Launcher with `--no-user-config`; read the project config; the own command of `baseline.mcp-json` in [`baseline.json`](../baseline.json); `git diff <base> -- .mcp.json` | `project-file` (default): `.mcp.json` is tracked and names `codebase-memory-mcp`, `PASS` also under the flag, and an existing file shows only added lines. `document-only`: `FAIL` under the flag, item `partial`. With `baseline.mcp-json=skip` and no finding: no change to `.mcp.json` |
 | IDX-02 | `list_projects` and `get_architecture` | The project is listed with this root; counts match; `PASS` |
-| IDX-03 | `detect_changes` against `HEAD`; the instruction file's line | No drift reported, and the rule is written; the engine reports `UNKNOWN`, which the note explains |
+| IDX-03 | `detect_changes` against `HEAD`; the instruction file's line; `git diff <base> -- AGENTS.md` | No drift reported, and the rule is written; the engine reports `UNKNOWN`, which the note explains. The instruction file's diff only adds lines |
+| (prose) | `git diff <base> -- <each docs page this playbook wrote to>` | Each diff only adds lines: no owner line changed or deleted |
 | (offer) | `git status --ignored` after the harness copy is written; the instruction file's first lines; the offer section | The harness copy and `.agentic-readiness/` are ignored, not staged. With `index.first_run_offer=yes` (default), the line points at a section that exists, and the section asks before it writes and edits no user-level file. With `no`: no section, no line, and the preference recorded with the owner's words |
 
 ## Rollback
@@ -291,6 +309,7 @@ to put back there; when consent was given, the state records the exact edit so i
 - Do not leave out the project `.mcp.json` because a user-level config already registers the server.
 - Do not create configuration for harnesses the team does not use.
 - Do not install the index tool, add a git hook or edit CI.
+- Do not rewrite the instruction file or a docs page, or delete an owner line in either; add lines in place only.
 - Do not write a harness copy of `.mcp.json` without the person's yes, and never commit one.
 - Do not copy `dev/mcp_config.py` into the target: it is this framework's dev tool, not a shipped one.
 - Do not print or quote a user-level config file; report the path and whether it names the server.
@@ -319,6 +338,9 @@ python3 implement/tools/progress.py pref set index.user_config_consent no \
 python3 implement/tools/progress.py pref set index.freshness agents-md-rule \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set index.first_run_offer <yes|no> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# One answer per prose file (Inputs 6), such as the instruction file:
+python3 implement/tools/progress.py pref set file.agents.md complete \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```
 

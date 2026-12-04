@@ -29,7 +29,7 @@
     ],
     "id": "add-repo-hygiene/row-2",
     "intent": "HYG-02 reads CODEOWNERS at the root, .github/, .gitlab/ or docs/; .github/ is where GitHub reads it.",
-    "note": ".gitlab/CODEOWNERS on GitLab; an existing file at the root or under docs/ stays where it is.",
+    "note": ".gitlab/CODEOWNERS on GitLab; an existing file at the root or under docs/ stays where it is. An existing file follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default with the header, the default * line and the second-reviewer comment it lacks, every path rule kept; one Inputs 9 item recorded as file..github.codeowners with --by owner; a rewrite is row 19.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 2,
@@ -50,7 +50,7 @@
     ],
     "id": "add-repo-hygiene/row-3",
     "intent": "HYG-03 reads a pull_request_template file at the repository level.",
-    "note": "Only when the repository has none. Started from the full greenfield/templates/github/PULL_REQUEST_TEMPLATE.md, which opens with the three done-report headings (What changed, How it was checked, What was not done): slots filled with the repository's commands, each item that does not apply removed whole. An existing template is never replaced or changed.",
+    "note": "Only when the repository has none. Started from the full greenfield/templates/github/PULL_REQUEST_TEMPLATE.md, which opens with the three done-report headings (What changed, How it was checked, What was not done): slots filled with the repository's commands, each item that does not apply removed whole. An existing template follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default with the headings and checklist items of the rendered template it lacks, word for word, every owner line kept; replaced only by a rewrite the owner accepted (row 19).",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 3,
@@ -71,6 +71,7 @@
     ],
     "id": "add-repo-hygiene/row-4",
     "intent": "HYG-04 reads any file under .github/ISSUE_TEMPLATE/.",
+    "note": "An existing issue template is completed in place with the template's sections it lacks (implement/SKILL.md, files a playbook writes); a rewrite is row 19.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 4,
@@ -93,7 +94,7 @@
     ],
     "id": "add-repo-hygiene/row-5",
     "intent": "HYG-05 and HYG-13 read a contributing file; the root CONTRIBUTING.md is also read by TST-04, EXEC-03, BASE-03, BASE-04 and AGT-13.",
-    "note": "Written as a diff when a generic file exists; the name follows the repository's convention (Step 1).",
+    "note": "A new file starts from the full greenfield template; the name follows the repository's convention (Step 1). An existing file follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default with the numbered sections it lacks, every owner line kept; one Inputs 9 item recorded as file.contributing.md with --by owner; a rewrite is row 19.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 5,
@@ -117,7 +118,7 @@
     ],
     "id": "add-repo-hygiene/row-6",
     "intent": "HYG-06 reads a SECURITY file at the root, .github/ or docs/.",
-    "note": "Owner values are TODO(owner) placeholders.",
+    "note": "Owner values are TODO(owner) placeholders. An existing file is completed in place with the reporting path, supported versions and TODO(owner) values it lacks, every contact and promise kept (implement/SKILL.md, files a playbook writes); a rewrite is row 19.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 6,
@@ -139,7 +140,7 @@
     ],
     "id": "add-repo-hygiene/row-7",
     "intent": "HYG-07 reads a CHANGELOG file and dates its last commit.",
-    "note": "By default with no release tool and no changelog (changelog.skeleton=yes; not with no). An existing changelog is never overwritten.",
+    "note": "By default with no release tool and no changelog (changelog.skeleton=yes; not with no). An existing changelog is never overwritten. It is history, so it is complete-only: a hand-kept one gets only the title and format lines it lacks, above the first entry; no entry is changed and no rewrite is offered. A changelog a release tool writes is not touched.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 7,
@@ -160,7 +161,7 @@
     ],
     "id": "add-repo-hygiene/row-8",
     "intent": "HYG-08 reads a doc whose base name holds release, at the root or docs/.",
-    "note": "Only for a repository that releases. Started from the full greenfield/templates/RELEASE_PROCESS.md: slots filled, each section that does not apply removed whole. Named by the repository's convention, for example docs/release-process.md.",
+    "note": "Only for a repository that releases. Started from the full greenfield/templates/RELEASE_PROCESS.md: slots filled, each section that does not apply removed whole. Named by the repository's convention, for example docs/release-process.md. An existing page is completed in place with the sections of the rendered template it lacks (implement/SKILL.md, files a playbook writes); a rewrite is row 19.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 8,
@@ -367,6 +368,61 @@
       ".pre-commit-config.yaml",
       "lefthook.yml",
       ".githooks/pre-commit"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file",
+      "prose"
+    ],
+    "id": "add-repo-hygiene/row-18",
+    "note": "No audit check reads a code of conduct. Written by default at the root: a new file is the Contributor Covenant 2.1, unreworded, with the enforcement contact as TODO(owner) and an owner action; an existing file is completed in place with the reporting contact, scope or enforcement it lacks, every owner line kept (implement/SKILL.md, files a playbook writes). The owner may refuse it (file.code_of_conduct.md=none); a rewrite is row 19. Greenfield is not touched: it ships no code of conduct template.",
+    "origin": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "row": 18,
+      "step": "Step 5"
+    },
+    "to": [
+      "CODE_OF_CONDUCT.md"
+    ]
+  },
+  {
+    "action": "rewrite",
+    "content": [
+      "heading",
+      "prose",
+      "rule-line",
+      "fenced-command",
+      "code-span"
+    ],
+    "id": "add-repo-hygiene/row-19",
+    "note": "Only when the owner accepted the whole diff (file.<path>=rewrite), never with no owner present: the shared rule for the files a playbook writes (implement/SKILL.md). One commit per file, before its completion commits. The draft starts from the file's template, rendered where render_template.py renders it, and keeps every owner fact: contacts, promises, path rules, commands and branch rules. A deleted section needs the owner's yes for that section and keeps its text in the item's note. An engine run before and after stops the rewrite on a regressed or removed verdict. Never for CHANGELOG.md, which is complete-only. Greenfield is not touched: a scaffold has no existing file to rewrite.",
+    "origin": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "row": 19,
+      "step": "Step 10"
+    },
+    "to": [
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "CODE_OF_CONDUCT.md",
+      "RELEASE_PROCESS.md",
+      ".github/CODEOWNERS",
+      ".github/pull_request_template.md",
+      ".github/ISSUE_TEMPLATE/bug_report.md",
+      ".github/ISSUE_TEMPLATE/feature_request.md"
+    ],
+    "touches": [
+      "DOC-05",
+      "TST-04",
+      "HYG-02",
+      "HYG-03",
+      "HYG-04",
+      "HYG-05",
+      "HYG-06",
+      "HYG-08",
+      "HYG-13"
     ]
   }
 ]

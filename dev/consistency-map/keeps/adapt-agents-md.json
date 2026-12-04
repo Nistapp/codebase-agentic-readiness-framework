@@ -1213,5 +1213,266 @@
     },
     "move": "adapt-agents-md/row-24",
     "status": "kept"
+  },
+  {
+    "check": "AGT-01",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-03",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-04",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-05",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-06",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-07",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-08",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-09",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-10",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-11",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "Every owner rule keeps its meaning.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "note": "A rewrite reorders, rewords or merges the owner's rules; it adds no generic line, so the share of specific rule lines does not fall.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-12",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-13",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "BASE-01",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "BASE-03",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "BASE-04",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "CON-01",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "CON-02",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-02",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-03",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-06",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "TST-04",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The root file's prohibitions section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-25",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-08",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "Run `AGT-08` too: it must not count the new file as a vendor instruction file.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-26",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-13",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-26",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/SKILL.md",
+      "quote": "readable\" reads every page a step writes or moves under `docs/`. Keep its sentences short, without vague words.",
+      "section": "implement/SKILL.md#implement/stage-3-apply"
+    },
+    "move": "adapt-agents-md/row-26",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-12",
+    "home": {
+      "path": "implement/playbooks/adapt-agents-md.md",
+      "quote": "The communication rules file is the file rendered in Steps 11, unreworded.",
+      "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
+    },
+    "move": "adapt-agents-md/row-27",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/SKILL.md",
+      "quote": "readable\" reads every page a step writes or moves under `docs/`. Keep its sentences short, without vague words.",
+      "section": "implement/SKILL.md#implement/stage-3-apply"
+    },
+    "move": "adapt-agents-md/row-27",
+    "status": "kept"
   }
 ]

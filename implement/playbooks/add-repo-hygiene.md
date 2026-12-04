@@ -10,13 +10,14 @@ The repository tells a newcomer, human or agent:
 
 - who owns what (CODEOWNERS);
 - how to contribute (README, CONTRIBUTING, pull-request and issue templates);
+- how people treat each other, and how to report a problem (CODE_OF_CONDUCT);
 - how to report a vulnerability (SECURITY);
 - how releases happen: a release-process page for a repository that releases, and a changelog. The release tool
   writes the changelog; with no release tool, a keep-a-changelog skeleton is the default;
 - where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
 
 Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
-reads it. A file that exists stays the owner's.
+reads it. A file that exists stays the owner's: it is completed in place and keeps every owner line.
 
 **The rule this playbook enforces: start each new page from its full template, and never reword it.**
 
@@ -25,9 +26,18 @@ repository's own facts. Remove only a whole section that does not apply to this 
 names a tool the repository does not use. Do not reword, shorten or summarise the text that stays. The template
 holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
 know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
-action in the state, never an invented contact. A page that exists is never replaced by a template; a change to it
-is a diff the owner reviews. The tool [`render_template.py`](../tools/render_template.py) renders the release-process
-page and the pull request template: it fills their slots and removes whole sections and items (Steps 4 and 6).
+action in the state, never an invented contact. The tool
+[`render_template.py`](../tools/render_template.py) renders the release-process page and the pull request
+template: it fills their slots and removes whole sections and items (Steps 4 and 6).
+
+**A file that exists.** The hygiene pages and templates follow the
+[rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes), with one item per file (Inputs
+9). The full-template start above is the rule's `create` path. These files are `CONTRIBUTING.md`, `SECURITY.md`,
+`CODE_OF_CONDUCT.md`, the release-process page, `CODEOWNERS`, and the pull request and issue templates. An existing
+one is completed in place by default: it gets what it lacks from the template, word for word. A fuller rewrite is
+made only when the owner accepts the whole diff (Step 10). `CHANGELOG.md` is history: it is complete-only, never
+rewritten. The dependency-update file, the ruleset files and the source-branch job are config: they keep the rules of
+Steps 7 and 8.
 
 ## Checks resolved
 
@@ -35,11 +45,11 @@ page and the pull request template: it fills their slots and removes whole secti
 |---|---|---|
 | HYG-01 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
 | HYG-02 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-02--codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
-| HYG-03 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-03--pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is never changed |
+| HYG-03 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-03--pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is completed in place with the items it lacks (Inputs 9) |
 | HYG-04 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-04--issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | HYG-05 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-05--contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | HYG-06 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
-| HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
+| HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written; an existing changelog is completed only, never rewritten (Step 6) |
 | HYG-08 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-08--release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
 | HYG-09 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the update policy: weekly and grouped with a cooldown and an open-PR limit by default, another only on the owner's ask (Step 8) |
 | HYG-10 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-10--license-present) | Verification only; the playbook never chooses a licence |
@@ -67,8 +77,8 @@ observation.
   `branch-protection` page written with the CI runbook, closes an item without the state knowing. An existing file is
   never replaced by a template.
 - **Detect before writing.** For each file, list what exists at the four locations, then read it. An existing
-  `CONTRIBUTING` that is generic, or names a flow this repository does not use, is a diff to propose, not a file to
-  overwrite.
+  `CONTRIBUTING` may be generic, or name a flow this repository does not use. It is completed in place or rewritten
+  with the owner's yes (Inputs 9), never overwritten.
 - Preferences this playbook reads, when present:
 
 | Key | Effect |
@@ -83,6 +93,7 @@ observation.
 | `deps.update_policy` | `weekly-grouped` (default): weekly version updates, minor and patch grouped, a cooldown and an open-PR limit. `security-only`, `security-and-minor` or `all` only when the owner asks: which pull requests the dependency-update tool opens (Inputs 2, Step 8) |
 | `contributing.content` | `suggest` (default): propose each missing contributing item. `suggest-and-move`: also offer to move Git rules that live elsewhere into `CONTRIBUTING.md`. `skip`: leave the file as it is (Inputs 5, Step 9) |
 | `changelog.skeleton` | `yes` (default) or `no`: whether Step 6 writes the keep-a-changelog skeleton when no release tool writes the changelog and none exists (Inputs 6) |
+| `file.<path>` | The owner's answer for one hygiene page or template: `create` (default when it is missing), `complete` (default when it exists), `rewrite` or `none` (Inputs 9, [state contract](../state.md#files-a-playbook-writes)). `file.changelog.md` has no `rewrite` |
 
 ## Inputs to ask
 
@@ -91,12 +102,12 @@ The templates are in [`greenfield/templates/`](../../greenfield/templates/): `SE
 `CHANGELOG.md`, `RELEASE_PROCESS.md`, and `github/` for `CODEOWNERS`, the pull-request template and the issue
 templates. The playbook fills the slots from the repository's own facts and removes only whole sections that do not
 apply. It shows the files together and takes one review. The owner is asked only for
-the policy files, the changelog opt-out and, when the repository shows no release, whether it releases. Nothing else
-is asked:
+the policy files, the changelog opt-out, one item per hygiene file (Inputs 9) and, when the repository shows no
+release, whether it releases. Nothing else is asked:
 
 1. **Show the batch.** The list of files to create or change, each with the check it closes and whether it already
-   exists. For a new file, name the template it starts from and each whole section removed, with the reason.
-   Offer item-by-item review only if the owner asks for it.
+   exists. For a new file, name the template it starts from and each whole section removed, with the reason. For an
+   existing file, show its item of Inputs 9. Offer item-by-item review only if the owner asks for it.
 2. **CODEOWNERS (HYG-02).** Confirm the owner handle for this repository, even when the state holds one for another
    repository: a handle is per repository. Default shape: keep the existing path rules, add a default `*` line for the
    owner, and add the second-reviewer line as a comment. **Required code-owner review stays off** when the branch
@@ -131,7 +142,8 @@ is asked:
    status check (default: the gate job's `name:` as the workflow writes it), and the approval count (default `0` with
    one owner). Record the answer in `ci.branch_protection`.
 5. **Contributing content (HYG-13)** (`contributing.content`). Ask when HYG-13 is `PARTIAL` or `FAIL` and a
-   contributing file exists. One question, default first: a. Propose a line for each missing item and add the ones
+   contributing file exists. It is part of the contributing file's `complete in place` item (Inputs 9). One
+   question, default first: a. Propose a line for each missing item and add the ones
    you accept (default); b. do the same, and offer to move branch, commit and pull-request rules that live in
    another file (for example `CONVENTIONS.md` or `AGENTS.md`) into `CONTRIBUTING.md`, with a link left behind;
    c. skip: the file stays as it is. Without a contributing file, HYG-13 is `UNKNOWN` and HYG-05 owns the finding.
@@ -150,8 +162,28 @@ is asked:
      found it.
 8. **Everything else** is derived, not asked. The README comes from the repository's files. CONTRIBUTING comes from
    the gate and the PR rules in `AGENTS.md`. The pull request template starts from its full template, with no
-   question. Its slots come from the gate and the PR and commit rules in the state (Step 4). The batch names each
-   whole item removed from it, with the reason (item 1).
+   question beyond its Inputs 9 item. Its slots come from the gate and the PR and commit rules in the state
+   (Step 4). The batch names each whole item removed from it, with the reason (item 1).
+9. **One item per hygiene file** (`file.<path>`). Each file below follows the
+   [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). Ask one item for each one the theme
+   writes, in the batch of item 1:
+
+   | File | `create` (missing) | `complete in place` (existing, the default) | `rewrite (diff attached)` (existing) |
+   |---|---|---|---|
+   | `CONTRIBUTING.md` (HYG-05) | The full template (Step 5) | The numbered sections it lacks, and the HYG-13 items (Inputs 5, Step 9) | The file in the template's sections (Step 10) |
+   | `SECURITY.md` (HYG-06) | The full template, owner values as `TODO(owner)` (Inputs 3) | The reporting path, supported versions and `TODO(owner)` values it lacks (Step 5) | The file in the template's sections (Step 10) |
+   | `CODE_OF_CONDUCT.md` | The Contributor Covenant, its contact as `TODO(owner)` (Step 5) | The reporting contact, scope and enforcement it lacks (Step 5) | The Contributor Covenant in place of the old file (Step 10) |
+   | Release-process page (HYG-08) | The rendered template (Step 6) | The sections of the rendered template it lacks (Step 6) | The rendered template in place of the old page (Step 10) |
+   | `CODEOWNERS` (HYG-02) | The template's shape (Inputs 2, Step 3) | The header, the default `*` line and the second-reviewer comment it lacks (Step 3) | The file in the template's order, every path rule kept (Step 10) |
+   | Pull request template (HYG-03) | The rendered template (Step 4) | The headings and checklist items of the rendered template it lacks (Step 4) | The rendered template in place of the old one (Step 10) |
+   | Issue templates (HYG-04) | Bug report and feature request (Step 4) | The sections of the template it lacks (Step 4) | The file in the template's sections (Step 10) |
+   | `CHANGELOG.md` (HYG-07) | The skeleton (Inputs 6, Step 6) | The title and format lines it lacks, above the first entry (Step 6) | Never: the changelog is history, complete-only |
+
+   Attach the whole diff of a rewrite to its item. Record each answer with `pref set file.<path> <value>`, the
+   owner's words as `--reason` and `--by owner`. The key comes from the file's path, as the
+   [state contract](../state.md#files-a-playbook-writes) says: `file.contributing.md`, `file.security.md`,
+   `file..github.codeowners`. A refused item is `none`: the file stays as it is. With no owner present, only `create`
+   and `complete in place` run, and no answer is recorded. Note the rewrite you would offer on the item.
 
 ## Steps
 
@@ -172,12 +204,15 @@ is asked:
    repository may describe itself in full; an open-source one describes only what is in it. The README is one more page
    to keep true, so link to the docs rather than restate them. Copy each fenced command from a verb or script that
    exists. The check "`EXEC-06` Documented commands resolve" reads every fenced command in the root README.
-3. **CODEOWNERS (HYG-02).** Create or extend the file as Inputs 2 says. Put it where the host reads it:
+3. **CODEOWNERS (HYG-02).** Create the file as Inputs 2 says. Put it where the host reads it:
    `.github/CODEOWNERS` on GitHub, `.gitlab/CODEOWNERS` on GitLab. An existing file at the root or under `docs/`
-   stays where it is. Keep every existing path rule.
-   Verify each path in a rule exists (`test -e`); an owner rule for a path that is gone is a note, not a deletion.
-4. **PR template and issue templates (HYG-03, HYG-04).** Write `.github/pull_request_template.md` only when the
-   repository has none. Never replace or change an existing template, whatever its name or case.
+   stays where it is. Complete it in place by default (Inputs 9). Add the routing-only header, the default `*` line
+   and the second-reviewer comment it lacks. Keep every existing path rule and comment.
+   Verify each path in a rule exists (`test -e`). An owner rule for a path that is gone is a note, not a deletion.
+4. **PR template and issue templates (HYG-03, HYG-04).** Create `.github/pull_request_template.md` when the
+   repository has none. An existing template, whatever its name or case, stays where it is. Complete it in place by
+   default (Inputs 9). Render the template as below. Then add each heading and checklist item it lacks, word for
+   word. Keep every owner line. Replace it only when the owner accepts the whole diff (Step 10).
 
    Start the new file from the full greenfield
    [pull request template](../../greenfield/templates/github/PULL_REQUEST_TEMPLATE.md), as the rule at the top of
@@ -210,12 +245,23 @@ is asked:
 
    Add `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md`, or their YAML forms. The check reads the
    directory, not the format. Name the real commands. Do not add a `config.yml` that disables blank issues unless
-   the owner asks.
+   the owner asks. An existing issue template is completed in place with the template's sections it lacks, as
+   Inputs 9 says. A new form beside it is not needed.
 5. **CONTRIBUTING and SECURITY (HYG-05, HYG-06).** CONTRIBUTING: where the setup is (link, do not restate), the gate
    command, the branch and PR flow as the repository actually runs it (squash into the integration branch, who merges),
-   the title rule, and where `AGENTS.md` fits. Write it as a diff when a generic one exists. SECURITY: as Inputs 3.
-   Write a new CONTRIBUTING at the root, even when other pages live under `docs/`. The check "`TST-04` Fast path
-   documented" reads it only there.
+   the title rule, and where `AGENTS.md` fits. Write a new CONTRIBUTING at the root, even when other pages live under
+   `docs/`. The check "`TST-04` Fast path documented" reads it only there.
+   An existing one is completed in place by default (Inputs 9). Add each numbered section of the template it lacks,
+   from the repository's facts. Step 9 adds the HYG-13 items.
+   SECURITY: as Inputs 3. An existing one is completed in place. Add the private reporting path, the supported
+   versions and the `TODO(owner)` values it lacks. Keep every contact and promise the owner wrote.
+
+   **Code of conduct.** No check reads it, but the playbook writes one by default, at the root. A new file is the
+   Contributor Covenant, version 2.1, unreworded (`www.contributor-covenant.org/version/2/1/code_of_conduct/`).
+   Confirm the text on that page before you copy it. Its one slot is the enforcement contact. Write `TODO(owner)`
+   there and record the owner action, as for SECURITY. An existing code of conduct is completed in place. Add the
+   reporting contact, the scope or the enforcement steps it lacks. Keep every owner line. The owner may refuse the
+   file (`file.code_of_conduct.md=none`).
 6. **CHANGELOG and release process (HYG-07, HYG-08).** Find out who writes the changelog:
    - **A release tool writes it** (`release-please-config.json`, `.releaserc*`, `changesets`, a release workflow that
      mentions `CHANGELOG`): do not hand-write or seed `CHANGELOG`. The tool creates it at the first release; a seeded
@@ -226,6 +272,9 @@ is asked:
      `CHANGELOG.md` at the root. Adapt the [template](../../greenfield/templates/CHANGELOG.md): keep the title and
      the format lines, and drop the line that names Release Please. The repository adds one entry per release.
      An existing changelog is never overwritten, rewritten or moved, whatever its name or form.
+   - **An existing hand-kept changelog is complete-only.** It is history. Add only the title and format lines it
+     lacks, above the first entry. Never change, reorder or delete an entry, and offer no rewrite (Inputs 9). A
+     changelog a release tool writes is not touched at all.
    - **Release automation** (a release tool, a release workflow) is offered only, never added by default. Name it as
      an option in the pull request body.
 
@@ -267,6 +316,10 @@ is asked:
 
    Name it with `release` in the file name, at the root or `docs/`. It needs no CI edit; if the page would need a
    workflow change to become true, say so as a finding instead of editing CI.
+
+   An existing release page stays where it is. Complete it in place by default (Inputs 9): render the template as
+   above, then add each section it lacks and that applies, word for word. Keep every owner line. The rendered page
+   replaces it only when the owner accepts the whole diff (Step 10).
 
    Optional: one line on provenance. It says whether release artifacts carry signed provenance, and how a user
    verifies it. Use the route the stack already publishes through:
@@ -474,6 +527,23 @@ is asked:
        after the move too; a fall stops it.
 
    Then run the engine's `HYG-13`.
+10. **Opt-in rewrite of an existing hygiene file.** Run this step for one file only when the owner answered its item
+    `rewrite (diff attached)` (Inputs 9). It follows the
+    [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes), point 2. With no owner present, it
+    does not run. It never runs for `CHANGELOG.md`.
+    1. **Draft.** Write the rewrite in the workspace, never in the target. Start from the file's template, rendered
+       as Steps 4 and 6 say where the tool renders it. Every owner fact keeps its meaning: each contact, promise,
+       path rule, command and branch rule.
+    2. **Show the whole diff.** Attach `git diff --no-index <file> <draft>` to the file's item. List each section,
+       and each text whose meaning would be lost, that the draft deletes. Each one needs the owner's explicit yes for
+       that section. With no yes, it stays in the draft.
+    3. **Commit and audit.** Run the engine on a clean tree. Copy the accepted draft into the worktree and commit it
+       alone, before the completion commits of the file. Run the engine again and compare the two reports with
+       `compare_reports.py`. Read the file's own check (HYG-02 to HYG-08) and each check that reads the file. For
+       `CONTRIBUTING.md`, those include HYG-13 and TST-04. A `regressed` or `removed` row stops the rewrite: revert
+       its commit, and the file stays as it was.
+    4. **Keep the deleted text.** Copy the text of each deleted section into the note of the file's item (State
+       updates).
 
 ### Gradle and Quarkus
 
@@ -500,13 +570,13 @@ One commit per file or concern. A check that already passes makes no commit.
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | Root README (only when missing or failing) | `HYG-01` | hand |
-| 2 | CODEOWNERS, routing-only header | `HYG-02` | config |
-| 3 | Pull-request template from the full `PULL_REQUEST_TEMPLATE.md` template (only when the repository has none) | `HYG-03` | hand |
-| 4 | Issue templates | `HYG-04` | hand |
-| 5 | CONTRIBUTING, new or as a diff | `HYG-05` | hand |
-| 6 | SECURITY, with `TODO(owner)` placeholders | `HYG-06` | hand |
-| 7 | Changelog skeleton (default with no release tool and no changelog; not with `changelog.skeleton=no`) | `HYG-07` | hand |
-| 8 | Release-process page from the full `RELEASE_PROCESS.md` template (only for a repository that releases) | `HYG-08` | hand |
+| 2 | CODEOWNERS, routing-only header; new, or completed in place with every existing rule kept | `HYG-02` | config |
+| 3 | Pull-request template from the full `PULL_REQUEST_TEMPLATE.md` template when the repository has none; an existing one completed in place with the items it lacks | `HYG-03` | hand |
+| 4 | Issue templates, new or completed in place | `HYG-04` | hand |
+| 5 | CONTRIBUTING, new from the full template or completed in place | `HYG-05` | hand |
+| 6 | SECURITY, new or completed in place, with `TODO(owner)` placeholders | `HYG-06` | hand |
+| 7 | Changelog skeleton (default with no release tool and no changelog; not with `changelog.skeleton=no`); an existing hand-kept changelog completed only with the format lines it lacks, no entry touched, never rewritten | `HYG-07` | hand |
+| 8 | Release-process page from the full `RELEASE_PROCESS.md` template (only for a repository that releases); an existing page completed in place with the sections it lacks | `HYG-08` | hand |
 | 9 | Branch rules as code: ruleset files or Terraform (none on GitLab without Terraform) | `HYG-11` | config |
 | 10 | Source-branch CI job (only for a two-branch model) | `HYG-11` | wiring |
 | 11 | Source-branch job in the release branch's required checks (same condition as 10) | `HYG-11` | config |
@@ -516,6 +586,8 @@ One commit per file or concern. A check that already passes makes no commit.
 | 15 | Git rules moved into `CONTRIBUTING.md`, with a link left behind (only on the owner's yes; one per source file) | `HYG-13` | hand |
 | 16 | A newly protected branch named in the `AGENTS.md` release sentence (after row 9, only for a branch it does not name) | - | hand |
 | 17 | A newly protected branch added to the local branch guard (after row 9, only when a guard exists and misses it) | - | wiring |
+| 18 | Code of conduct: the Contributor Covenant with a `TODO(owner)` contact when none exists, or an existing one completed in place (not with `file.code_of_conduct.md=none`) | - | hand |
+| 19 | One hygiene file rewritten as one whole diff (only when the owner accepted it, `file.<path>=rewrite`; one per file, before its completion commits; never `CHANGELOG.md`) | `HYG-02`, `HYG-03`, `HYG-04`, `HYG-05`, `HYG-06`, `HYG-08` | hand |
 
 ## Continue on error
 
@@ -540,22 +612,25 @@ One commit per file or concern. A check that already passes makes no commit.
 
 **Every new file from a template.** Run `diff` between the file and its template in `greenfield/templates/`.
 Expected: each change fills a slot, or removes a whole section that the batch named. No sentence that stays is
-reworded. A file that existed before the run shows only the diff the owner accepted.
+reworded. A file that existed before the run shows only added lines in `git diff <base> -- <file>` (complete in
+place), or the whole diff the owner accepted (Step 10). A deleted section's text is in the item's note.
+`CHANGELOG.md` never shows a changed or deleted entry.
 
 | Check | Command or file | Expected |
 |---|---|---|
 | [`HYG-01`](../../audit/checks/13-hygiene-informational.md#hyg-01--readme-present-and-non-placeholder) | `wc -m README.md`; read the first lines; grep for the marker words | Root file, 200+ characters of body, no marker, not a bare title; `PASS` |
-| HYG-02 | `ls .github/CODEOWNERS` (or `.gitlab/`); `test -e` on each path in a rule | File present; routing-only header when no approval is required; `PASS` |
-| HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md`; `diff` it against `greenfield/templates/github/PULL_REQUEST_TEMPLATE.md` | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; each change fills a slot or removes a whole item the batch named; an existing template is unchanged; `PASS` |
-| HYG-04 | `ls .github/ISSUE_TEMPLATE/` | At least one file; `PASS` |
-| HYG-05 | `ls CONTRIBUTING*` at the root or `docs/` | Present, and its commands resolve; `PASS` |
-| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` only once the `TODO(owner)` values are filled; until then `FAIL` |
-| HYG-07 | Launcher run; `git diff --stat` of the row 7 commit | Release tool: `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial`. No tool, `changelog.skeleton=yes` (default): the commit adds `CHANGELOG.md` and changes no other file; `PASS`. With `no`: no commit, and the preference recorded with the owner's words |
-| HYG-08 | `ls` for a document with `release` in its name; `diff` it against `greenfield/templates/RELEASE_PROCESS.md` | Present as prose, not only `release.yml`; each change fills a slot or removes a whole section the batch named; `PASS`. A repository that does not release: no page, and the item `skipped` in the owner's words |
+| HYG-02 | `ls .github/CODEOWNERS` (or `.gitlab/`); `test -e` on each path in a rule; `git diff <base> -- <the file>` for a file that existed | File present; routing-only header when no approval is required; an existing file keeps every path rule, unless the owner accepted a rewrite (`file..github.codeowners=rewrite`); `PASS` |
+| HYG-03 | `ls .github/pull_request_template*`; `grep -n '^## ' .github/pull_request_template.md`; `diff` it against `greenfield/templates/github/PULL_REQUEST_TEMPLATE.md`; `git diff <base> -- <the file>` for a template that existed | Present; a new template starts with "What changed", "How it was checked" and "What was not done"; each change fills a slot or removes a whole item the batch named; an existing template's diff only adds the items it lacked, word for word, unless the owner accepted a rewrite; `PASS` |
+| HYG-04 | `ls .github/ISSUE_TEMPLATE/`; `git diff <base> -- .github/ISSUE_TEMPLATE/` | At least one file; an existing file's diff only adds sections, unless the owner accepted a rewrite; `PASS` |
+| HYG-05 | `ls CONTRIBUTING*` at the root or `docs/`; `git diff <base> -- <the file>` for a file that existed | Present, and its commands resolve; an existing file's diff only adds lines, unless the owner accepted a rewrite (`file.contributing.md=rewrite`); `PASS` |
+| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/`; `git diff <base> -- <the file>` for a file that existed | Present; an existing file keeps every contact and promise the owner wrote, unless the owner accepted a rewrite; `PASS` only once the `TODO(owner)` values are filled; until then `FAIL` |
+| HYG-07 | Launcher run; `git diff --stat` of the row 7 commit; `git diff <base> -- <the changelog>` for one that existed | Release tool: `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial`. No tool, `changelog.skeleton=yes` (default): the commit adds `CHANGELOG.md` and changes no other file; `PASS`. With `no`: no commit, and the preference recorded with the owner's words. An existing changelog's diff only adds lines above the first entry |
+| HYG-08 | `ls` for a document with `release` in its name; `diff` it against `greenfield/templates/RELEASE_PROCESS.md`; `git diff <base> -- <the page>` for a page that existed | Present as prose, not only `release.yml`; each change fills a slot or removes a whole section the batch named; an existing page's diff only adds sections, unless the owner accepted a rewrite; `PASS`. A repository that does not release: no page, and the item `skipped` in the owner's words |
 | HYG-09 | Launcher run; read each `updates:` entry (or the Renovate config) | An entry per detected ecosystem, no `target-branch` beside `ignore` or `groups`. With `weekly-grouped` (default), each new entry is weekly, with the `minor-and-patch` version-update group, `cooldown: default-days: 7` and `open-pull-requests-limit: 5`; Renovate extends `schedule:weekly` and `group:allNonMajor`. Another policy only with the owner's words recorded; `PASS` |
 | HYG-10 | `ls LICENSE*` | Present; `PASS` (verified, not added) |
 | HYG-11 | `python3 -m json.tool` on each `.github/rulesets/*.json`; launcher run | Each file parses; the source-branch job exists for a two-branch model; the page says "recorded, not enforced" where that is true; `PASS` (`PARTIAL` on GitLab without Terraform) |
 | HYG-13 | The engine's `HYG-13`; `grep -n -i 'ci\|branch\|commit' CONTRIBUTING.md` | A setup link, the gate with its CI line, and the branch, commit and pull-request rules; `PASS`, or `partial` with the missing items named |
+| Code of conduct | `ls CODE_OF_CONDUCT*`; `grep -n 'TODO(owner)' CODE_OF_CONDUCT.md`; `git diff <base> -- CODE_OF_CONDUCT.md` for a file that existed | Present, unless the owner refused it; a new file is the Contributor Covenant unreworded, with the contact as `TODO(owner)` until the owner fills it; an existing file's diff only adds lines, unless the owner accepted a rewrite (`file.code_of_conduct.md=rewrite`) |
 
 ## Rollback
 
@@ -564,21 +639,27 @@ its required-check entry first, or the release branch requires a check that neve
 repository changes: GitHub settings (private
 vulnerability reporting, branch protection, required reviews) are never touched, so there is nothing to put back.
 A contributing item (Step 9) reverts alone. A moved rule reverts alone too, and puts the lines back in their old file.
-Rows 16 and 17 name the branch that row 9 protects: revert them with row 9, before it.
+Rows 16 and 17 name the branch that row 9 protects: revert them with row 9, before it. A rewrite commit (row 19)
+comes before the completion commits of its file, so revert those first; the revert restores the file as the owner
+wrote it.
 
 ## Do-not-do
 
-- Do not overwrite an existing hygiene file with a template; propose a diff.
+- Do not overwrite an existing hygiene file with a template. Complete it in place, or rewrite it only when the owner
+  accepted the whole diff (Step 10). Do not rewrite one when no owner is present.
+- Do not delete a section of an existing hygiene file, or text whose meaning would be lost, without the owner's
+  explicit yes for that section.
 - Do not reword, shorten or summarise a template's text. Fill its slots and remove only whole sections.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
-- Do not overwrite, rewrite or move an existing changelog. Do not add release automation unless the owner asks.
+- Do not overwrite, rewrite or move an existing changelog, or change one of its entries. Do not add release
+  automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.
 - Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
   for the repository; remove the section whole.
-- Do not write a short checklist in place of the full pull request template, and do not replace or change an
-  existing one.
+- Do not write a short checklist in place of the full pull request template. Do not replace an existing one unless
+  the owner accepted the rewrite.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../SKILL.md#hard-rules).
 - Do not choose a licence.
@@ -620,6 +701,17 @@ python3 implement/tools/progress.py pref set deps.update_policy <security-only|s
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --commit <sha> --debt "what=contributing items missing (gate),count=1" --note "owner declined the line"
+# One answer per hygiene file the theme writes (Inputs 9):
+python3 implement/tools/progress.py pref set file.contributing.md complete \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set file.security.md rewrite \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# A section the owner let go in a rewrite (Step 10) keeps its text in the note:
+python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
+  --commit <sha of the rewrite> --commit <sha> \
+  --verification-command "git diff <base> -- SECURITY.md; engine HYG-06" \
+  --verification-result "rewrite accepted as one diff; HYG-06 not lower" \
+  --note "owner let go the section 'Old disclosure': <its text>"
 ```
 
 Record a preference only when the owner answers; absent means the default in [Inputs to ask](#inputs-to-ask). The

@@ -7,6 +7,7 @@
     ],
     "id": "establish-docs-contract/row-1",
     "intent": "The docs index DOC-01 wants; it is also the parent-folder fallback DOC-04 reads as an ADR index.",
+    "note": "An existing index follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default with a row for each page it does not list, every owner line kept; one Inputs 8 item recorded as file.docs.readme.md with --by owner; a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 1,
@@ -70,7 +71,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-4",
-    "note": "By default (docs.style_guide_update=yes; not with no): appends one form-rules section at the end of an existing guide, never rewriting, renumbering or moving the owner's text.",
+    "note": "By default (file.docs.style_guide.md=complete, the shared rule for the files a playbook writes in implement/SKILL.md; not with none): completes an existing guide in place. It appends a section headed Form follows content and, when step 3 added none, a section headed Plain language (link lines to the communication rules file, or the full rules), each only when missing, so DOC-02 reads PASS. It never rewrites, renumbers or moves the owner's text; a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 4,
@@ -93,7 +94,7 @@
     ],
     "id": "establish-docs-contract/row-5",
     "intent": "DOC-04 reads numbered records and the index in docs/architecture/adrs/; the policy page is named by the instruction-file line.",
-    "note": "The policy page may be docs/adr-policy.md where the docs use lower-case names.",
+    "note": "The policy page may be docs/adr-policy.md where the docs use lower-case names. An existing index, template or policy page is completed in place with the rows, sections or rules it lacks, every owner line kept (implement/SKILL.md, files a playbook writes); a record the owner wrote is never changed; a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 5,
@@ -120,7 +121,7 @@
     ],
     "id": "establish-docs-contract/row-6",
     "intent": "NAV-04 reads any file under docs/architecture/; the page also lists the components and the entry points the NAV-02 rubric asks for.",
-    "note": "docs/architecture/README.md is added only when the folder holds more than one page.",
+    "note": "docs/architecture/README.md is added only when the folder holds more than one page. An existing overview is completed in place with the components, entry points, data stores, flow or diagram it lacks (implement/SKILL.md, files a playbook writes); a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 6,
@@ -436,7 +437,7 @@
     ],
     "id": "establish-docs-contract/row-20",
     "intent": "Page templates that new pages start from, as the full style guide of row 2 says. The engine sets docs/templates/ aside as carried data, so no check reads them; that is intended for a template.",
-    "note": "For the baseline item baseline.docs-templates (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Copies only the files the target lacks, whole, never overwriting one that exists; a target that keeps its templates in another folder gets none. Greenfield already ships the same four files (moves/templates.json, greenfield/docs/templates/*).",
+    "note": "For the baseline item baseline.docs-templates (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Copies the files the target lacks, whole, and completes an existing one in place with the sections of its greenfield file it lacks, never overwriting it (implement/SKILL.md, files a playbook writes; a rewrite is row 23); a target that keeps its templates in another folder gets none. Greenfield already ships the same four files (moves/templates.json, greenfield/docs/templates/*).",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 20,
@@ -458,7 +459,7 @@
     ],
     "id": "establish-docs-contract/row-21",
     "intent": "The one home of the target's terms, which rule 5 of the communication rules points at. DOC-05 reads it as prose like every page under docs/.",
-    "note": "For the baseline item baseline.glossary (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Written only when no glossary exists, seeded with the definitions AGENTS.md already gives, in its own words; an existing glossary is never rewritten, and AGENTS.md keeps its text. The same commit adds the page's row to docs/README.md (step 2). Greenfield already ships the same page as docs/architecture/glossary.md (moves/templates.json), named by its AGENTS.md rule 3.5.",
+    "note": "For the baseline item baseline.glossary (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Written when no glossary exists, seeded with the definitions AGENTS.md already gives, in its own words; an existing glossary is completed in place with the terms it lacks, every owner line kept (implement/SKILL.md, files a playbook writes), and rewritten only by row 23; AGENTS.md keeps its text. The same commit adds the page's row to docs/README.md (step 2). Greenfield already ships the same page as docs/architecture/glossary.md (moves/templates.json), named by its AGENTS.md rule 3.5.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 21,
@@ -491,6 +492,42 @@
     "touches": [
       "AGT-12",
       "AGT-10"
+    ]
+  },
+  {
+    "action": "rewrite",
+    "content": [
+      "heading",
+      "prose",
+      "table",
+      "file"
+    ],
+    "id": "establish-docs-contract/row-23",
+    "note": "Only when the owner accepted the whole diff (file.<path>=rewrite), never with no owner present: the shared rule for the files a playbook writes (implement/SKILL.md). One commit per page, before its completion commits. The draft starts from the page's template or form and keeps every owner fact: rules, limits, terms, decisions, links and paths. A deleted section needs the owner's yes for that section and keeps its text in the item's note. An engine run before and after stops the rewrite on a regressed or removed verdict. A rewritten style guide keeps its Form follows content and Plain language headings. Greenfield is not touched: a scaffold has no existing page to rewrite.",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 23,
+      "step": "Step 13"
+    },
+    "to": [
+      "docs/README.md",
+      "docs/STYLE_GUIDE.md",
+      "docs/ADR_POLICY.md",
+      "docs/architecture/adrs/README.md",
+      "docs/architecture/adrs/0000-template.md",
+      "docs/architecture/overview.md",
+      "docs/templates/adr-template.md",
+      "docs/templates/architecture-doc-template.md",
+      "docs/templates/how-to-template.md",
+      "docs/templates/reference-template.md",
+      "docs/glossary.md"
+    ],
+    "touches": [
+      "DOC-01",
+      "DOC-02",
+      "DOC-04",
+      "DOC-05",
+      "NAV-04"
     ]
   }
 ]

@@ -486,5 +486,58 @@
       "CI-03",
       "CI-04"
     ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "prose",
+      "code-span"
+    ],
+    "id": "configure-quality-tools/row-24",
+    "mode": "add",
+    "note": "Step 9: an existing style document gains a line naming each tool config that enforces its rules, in the form of the greenfield CONVENTIONS.md opening. It is completed in place, every owner line kept, by the shared rule for the files a playbook writes (implement/SKILL.md), recorded as file.<path>; its rewrite is the owning playbook's. Greenfield is not touched: its CONVENTIONS.md template already names the configs.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 24,
+      "step": "Step 9"
+    },
+    "to": [
+      "CONVENTIONS.md",
+      "CONTRIBUTING.md",
+      "docs/STYLE_GUIDE.md"
+    ],
+    "touches": [
+      "AGT-08",
+      "AGT-13",
+      "DOC-02",
+      "DOC-05"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "prose"
+    ],
+    "id": "configure-quality-tools/row-25",
+    "note": "Inputs 3 and Step 9: a value of the style document set to the formatter's, only on the owner's explicit yes for that line, its old text in the item's note.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 25,
+      "step": "Step 9"
+    },
+    "to": [
+      "CONVENTIONS.md",
+      "CONTRIBUTING.md",
+      "docs/STYLE_GUIDE.md"
+    ],
+    "touches": [
+      "AGT-08",
+      "AGT-13",
+      "BASE-03",
+      "BASE-04",
+      "DOC-02",
+      "DOC-05",
+      "HYG-13"
+    ]
   }
 ]

@@ -106,7 +106,7 @@
       "fenced-command"
     ],
     "id": "define-command-surface/row-5",
-    "note": "CONTRIBUTING.md only when no instruction file may be created (implement/SKILL.md, Stage 3 step 11).",
+    "note": "CONTRIBUTING.md only when no instruction file may be created (implement/SKILL.md, Stage 3 step 11). An existing file is completed in place, every owner line kept, by the shared rule for the files a playbook writes (implement/SKILL.md), recorded as file.agents.md; its rewrite is adapt-agents-md's.",
     "origin": {
       "path": "implement/playbooks/define-command-surface.md",
       "row": 5,
