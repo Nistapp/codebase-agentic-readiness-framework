@@ -321,6 +321,8 @@ class ImplementBundleTests(unittest.TestCase):
 
     def test_bundle_carries_the_greenfield_templates_the_render_tool_fills(self) -> None:
         self.assertIn("docs/COMMUNICATION_RULES.md", bs.IMPLEMENT_GREENFIELD_FILES)
+        self.assertIn("RELEASE_PROCESS.md", bs.IMPLEMENT_GREENFIELD_FILES)
+        self.assertIn("github/PULL_REQUEST_TEMPLATE.md", bs.IMPLEMENT_GREENFIELD_FILES)
         for name in bs.IMPLEMENT_GREENFIELD_FILES:
             copied = self.bundle / "scripts" / "templates" / f"{name}{bs.TEMPLATE_SUFFIX}"
             # Byte for byte: the template's links are for the target's copy, so the bundle never rewrites them.

@@ -50,7 +50,7 @@
     ],
     "id": "add-repo-hygiene/row-3",
     "intent": "HYG-03 reads a pull_request_template file at the repository level.",
-    "note": "Only when the repository has none: the three done-report headings (What changed, How it was checked, What was not done), then a short checklist. An existing template is never changed.",
+    "note": "Only when the repository has none. Started from the full greenfield/templates/github/PULL_REQUEST_TEMPLATE.md, which opens with the three done-report headings (What changed, How it was checked, What was not done): slots filled with the repository's commands, each item that does not apply removed whole. An existing template is never replaced or changed.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 3,
@@ -160,7 +160,7 @@
     ],
     "id": "add-repo-hygiene/row-8",
     "intent": "HYG-08 reads a doc whose base name holds release, at the root or docs/.",
-    "note": "Named by the repository's convention, for example docs/release-process.md.",
+    "note": "Only for a repository that releases. Started from the full greenfield/templates/RELEASE_PROCESS.md: slots filled, each section that does not apply removed whole. Named by the repository's convention, for example docs/release-process.md.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 8,

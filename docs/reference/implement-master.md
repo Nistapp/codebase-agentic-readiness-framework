@@ -442,27 +442,39 @@ Full playbook: [`add-deny-rules.md`](../../implement/playbooks/add-deny-rules.md
 
 ### `add-repo-hygiene`
 
-The repository tells a newcomer, human or agent, who owns what (CODEOWNERS), how to contribute (README,
-CONTRIBUTING, pull-request and issue templates), how to report a vulnerability (SECURITY), how releases happen
-(a release-process page and, where the release tool writes one, the changelog), and where the rules for merging
-live (the rules as code, and a branch-protection page that summarises them). Each file is small, true against the
-repository, and sits where the audit reads it.
+The repository tells a newcomer, human or agent:
 
-**The rule this playbook enforces: write only what is true, and only what the repository needs.** All twelve checks
-are cosmetic and unscored, so a long, generic template that nobody keeps true is worse than a short page that is.
-A value the playbook cannot know (a mailbox, a response time, a second reviewer) is a named placeholder plus an owner
-action in the state, never an invented contact.
+- who owns what (CODEOWNERS);
+- how to contribute (README, CONTRIBUTING, pull-request and issue templates);
+- how to report a vulnerability (SECURITY);
+- how releases happen: a release-process page for a repository that releases, and a changelog. The release tool
+  writes the changelog; with no release tool, a keep-a-changelog skeleton is the default;
+- where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
+
+Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
+reads it. A file that exists stays the owner's.
+
+**The rule this playbook enforces: start each new page from its full template, and never reword it.**
+
+Take the file from [`greenfield/templates/`](../../greenfield/templates). Fill each of its slots from the
+repository's own facts. Remove only a whole section that does not apply to this repository, such as a paragraph that
+names a tool the repository does not use. Do not reword, shorten or summarise the text that stays. The template
+holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
+know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
+action in the state, never an invented contact. A page that exists is never replaced by a template; a change to it
+is a diff the owner reviews. The tool [`render_template.py`](../../implement/tools/render_template.py) renders the release-process
+page and the pull request template: it fills their slots and removes whole sections and items (Steps 4 and 6).
 
 | Check | What the playbook does |
 |---|---|
 | [`HYG-01` README present and non-placeholder](audit-master.md#hyg-01-readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
 | [`HYG-02` CODEOWNERS present](audit-master.md#hyg-02-codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
-| [`HYG-03` Pull-request template present](audit-master.md#hyg-03-pull-request-template-present) | A `.github/pull_request_template.md` that asks for what the repository's gate and PR rules require |
+| [`HYG-03` Pull-request template present](audit-master.md#hyg-03-pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is never changed |
 | [`HYG-04` Issue templates present](audit-master.md#hyg-04-issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | [`HYG-05` CONTRIBUTING present](audit-master.md#hyg-05-contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | [`HYG-06` SECURITY present](audit-master.md#hyg-06-security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
 | [`HYG-07` CHANGELOG present and recent](audit-master.md#hyg-07-changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
-| [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | A short document (name contains `release`) describing the release process in prose |
+| [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
 | [`HYG-09` Dependency update automation configured](audit-master.md#hyg-09-dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
 | [`HYG-10` License present](audit-master.md#hyg-10-license-present) | Verification only; the playbook never chooses a licence |
 | [`HYG-11` Branch protection declared as code](audit-master.md#hyg-11-branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
@@ -471,12 +483,16 @@ action in the state, never an invented contact.
 **What it never does:**
 
 - Do not overwrite an existing hygiene file with a template; propose a diff.
+- Do not reword, shorten or summarise a template's text. Fill its slots and remove only whole sections.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
 - Do not overwrite, rewrite or move an existing changelog. Do not add release automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.
-- Do not copy `RELEASE_PROCESS.md` whole; write the short page.
+- Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
+  for the repository; remove the section whole.
+- Do not write a short checklist in place of the full pull request template, and do not replace or change an
+  existing one.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../../implement/SKILL.md#hard-rules).
 - Do not choose a licence.
