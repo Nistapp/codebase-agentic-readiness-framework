@@ -72,7 +72,8 @@ GitHub Actions is the provider seen in all three repositories: `actions/checkout
 (or the matching `pnpm`/`yarn` cache key), then `npm ci`, then `npm run check` (or the repository's own
 `check` script) as the one gate job calls. A matrix across `ubuntu-latest`/`macos-latest`/
 `windows-latest` was seen in one repository (§Verified) and is a strong signal, not a requirement. Workflow
-lint (`CI-05`): a `lint:workflows` script running actionlint, called from the Husky pre-commit hook and in CI.
+lint (`CI-05`): a `lint:workflows` script running actionlint and zizmor together, called from the Husky
+pre-commit hook and in CI.
 Dependency audit (`TOOL-04`): a `security` job that runs `npm run security`, beside the `check` job.
 Release provenance (optional, `add-repo-hygiene` step 6): `npm publish --provenance` from the CI job.
 
