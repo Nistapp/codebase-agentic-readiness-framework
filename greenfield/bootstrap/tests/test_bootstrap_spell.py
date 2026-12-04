@@ -6,7 +6,8 @@
 The implement recipe's `configure-quality-tools` playbook offers a spelling check with default yes
 (`spell.check=typos`, Steps 8). The scaffold gets the same check: `_typos.toml` at the root, the `spell` script
 (read-only) and the `spell:fix` script (writes), and a `spell` job in the CI workflow. That job runs the
-`crate-ci/typos` action at an exact tag on every push and pull request, docs-only ones too, and the CI Gate needs it.
+`crate-ci/typos` action, pinned by commit SHA with its exact version as a comment, on every push and pull request,
+docs-only ones too, and the CI Gate needs it.
 
 A new project starts with no misspelling, so the check blocks from the start. These tests prove that with no typos
 binary: this repository's own spell check (`make spell`, part of `make check`) reads the template text with the
@@ -31,8 +32,8 @@ from test_bootstrap_ci_gate import GATE, jobs, needs
 from test_bootstrap_workflow_lint import steps, step_value
 
 CONFIG = "_typos.toml"
-#: The action the CI step uses, at an exact version tag.
-_TYPOS_ACTION = re.compile(r"^crate-ci/typos@v(\d+\.\d+\.\d+)$")
+#: The action the CI step uses, pinned by its full commit SHA with the exact version as a trailing comment.
+_TYPOS_ACTION = re.compile(r"^crate-ci/typos@[0-9a-f]{40} # v(\d+\.\d+\.\d+)$")
 #: The typos pin of this repository's dev tools, as the Makefile reads it.
 _REPO_PIN = re.compile(r'^\s*"typos==([^"]+)"', re.M)
 

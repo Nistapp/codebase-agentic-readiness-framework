@@ -32,6 +32,7 @@ commit. So the choices favour **agent determinism**: one obvious way to verify w
 ## Consequences
 
 ### Positive
+
 * Any agent can verify its own work with one command (`npm run check`) and get the same
   answer CI gets.
 * Boundaries are enforceable by review, because the DI seam and the docs contract are both
@@ -40,6 +41,7 @@ commit. So the choices favour **agent determinism**: one obvious way to verify w
   (`docs/STYLE_GUIDE.md`).
 
 ### Negative / Trade-offs
+
 * Strict typing and test-type-checking cost more up-front effort per change.
 * A single aggregate gate is slower than running only the check you think you need.
 * Requiring an ADR for new runtime dependencies adds friction to dependency adoption

@@ -23,22 +23,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # paths-filter lists a pull request's changed files through the API.
-      pull-requests: read
+      pull-requests: read # paths-filter lists a pull request's changed files through the API
     outputs:
       docs-only: ${{ steps.filter.outputs.docs-only }}
       deps: ${{ steps.filter.outputs.deps }}
+      markdown: ${{ steps.filter.outputs.markdown }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
         with:
           filters: |
             docs-only:
               - '!(**/*.md|LICENSE|CHANGELOG.md)'
             deps:
+              - 'package.json'
+              - 'package-lock.json'
+            markdown:
+              - '**/*.md'
+              - '.markdownlint-cli2.yaml'
+              - 'scripts/docs-mermaid.mjs'
+              - 'scripts/docs-prose.mjs'
               - 'package.json'
               - 'package-lock.json'
 
@@ -56,12 +63,12 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js <node-version>
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: <node-version>
           cache: "npm"
@@ -71,7 +78,11 @@ jobs:
 
       # Every step below is a script name a developer or agent can run locally.
       # Never add a CI-only gate: an unreachable gate cannot be honoured.
+      # The check renders the Mermaid diagrams in a headless browser. GitHub's Ubuntu runners restrict user
+      # namespaces, so the browser starts without its sandbox (scripts/docs-mermaid.mjs reads the variable).
       - name: Check (format, lint, typecheck, tests)
+        env:
+          DOCS_MERMAID_NO_SANDBOX: "true"
         run: npm run check
 
       # secretlint scans every file that .gitignore does not exclude, with the rules in .secretlintrc.json.
@@ -83,21 +94,30 @@ jobs:
       # the action installs the binary.
       - name: Lint workflow files
         if: ${{ runner.os == 'Linux' }}
-        uses: raven-actions/actionlint@v2
+        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
       # zizmor finds workflow security faults: script injection, over-broad permissions, unpinned actions.
-      # --offline needs no token and no network; pipx comes with the GitHub-hosted Ubuntu runner.
-      # Report-only for now: the step shows zizmor's findings and does not fail the job. Roadmap step FP7.6 of
-      # the readiness framework fixes the findings in .github, pins every action and zizmor itself, and then
-      # removes continue-on-error so that this step blocks.
-      - name: Lint workflow security (report-only)
+      # The version is pinned with its hashes in .github/workflow-lint/requirements.txt, which Dependabot
+      # watches; the Python that runs it is pinned in .github/workflow-lint/.python-version.
+      # --offline needs no token and no network. A finding fails the job.
+      - name: Setup Python for the workflow security linter
         if: ${{ runner.os == 'Linux' }}
-        continue-on-error: true
-        run: pipx run zizmor --offline .github
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .github/workflow-lint/.python-version
 
-      # Coverage thresholds are enabled with the first real test (see vitest.config.ts).
-      # - name: Verify Coverage Thresholds
-      #   run: npm run test:coverage
+      - name: Install the workflow security linter
+        if: ${{ runner.os == 'Linux' }}
+        run: python -m pip install --require-hashes -r .github/workflow-lint/requirements.txt
+
+      - name: Lint workflow security
+        if: ${{ runner.os == 'Linux' }}
+        run: zizmor --offline .github
+
+      # The thresholds in vitest.config.ts are on from the first commit; the seed test in
+      # src/core/index.test.ts meets them. A drop below a threshold fails the job.
+      - name: Verify Coverage Thresholds
+        run: npm run test:coverage
 
       - name: Verify Build
         run: npm run build:full
@@ -111,12 +131,12 @@ jobs:
       contents: read
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js <node-version>
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: <node-version>
           cache: "npm"
@@ -127,28 +147,77 @@ jobs:
       - name: Security Audit
         run: npm run security
 
-  # Runs on every push and pull request, docs-only changes too: a moved page or heading breaks links.
-  # The check reads relative links and anchors only, offline; an external link never fails it.
+  # Runs on every push and pull request, docs-only changes too: a moved page or heading breaks links,
+  # and most prose changes are docs-only. The link check reads relative links and anchors only,
+  # offline; an external link never fails it.
   docs:
-    name: Docs Links
+    name: Docs Links and Prose
     if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js <node-version>
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: <node-version>
 
       # The script has no dependency, so the job installs nothing. A broken link fails the job.
       - name: Check relative links
         run: npm run docs:links
+
+      # The same ratchet as in `npm run check`: the prose warnings of every Markdown file, against the
+      # limit in scripts/docs-prose.mjs (WARNING_LIMIT). A count above the limit fails the job; the
+      # limit only goes down. Notices are advice and do not count.
+      - name: Check prose (ratchet)
+        run: npm run docs:prose:ratchet
+
+  # The Markdown lint and the Mermaid render check of `npm run check`, as a job of their own. It runs when a
+  # Markdown file, the lint config, the render script or the tool pins change, docs-only changes too: the
+  # verify job skips those. paths-filter sets the markdown output to 'true' when a changed file matches.
+  markdown:
+    name: Markdown Lint and Mermaid
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.markdown == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js <node-version>
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: <node-version>
+          cache: "npm"
+
+      # The browser that the Mermaid CLI renders with, keyed by the lockfile that pins the CLI.
+      - name: Cache the Puppeteer browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Dependencies
+        run: npm ci
+
+      # The same check as `npm run docs:lint`: markdownlint-cli2 with the rules in .markdownlint-cli2.yaml.
+      # A violation fails the job.
+      - name: Lint Markdown
+        run: npm run docs:lint
+
+      # The same check as `npm run docs:mermaid`: each Mermaid block is rendered with the pinned Mermaid CLI.
+      # A block that does not render fails the job. The runner needs the browser started without its sandbox.
+      - name: Render Mermaid diagrams
+        run: npm run docs:mermaid -- --no-sandbox
 
   # Runs on every push and pull request, docs-only changes too: most misspellings are in prose.
   spell:
@@ -159,14 +228,14 @@ jobs:
       contents: read
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # The same check as `npm run spell`: typos with the word list and the excluded paths in _typos.toml.
-      # The tag pins the typos version, and Dependabot updates it. A misspelling fails the job.
+      # The commit SHA pins the typos version, and Dependabot updates it. A misspelling fails the job.
       - name: Check spelling
-        uses: crate-ci/typos@v1.51.1
+        uses: crate-ci/typos@7f9d0819ca1c008ade73f4b41fa9d258d48f605b # v1.51.1
 
   # The same commitlint rule as .husky/commit-msg, over every commit the pull request adds: a local hook can be
   # skipped (--no-verify, or never installed), this step cannot.
@@ -178,13 +247,13 @@ jobs:
       contents: read
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js <node-version>
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: <node-version>
           cache: "npm"
@@ -200,23 +269,25 @@ jobs:
 
   ci-gate:
     name: CI Gate
-    needs: [changes, verify, audit, docs, spell, commits]
+    needs: [changes, verify, audit, docs, markdown, spell, commits]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require verify, audit, docs, spell and commits to have succeeded or been intentionally skipped
+      - name: Require verify, audit, docs, markdown, spell and commits to have succeeded or been intentionally skipped
         # The results come in through env, never expanded into the script (zizmor: template-injection).
         env:
           verify: ${{ needs.verify.result }}
           audit: ${{ needs.audit.result }}
           docs: ${{ needs.docs.result }}
+          markdown: ${{ needs.markdown.result }}
           spell: ${{ needs.spell.result }}
           commits: ${{ needs.commits.result }}
         run: |
           echo "verify: $verify"
           echo "audit: $audit"
           echo "docs: $docs"
+          echo "markdown: $markdown"
           echo "spell: $spell"
           echo "commits: $commits"
           if [[ "$verify" != "success" && "$verify" != "skipped" ]]; then
@@ -228,7 +299,11 @@ jobs:
             exit 1
           fi
           if [[ "$docs" != "success" && "$docs" != "skipped" ]]; then
-            echo "::error::docs links did not pass"
+            echo "::error::docs links or prose did not pass"
+            exit 1
+          fi
+          if [[ "$markdown" != "success" && "$markdown" != "skipped" ]]; then
+            echo "::error::Markdown lint or Mermaid render did not pass"
             exit 1
           fi
           if [[ "$spell" != "success" && "$spell" != "skipped" ]]; then

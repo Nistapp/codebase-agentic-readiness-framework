@@ -78,8 +78,15 @@ class InstallTests(unittest.TestCase):
         # husky's prepare script needs a git repository.
         recorder = Recorder()
         out = self.scaffold(recorder, "--install", "--no-verify")
-        self.assertEqual(recorder.commands, [["npm", "install", "--ignore-scripts"]])
+        self.assertEqual(recorder.commands, [["npm", "install", "--ignore-scripts"], ["npm", "rebuild", "puppeteer"]])
         self.assertIn("installing with --ignore-scripts", out)
+
+    def test_install_without_git_still_downloads_the_mermaid_browser(self) -> None:
+        # The Mermaid render check of `npm run check` needs puppeteer's browser; its download is an install script.
+        recorder = Recorder()
+        self.scaffold(recorder, "--install", "--no-verify")
+        install = recorder.commands.index(["npm", "install", "--ignore-scripts"])
+        self.assertEqual(recorder.commands[install + 1], ["npm", "rebuild", bootstrap.BROWSER_PACKAGE])
 
     def test_install_then_verify_runs_the_gate_build_pack_and_name_probe(self) -> None:
         recorder = Recorder()
@@ -88,6 +95,7 @@ class InstallTests(unittest.TestCase):
             recorder.commands,
             [
                 ["npm", "install", "--ignore-scripts"],
+                ["npm", "rebuild", "puppeteer"],
                 ["npm", "run", "check"],
                 ["npm", "run", "build"],
                 ["npm", "pack", "--dry-run", "--json"],

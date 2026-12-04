@@ -1,12 +1,24 @@
 version: 2
+# Weekly version updates. Each ecosystem groups its minor and patch updates into one pull request; a major
+# update gets its own pull request. Every pull request goes to the default branch, which the setup steps make `dev`.
+# No entry sets `target-branch`: Dependabot would then drop the entry's `groups` for security updates.
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 10
-    target-branch: "dev"
+    # A new release waits a week before Dependabot proposes it, so a compromised or broken release is
+    # usually caught and yanked first (zizmor: dependabot-cooldown).
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -18,6 +30,35 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "ci"
+
+  # The zizmor pin in .github/workflow-lint/requirements.txt, which the zizmor step of the CI workflow installs.
+  - package-ecosystem: "pip"
+    directory: "/.github/workflow-lint"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "ci"
     labels:

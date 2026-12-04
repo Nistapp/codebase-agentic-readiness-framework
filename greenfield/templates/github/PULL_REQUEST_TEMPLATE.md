@@ -1,3 +1,5 @@
+# Pull request
+
 ## What changed
 
 <!-- The files, commits or pages, and why. Link to the issue if there is one. -->
@@ -21,7 +23,7 @@
 
 ## Checklist
 
-- [ ] `npm run check` passes (format:check → typecheck → test)
+- [ ] `npm run check` passes
 - [ ] `npm run security` passes (no high-severity advisories)
 - [ ] Tests added for new public methods/interfaces
 - [ ] Docs updated in the same change set if a public interface, observable behaviour, architecture, or ADR changed (per `docs/STYLE_GUIDE.md`)
