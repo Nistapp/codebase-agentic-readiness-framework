@@ -26,7 +26,8 @@ names a tool the repository does not use. Do not reword, shorten or summarise th
 holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
 know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
 action in the state, never an invented contact. A page that exists is never replaced by a template; a change to it
-is a diff the owner reviews.
+is a diff the owner reviews. The tool [`render_template.py`](../tools/render_template.py) renders the release-process
+page and the pull request template: it fills their slots and removes whole sections and items (Steps 4 and 6).
 
 ## Checks resolved
 
@@ -189,6 +190,21 @@ is asked:
      where the repository keeps no ADRs. Remove "Type of Change" whole when the repository has no commit-type rule.
      Never reword or shorten a line that stays. Name each removed item in the batch (Inputs 1).
 
+   Render the file with [`render_template.py`](../tools/render_template.py), never by hand. Write it into the
+   workspace, the folder of the audit report, then copy it into `.github/`:
+
+   ```bash
+   python3 implement/tools/render_template.py pull-request-template \
+     --set check_command="make check" --set security_command="make security" \
+     --set style_guide_path=docs/STYLE_GUIDE.md --set adr_policy_path=docs/ADR_POLICY.md \
+     --set adr_index_path=docs/adr/README.md --drop-item 'No `any`' \
+     --out <workspace>/pull_request_template.md --target <repo>
+   ```
+
+   The five slots are the gate command, the security command and the three paths. `--drop-item TEXT` removes the
+   list item whose text starts with `TEXT`. `--drop-section HEADING` removes a whole section, such as "Type of
+   Change". A slot that holds no value exits 2 and writes nothing. A slot in a removed part needs no value.
+
    Add `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md`, or their YAML forms. The check reads the
    directory, not the format. Name the real commands. Do not add a `config.yml` that disables blank issues unless
    the owner asks.
@@ -226,6 +242,12 @@ is asked:
    Start the page from the full [`RELEASE_PROCESS.md`](../../greenfield/templates/RELEASE_PROCESS.md) template, as
    the rule at the top of this playbook says. Never write a short summary in its place. A workflow file named
    `release.yml` does not count; the check wants prose.
+
+   Render the page with `render_template.py release-process`, into the workspace, as Step 4 does. `--set` fills
+   `github_owner` (`<org>`), `repository_name` (`<project>`) and `package_name` (`<package-name>`). Remove each
+   section that does not apply with `--drop-section`, for example `--drop-section "npm Publishing"`. The tool does not
+   know the other values the template names for its own stack. Change each of them in the rendered file, and only
+   that value; the `diff` in Verification shows it.
 
    - **Fill the slots.** `<org>` and `<project>` are slots. So is each value the template names for its own stack:
      a command, a workflow or job name, a branch name, a registry. Write this repository's value.

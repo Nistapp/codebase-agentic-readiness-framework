@@ -140,8 +140,8 @@ progress.py accept-ref REF --target REPO --reason TEXT --by owner --workspace DI
 **Version:** 0.1.0  
 **Writes:** With --out PATH --target REPO: the new file PATH, outside REPO. Without --out: nothing.
 
-Fill the slots of a greenfield template, such as the communication rules, with the owner's values.
+Fill a greenfield template's slots with the owner's values and remove whole sections that do not apply.
 
 ```text
-render_template.py TEMPLATE [--set NAME=VALUE ...] [--out PATH --target REPO]
+render_template.py TEMPLATE [--set NAME=VALUE ...] [--drop-section HEADING ...] [--drop-item TEXT ...] [--out PATH --target REPO]
 ```

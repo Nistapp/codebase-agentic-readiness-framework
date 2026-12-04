@@ -462,7 +462,8 @@ names a tool the repository does not use. Do not reword, shorten or summarise th
 holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
 know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
 action in the state, never an invented contact. A page that exists is never replaced by a template; a change to it
-is a diff the owner reviews.
+is a diff the owner reviews. The tool [`render_template.py`](../../implement/tools/render_template.py) renders the release-process
+page and the pull request template: it fills their slots and removes whole sections and items (Steps 4 and 6).
 
 | Check | What the playbook does |
 |---|---|

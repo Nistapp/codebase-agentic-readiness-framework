@@ -23,7 +23,7 @@
 | [`compare_reports.py`](#compare_reportspy) | Compares two audit reports: which checks and findings moved, and which moves the readiness state explains | Live |
 | [`check_regressions.py`](#check_regressionspy) | Compares two engine reports of one theme worktree: lost passes, regressions, other moves and evidence changes | Live |
 | [`check_gates.py`](#check_gatespy) | Reads a theme's diff for a weakened gate or a dependency the owner did not approve | Live |
-| [`render_template.py`](#render_templatepy) | Fills the slots of a greenfield template, such as the communication rules, with the owner's values | Live |
+| [`render_template.py`](#render_templatepy) | Fills the slots of a greenfield template, such as the communication rules or a hygiene page, with the owner's values | Live |
 
 ## Every tool
 
@@ -1546,21 +1546,30 @@ report-only with `continue-on-error`. A version bump of a declared dependency. A
 Fills the slots of a greenfield template with the owner's values, so an agent copies the text and never rewrites
 it. The implement recipe uses it for the communication rules: the
 [`adapt-agents-md`](../../implement/playbooks/adapt-agents-md.md) playbook renders the file into the workspace
-and copies it into the target. The source is [`render_template.py`](../../implement/tools/render_template.py).
+and copies it into the target. The [`add-repo-hygiene`](../../implement/playbooks/add-repo-hygiene.md) playbook
+uses it the same way for the release-process page and the pull request template. The source is
+[`render_template.py`](../../implement/tools/render_template.py).
 
 ### Synopsis
 
 ```text
-python3 implement/tools/render_template.py TEMPLATE [--set NAME=VALUE ...] [--out PATH --target REPO]
+python3 implement/tools/render_template.py TEMPLATE [--set NAME=VALUE ...] [--drop-section HEADING ...]
+    [--drop-item TEXT ...] [--out PATH --target REPO]
 python3 implement/tools/render_template.py --describe
 ```
 
-`TEMPLATE` is a template name. Today there is one: `communication-rules`, the file
-`greenfield/templates/docs/COMMUNICATION_RULES.md`. `dev/build_templates.py` writes it from
-[`docs/COMMUNICATION_RULES.md`](../COMMUNICATION_RULES.md). In the implement skill bundle the tool reads the copy in
-`scripts/templates/`.
+`TEMPLATE` is a template name. There are three:
 
-Each `--set NAME=VALUE` fills the slot `<NAME>`. The communication rules have seven slots the owner fills:
+| Template | File in `greenfield/templates/` |
+|---|---|
+| `communication-rules` | `docs/COMMUNICATION_RULES.md`, which `dev/build_templates.py` writes from [`docs/COMMUNICATION_RULES.md`](../COMMUNICATION_RULES.md) |
+| `release-process` | `RELEASE_PROCESS.md` |
+| `pull-request-template` | `github/PULL_REQUEST_TEMPLATE.md` |
+
+In the implement skill bundle the tool reads the copy in `scripts/templates/`.
+
+Each `--set NAME=VALUE` fills the slot `NAME`. The communication rules have seven slots the owner fills, each a
+token `<NAME>`:
 
 | Slot | What it holds |
 |---|---|
@@ -1575,19 +1584,45 @@ Each `--set NAME=VALUE` fills the slot `<NAME>`. The communication rules have se
 The tool fills `<framework_version>` itself with the release of the tools, so the file's source stamp names the
 framework release that wrote it. A value is written as given and never read again.
 
+A slot of the two hygiene templates is a piece of the template's text. The value replaces that text:
+
+| Template | Slot | The text it replaces |
+|---|---|---|
+| `release-process` | `github_owner` | `<org>` |
+| `release-process` | `repository_name` | `<project>` |
+| `release-process` | `package_name` | `<package-name>` |
+| `pull-request-template` | `check_command` | `npm run check`, inside its code span |
+| `pull-request-template` | `security_command` | `npm run security`, inside its code span |
+| `pull-request-template` | `style_guide_path` | `docs/STYLE_GUIDE.md`, inside its code span |
+| `pull-request-template` | `adr_policy_path` | `docs/ADR_POLICY.md`, inside its code span |
+| `pull-request-template` | `adr_index_path` | `docs/architecture/README.md`, inside its code span |
+
+A value for a slot inside a code span may not hold a backtick. The release-process page names other values of its
+own stack, such as a workflow name; the tool does not fill them.
+
+A hygiene template keeps only the parts that apply. Both options repeat, and the tool never rewords the text that
+stays. The communication rules are rendered whole and refuse both options.
+
+- `--drop-section HEADING` removes the section under the heading with exactly that text, with its subsections, up
+  to the next heading of its level or higher. A line in a fenced code block is never a heading.
+- `--drop-item TEXT` removes the one list item whose text, after its bullet and any checkbox, starts with `TEXT`,
+  with its continuation lines.
+
+A slot inside a removed part needs no value.
+
 ### Output
 
 Without `--out`, `data.text` holds the rendered text and the tool writes nothing. With `--out PATH --target REPO`,
 the tool writes the text to `PATH`, a new file, and `data.out` names it. It refuses a `PATH` inside `REPO`, also
 through a symlink, and a `PATH` that exists. Render into the workspace, the folder of the audit report, then copy the
-file. `data` also holds `template`, `source` (the template file read), `framework_version` and `filled`, the slots
-given with `--set`.
+file. `data` also holds `template`, `source` (the template file read), `framework_version`, `filled` (the slots
+given with `--set`), `dropped_sections` and `dropped_items`.
 
 ### Exit codes
 
 | Code | When |
 |---|---|
 | `0` | Every slot is filled. |
-| `1` | A bad argument: an unknown template, a `--set` that is not `NAME=VALUE`, an unknown or repeated slot, an empty value or one that holds a slot token, `--set framework_version`, `--out` without `--target`, or an `--out` path inside the target, in a missing folder or already there. |
+| `1` | A bad argument: an unknown template, a `--set` that is not `NAME=VALUE`, an unknown or repeated slot, an empty value or one that holds a slot token (or a backtick, for a slot in a code span), `--set framework_version`, a `--drop-section` or `--drop-item` that matches no part or more than one, is empty or is given twice, a drop on the communication rules, `--out` without `--target`, or an `--out` path inside the target, in a missing folder or already there. |
 | `2` | A slot has no value. `data.errors` names each one, and nothing is written. |
 | `3` | Internal error. |
