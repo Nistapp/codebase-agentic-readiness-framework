@@ -22,6 +22,9 @@ The verb names, `check`'s composition and the split of write verbs belong to
 [`define-command-surface`](define-command-surface.md). Run both in the same theme branch. TOOL-05 and TOOL-06
 (hooks, commit convention) are T4's, not this playbook's.
 
+This playbook also writes `.editorconfig` from the formatter's own settings (Steps 7). No check reads that file; the
+baseline item `baseline.editorconfig` asks for it.
+
 ## Preconditions
 
 - The shared procedure in `SKILL.md` applies: [Stage 3](../SKILL.md#stage-3-apply) (state read first, drift first,
@@ -36,6 +39,11 @@ The verb names, `check`'s composition and the split of write verbs belong to
   the lockfile. Do not pull dependency locking forward into T1 and do not add a placeholder verb.
 - The build host meets each tool's own requirement (for example Spotless needs a JDK 17+ host and Gradle 8.1+).
   Check before offering the tool.
+- The `.editorconfig` step (Steps 7) has no finding to run on. It runs for the baseline item
+  `baseline.editorconfig`, after the formatter is settled. The item is `apply`, asked once in the triage baseline
+  block; `skip` only when the owner opts out. Its own command in [`baseline.json`](../baseline.json) shows the
+  editor settings. The change has no finding for the re-audit to confirm, so say so in the pull request, under
+  "What changed".
 
 ## Inputs to ask
 
@@ -118,6 +126,28 @@ Dropped: `audit-ci` (7.1.0, last release 2024-07-03, older than 12 months).
    A scan that is red on day one gets a report-only job outside the merge gate's `needs`, named report-only. A
    comment beside the step holds its count and review date, as CI-04 accepts. On GitHub Actions use
    `continue-on-error: true`; on GitLab CI use `allow_failure: true`. Dependabot and Renovate never count as the scan.
+7. **Editor settings (baseline item `baseline.editorconfig`).** Set the item `in_progress` and run its own command
+   first. When the root `.editorconfig` exists, end the item `done` with no commit. Never overwrite, reorder or
+   extend an existing `.editorconfig`; name a value that disagrees with the formatter to the owner.
+   1. Read the formatter's own settings from the config that step 3 kept or added. Take the indent style, indent
+      size, line length and line ending. A key the config does not set takes the tool's documented default.
+      Examples: Biome `indentStyle`, `indentWidth`, `lineWidth`, `lineEnding`; Prettier `useTabs`, `tabWidth`,
+      `printWidth`, `endOfLine`; palantir-java-format 4 spaces and 120 columns.
+   2. Write the root `.editorconfig`: `root = true`, then one `[*]` section. It holds `charset = utf-8`,
+      `end_of_line`, `indent_style`, `indent_size`, `max_line_length`, `insert_final_newline = true` and
+      `trim_trailing_whitespace = true`. Add a comment that names the formatter config the values follow.
+   3. Write every value, defaults included. A formatter that also reads `.editorconfig` (Prettier does) then
+      formats exactly as before. When components use different formatters, give each its own section by file
+      glob, such as `[*.java]`.
+   4. Add a section only where a file type needs other values: `[Makefile]` with `indent_style = tab`, and `[*.md]`
+      with `trim_trailing_whitespace = false`. Add `max_line_length = off` to `[*.md]` when the formatter skips
+      Markdown.
+   5. A style document that fixes a value wins over a default (Inputs 3). When it disagrees with the formatter
+      config, stop and ask the owner; change neither.
+   6. Run `format:check` again. It must give the same result as before the commit.
+
+   The greenfield [`.editorconfig`](../../greenfield/templates/.editorconfig) template follows its `biome.json` the
+   same way. With no formatter config, and none added in this run, the item does not apply.
 
 ### Java (Gradle)
 
@@ -189,7 +219,8 @@ Profile: [`stacks/typescript-node.md`](../../audit/stacks/typescript-node.md#too
 ## Commits
 
 The rows follow step 2, one tool at a time: formatter, linter, type checker, scan. A tool the repository already
-has skips its dependency row, and its config row when the config stays as it is.
+has skips its dependency row, and its config row when the config stays as it is. Row 19, the `.editorconfig` of
+step 7, comes last, because it reads the formatter config of the rows before it.
 
 | # | Commit | Checks | Kind |
 |---|---|---|---|
@@ -211,6 +242,7 @@ has skips its dependency row, and its config row when the config stays as it is.
 | 16 | Scanner dependency, pinned exact (only for a scanner that is not built in) | `TOOL-04` | bulk |
 | 17 | `security` runs the scan with its threshold | `TOOL-04` | wiring |
 | 18 | CI job runs `security`, report-only when the scan is red today | `TOOL-04` | wiring |
+| 19 | `.editorconfig` with the formatter's indent, line length and line ending (default: `baseline.editorconfig`; none when the file exists) | - | config |
 
 On Gradle a plugin is one line in `build.gradle`, with no lockfile. So the plugin and its config are one
 `config` commit (rows 1 and 2, rows 6 and 7). PMD's exclude list lands in that same commit, because applying `pmd` adds
@@ -236,6 +268,7 @@ set the item `partial`. T5 (`add-baselines-and-ratchet`) hardens the ratchets an
 | TOOL-02 | The config file; run `lint` | Config present, `lint` resolves, read-only (`git status` clean), exits 0 under the ratchet |
 | TOOL-03 | The type-check config; run `typecheck` | Strict flag on where the codebase allows; `typecheck` exits 0. JVM: compile passes; the engine's `UNKNOWN` is expected |
 | TOOL-04 | Run `security`; read the CI workflow | Runs the scanner with its threshold and exits as the scanner says; a CI job runs the same verb; a `blocked` item names the theme it waits for |
+| Editor settings | The item's own command in [`baseline.json`](../baseline.json); read the formatter config; run `format:check` | The `[*]` section's indent style, indent size, line length and line ending equal the formatter's; `format:check` gives the same result as before. An existing `.editorconfig` is unchanged (`git diff` shows no line of it) |
 
 [Stage 4](../SKILL.md#stage-4-close-the-theme), step 1 re-runs the engine; explain each remaining TOOL non-`PASS` with
 the evidence above.
@@ -245,7 +278,7 @@ the evidence above.
 Revert the commits newest first, one tool at a time: scan, type checker, linter, formatter. Within a tool that is
 the CI step, the verb wiring, the debt list or suppressions file, the ratchet script, the config, then the
 dependency. To drop one tool alone, revert only its rows; keep the changed-files script (row 3) while the other
-ratchet still calls it. Nothing outside those files changes.
+ratchet still calls it. Row 19, the `.editorconfig`, reverts alone. Nothing outside those files changes.
 
 ## Do-not-do
 
@@ -255,6 +288,8 @@ ratchet still calls it. Nothing outside those files changes.
 - No tool the owner did not approve, and no version range: pin exact versions.
 - No secrets scanner inside `security`; no placeholder `security` verb.
 - Do not put a failing strict check inside `check` without the owner's recorded agreement.
+- Do not overwrite, reorder or extend an existing `.editorconfig`, and do not write one value that differs from
+  the formatter's.
 
 ## State updates
 
@@ -269,4 +304,7 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --verification-command "./gradlew lint" --verification-result "exit 0 under the exclude list"
 python3 implement/tools/progress.py set-status F-nnn blocked --workspace <workspace> --phase <phase> \
   --reason "needs T2 lockfile"
+# The baseline item of step 7; the tool records its own command from baseline.json:
+python3 implement/tools/progress.py set-status baseline.editorconfig done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result "indent, line length and line ending match <formatter config>"
 ```

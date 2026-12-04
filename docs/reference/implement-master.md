@@ -90,6 +90,8 @@ scan, each configured in a committed file and reachable through its verb, adopte
 - No tool the owner did not approve, and no version range: pin exact versions.
 - No secrets scanner inside `security`; no placeholder `security` verb.
 - Do not put a failing strict check inside `check` without the owner's recorded agreement.
+- Do not overwrite, reorder or extend an existing `.editorconfig`, and do not write one value that differs from
+  the formatter's.
 
 Full playbook: [`configure-quality-tools.md`](../../implement/playbooks/configure-quality-tools.md).
 
@@ -516,6 +518,7 @@ checked by its own command, since no finding exists for the re-audit to confirm.
 | A "How to write for people" section in AGENTS.md and the long-form communication rules file | [`adapt-agents-md`](#adapt-agents-md) | [step 11](../../implement/playbooks/adapt-agents-md.md#steps) | `grep -n -i -E '^#+ .*(communicat\|how to write\|write for people\|writing for people\|reporting\|talking to the user)\|communicat[^ )]*\.md' AGENTS.md` | The repository has no root instruction file and the owner declined to create AGENTS.md (agents_md.create=no). |
 | "Plain language" and "Diagrams" sections in the style guide, and the prose check that holds the docs to them | [`establish-docs-contract`](#establish-docs-contract) | [step 3](../../implement/playbooks/establish-docs-contract.md#steps) | `grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md` | The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding). |
 | A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git | [`establish-docs-contract`](#establish-docs-contract) | [step 7](../../implement/playbooks/establish-docs-contract.md#steps) | `git check-ignore -v artefacts/scratch.md && git ls-files artefacts` | The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored. |
+| An .editorconfig whose indent, line length and line ending follow the formatter's own settings | [`configure-quality-tools`](#configure-quality-tools) | [step 7](../../implement/playbooks/configure-quality-tools.md#steps) | `grep -n -E '^[[:space:]]*(indent_style\|indent_size\|max_line_length\|end_of_line)[[:space:]]*=' .editorconfig` | The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes. |
 
 ## Checks with no playbook
 

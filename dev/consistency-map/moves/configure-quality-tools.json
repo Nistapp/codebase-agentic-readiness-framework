@@ -389,5 +389,21 @@
       "CI-03",
       "TOOL-04"
     ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "configure-quality-tools/row-19",
+    "note": "For the baseline item baseline.editorconfig (implement/baseline.json), applied by default unless the owner opts out at triage. Writes .editorconfig from the formatter's own settings only when the file is missing; an existing one is never changed. No check reads the file: TOOL-01 credits formatter configs by name, and the engine's scan only classifies .editorconfig as a config, which no check greps for anything this file holds. The greenfield .editorconfig template follows biome.json the same way.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 19,
+      "step": "Step 7"
+    },
+    "to": [
+      ".editorconfig"
+    ]
   }
 ]
