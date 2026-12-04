@@ -414,5 +414,69 @@
     },
     "move": "configure-quality-tools/row-18",
     "status": "kept"
+  },
+  {
+    "check": "EXEC-02",
+    "home": {
+      "path": "implement/SKILL.md",
+      "quote": "One exception keeps the tree working: a lockfile goes in the same commit as the manifest change that regenerates it.",
+      "section": "implement/SKILL.md#implement/stage-3-apply/what-one-commit-holds"
+    },
+    "move": "configure-quality-tools/row-20",
+    "status": "kept"
+  },
+  {
+    "check": "CMD-04",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Add a separate write command, `spell:fix` or `spell-fix`, with `--write-changes`.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-22",
+    "note": "The spell command only reads; the fix form is its own write command, so CMD-04 finds no writer in a read-only verb.",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Never write a version in the runner file: \"`EXEC-08` Tool versions visible to dependency automation\" reads it.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-22",
+    "status": "kept"
+  },
+  {
+    "check": "CI-02",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Call `spell` on one `run:` line, with the pinned tool set up as the other jobs set up theirs.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-23",
+    "note": "spell is no verb, so CI-02 does not map it; the step runs a local command, which keeps parity.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-03",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Call `spell` on one `run:` line, with the pinned tool set up as the other jobs set up theirs.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-23",
+    "note": "The step calls the local spell command, so CI-03 finds a local runner entry. An action step has no run: line, which CI-03 does not read.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Run the check in CI as a blocking step in a job the merge gate's `needs` lists, with no `continue-on-error`.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-23",
+    "note": "The spelling step blocks inside a gated job; the report-only full run with debt stays outside needs with its count and review date beside it, which the CI-04 rubric's report-only clause accepts.",
+    "status": "kept"
   }
 ]

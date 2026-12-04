@@ -405,5 +405,86 @@
     "to": [
       ".editorconfig"
     ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "configure-quality-tools/row-20",
+    "note": "Step 8, by default (spell.check=typos): pins typos exactly in the manifest that holds the other dev tools, with its lockfile change. None when the CI action tag is the pin or the repository already runs a spell checker.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 20,
+      "step": "Step 8"
+    },
+    "to": [
+      "pyproject.toml",
+      "uv.lock",
+      "package.json",
+      "package-lock.json"
+    ],
+    "touches": [
+      "EXEC-02"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "configure-quality-tools/row-21",
+    "note": "Step 8: the typos config with the excluded data paths and a word list of project terms, each with its reason. No check reads a spell checker's config. The greenfield _typos.toml is the starting point.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 21,
+      "step": "Step 8"
+    },
+    "to": [
+      "_typos.toml"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "configure-quality-tools/row-22",
+    "note": "Step 8: a read-only spell command, on changed files only while misspellings are debt, and a separate spell:fix write command. Neither writes a version.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 22,
+      "step": "Step 8"
+    },
+    "to": [
+      "package.json",
+      "Makefile"
+    ],
+    "touches": [
+      "CMD-04",
+      "EXEC-08"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "configure-quality-tools/row-23",
+    "note": "Step 8: a blocking spelling step in a job the merge gate needs, on every pull request; with debt, a report-only full run outside needs with its count and review date beside it.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 23,
+      "step": "Step 8"
+    },
+    "to": [
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "CI-02",
+      "CI-03",
+      "CI-04"
+    ]
   }
 ]

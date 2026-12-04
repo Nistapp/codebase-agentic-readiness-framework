@@ -71,6 +71,7 @@ MANDATORY_FILES = (
     ".env.example",
     ".nvmrc",
     ".secretlintrc.json",
+    "_typos.toml",
     "biome.json",
     "commitlint.config.js",
     "tsconfig.json",

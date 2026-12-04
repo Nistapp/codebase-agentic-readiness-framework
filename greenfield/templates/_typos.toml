@@ -1,0 +1,16 @@
+# The spell check: typos reads this file from the repository root. `npm run spell` runs it on the tree and
+# `npm run spell:fix` writes the fixes it suggests; review that diff. Install typos once per machine, for example
+# with `cargo install typos-cli`, `brew install typos-cli` or `pipx install typos`. CI runs the version that the
+# spell job of .github/workflows/ci.yml pins, and a misspelling fails that job.
+# Add a word here only when it is a project term or a code token, never to hide a real typo.
+
+[files]
+# Data, not prose: release-please writes CHANGELOG.md from the commit subjects, so fix a typo in the commit, not in
+# the file. npm writes package-lock.json.
+extend-exclude = [
+    "CHANGELOG.md",
+    "package-lock.json",
+]
+
+[default.extend-words]
+# Each entry: the token, then why it is correct here, as a comment on the same line. The list starts empty.

@@ -73,7 +73,8 @@ Full playbook: [`define-command-surface.md`](../../implement/playbooks/define-co
 
 The repository has a formatter, a linter, a type checker in its strictest practical mode and a dependency
 scan, each configured in a committed file and reachable through its verb, adopted so that today's code keeps
-`check` green and existing debt is counted, recorded and cannot grow.
+`check` green and existing debt is counted, recorded and cannot grow. By default a spelling check runs too, locally
+and as a blocking CI step, so a new misspelling fails the merge.
 
 | Check | What the playbook does |
 |---|---|
@@ -92,6 +93,8 @@ scan, each configured in a committed file and reachable through its verb, adopte
 - Do not put a failing strict check inside `check` without the owner's recorded agreement.
 - Do not overwrite, reorder or extend an existing `.editorconfig`, and do not write one value that differs from
   the formatter's.
+- Do not add a misspelling to the spell checker's word list to get green. Do not run `spell:fix` on the whole
+  tree without the owner's yes.
 
 Full playbook: [`configure-quality-tools.md`](../../implement/playbooks/configure-quality-tools.md).
 

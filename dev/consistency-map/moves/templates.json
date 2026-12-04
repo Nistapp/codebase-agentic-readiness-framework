@@ -171,6 +171,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/_typos.toml",
+    "intent": "The typos config (the excluded generated files and the word list) that the spell script and the blocking spell job of the CI workflow read; no check reads it.",
+    "origin": {
+      "path": "greenfield/templates/_typos.toml"
+    },
+    "to": [
+      "_typos.toml"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/biome.json",
     "intent": "The formatter and linter config for TOOL-01 and TOOL-02, and the counting config BASE-01 to BASE-03 read.",
     "origin": {

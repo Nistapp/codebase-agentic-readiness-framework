@@ -37,6 +37,8 @@
     "security": "npm audit --audit-level=high",
     "secrets": "secretlint --secretlintignore .gitignore \"**/*\"",
     "lint:workflows": "actionlint && zizmor --offline .github",
+    "spell": "typos",
+    "spell:fix": "typos --write-changes",
     "check:fix": "biome check --fix .",
     "build": "tsc",
     "build:full": "npm run clean && npm run build",
