@@ -586,6 +586,34 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/scripts/docs-links.mjs",
+    "intent": "The blocking check of relative links and anchors in Markdown, offline, that the docs job of the CI workflow runs.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-links.mjs"
+    },
+    "to": [
+      "scripts/docs-links.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-links.test.mjs",
+    "intent": "A test file on purpose, for TST-01 and TST-03.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-links.test.mjs"
+    },
+    "to": [
+      "scripts/docs-links.test.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/scripts/git-branch-janitor.mjs",
     "origin": {
       "path": "greenfield/templates/scripts/git-branch-janitor.mjs"

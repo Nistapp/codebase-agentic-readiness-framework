@@ -420,6 +420,38 @@
     "status": "kept"
   },
   {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Put each pin in a manifest, such as the `devDependencies` of a root or tools `package.json`.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-15",
+    "note": "Item 4 pins the link checker as item 3 pins the docs tools; a copy of the greenfield script has no version to pin.",
+    "status": "kept"
+  },
+  {
+    "check": "CMD-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "It only reads, so it carries no fix flag.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-15",
+    "status": "kept"
+  },
+  {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Run the command in a CI job of its own, `docs-links`, with no `continue-on-error`.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-15",
+    "note": "CI-04 reads whether a gating job's failure blocks the merge; the docs-links job has no path filter, runs on every pull request, and joins the merge gate's needs and result check.",
+    "status": "kept"
+  },
+  {
     "check": "NAV-02",
     "move": "establish-docs-contract/row-16",
     "reason": "The move can only remove findings or add credit: the prose check copy's __main__ guard can make NAV-02 pass in a repository with no real entry point. The engine is to stop counting such a script; until then the false credit is accepted.",

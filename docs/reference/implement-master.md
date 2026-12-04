@@ -294,7 +294,8 @@ Full playbook: [`add-baselines-and-ratchet.md`](../../implement/playbooks/add-ba
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
 checked. New pages start from the page templates in `docs/templates/`. Terms have one page, a glossary that the
-instruction file's writing rules link. Scratch work stays out of version control. Structural traps (very large
+instruction file's writing rules link. A broken relative link fails a CI job that runs on every pull request,
+and the merge gate needs that job. Scratch work stays out of version control. Structural traps (very large
 files, binaries) are listed, not moved.
 
 | Check | What the playbook does |
@@ -328,6 +329,8 @@ files, binaries) are listed, not moved.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
+- Do not check external links in the blocking link step, and do not edit an owner's link to make it pass without
+  the owner's yes.
 - Do not rename the merge-gate job, or drop a job from its `needs`, when the docs job joins it.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one

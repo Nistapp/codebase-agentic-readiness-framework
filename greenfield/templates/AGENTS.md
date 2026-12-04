@@ -15,8 +15,10 @@ This file is read by Claude Code, opencode, Codex and Cursor. Claude Code reads 
 
 ## 1. Commands
 
-1.1 These seven verbs are the only sanctioned way to verify work. CI runs the same script names. Do not invent
-ad-hoc invocations (`npx vitest`, `tsc file.ts`) and do not run a check that CI does not run.
+1.1 These seven verbs are the only sanctioned way to verify work. CI runs the same script names, and two more:
+`npm run secrets` (the secretlint secrets scan; the pre-commit hook scans each staged file) and
+`npm run docs:links` (relative links). Do not invent ad-hoc invocations (`npx vitest`, `tsc file.ts`) and
+do not run a check that CI does not run.
 
 ```bash
 npm run format        # format: rewrite formatting in place

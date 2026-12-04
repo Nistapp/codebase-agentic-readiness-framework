@@ -8,7 +8,8 @@
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
 checked. New pages start from the page templates in `docs/templates/`. Terms have one page, a glossary that the
-instruction file's writing rules link. Scratch work stays out of version control. Structural traps (very large
+instruction file's writing rules link. A broken relative link fails a CI job that runs on every pull request,
+and the merge gate needs that job. Scratch work stays out of version control. Structural traps (very large
 files, binaries) are listed, not moved.
 
 ## Checks resolved
@@ -40,7 +41,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   (`template` or `skip`; default `template`; Inputs 6) and `docs.prose_check_licence` (Inputs 6),
   `docs.style_guide_update` (`yes` or `no`; default `yes`; Inputs 8),
   `docs.split_readme` (`ask`, `yes` or `no`; default `ask`; Inputs 9),
-  `docs.ci_gate` (`yes` or `no`; default `yes`; Inputs 10), `agents_md.comm_long_form` (`no` is the
+  `docs.ci_gate` (`yes` or `no`; default `yes`; Inputs 10),
+  `docs.link_check` (`relative` or `skip`; default `relative`; Inputs 11), `agents_md.comm_long_form` (`no` is the
   owner's opt-out from the long-form communication rules file; Steps 3),
   `docs.language` (the language of the docs; see [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask), Inputs 7),
   `extra.*`.
@@ -82,11 +84,13 @@ They stay here so a repository that has one has a procedure, and so the re-audit
    |---|---|---|---|---|
    | `markdownlint-cli2` | 0.24.0, 2026-10-21 | about 2.4 million | The standard rule set (MD numbers); config file; works as a ratchet by path list; no browser | Needs Node 22 or newer; no per-path rule overrides (see Steps) |
    | `@mermaid-js/mermaid-cli` (`mmdc`) | 12.0.0, 2026-09-24 | about 0.8 million | Renders every Mermaid block with the real library, so a syntax error fails the job | Pulls a Chrome build through Puppeteer (large, needs `--no-sandbox` in CI); Node 22 or newer |
-   | `lychee` (optional) | v0.24.2, 2026-05-01 | not measured (binary) | Finds dead relative and external links | One more tool and more CI time; network flakiness on external links, so use relative links only |
+   | `lychee` | v0.24.2, 2026-05-01 | not measured (binary) | Checks relative links and their anchors with no network (`--offline --include-fragments`); any stack | One more binary to pin; an external link is flaky, so the blocking run stays offline |
 
    Recommend `markdownlint-cli2` and `mmdc` in a **separate** CI job, path-filtered to changed Markdown, so the
-   main build and a JVM or other non-Node stack gain no Node step. `lychee` is offered, never assumed; record
-   the answer as a preference.
+   main build and a JVM or other non-Node stack gain no Node step. The relative-link check is a default of its own
+   (Inputs 11). A link checker that exists runs it; otherwise `lychee` does. On a repository with Node, the
+   greenfield [`docs-links.mjs`](../../greenfield/templates/scripts/docs-links.mjs) is a second choice: a copy
+   with no dependency.
 
    > [!NOTE]
    > Why Node on a non-Node repository: markdownlint's rules and the Mermaid library exist only as JavaScript.
@@ -161,6 +165,16 @@ They stay here so a repository that has one has a procedure, and so the re-audit
       The docs job stays advisory, outside the gate's `needs`.
 
     Record the answer with `pref set docs.ci_gate`.
+11. **Relative-link check** (`docs.link_check`). One question, as a
+    [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests): may a blocking check of the
+    relative links run in CI? Show the tool of Inputs 1 and the broken links it finds today.
+    - a. **Block (default).** Record `docs.link_check=relative`. The check runs offline: relative links and their
+      anchors only. It never fetches an external link. It blocks in a CI job that runs on every pull request
+      (Steps 8, item 4).
+    - b. **Skip.** Only when the owner asks for it. Record `docs.link_check=skip`, with the owner's words as the
+      reason. Add no check.
+
+    Record the answer with `pref set docs.link_check`.
 
 ## Steps
 
@@ -337,8 +351,22 @@ They stay here so a repository that has one has a procedure, and so the re-audit
       With no merge-gate job, put the docs job in its own file, `.github/workflows/docs.yml`. Tell the CI theme
       ([`add-ci-parity`](add-ci-parity.md#steps) Steps 5) in the status that the gate must list it. With
       `docs.ci_gate=no`, also use its own file, outside any `needs`.
-   4. If `lychee` was chosen: relative links only, report-only at first. With the docs job in the merge gate, run
-      `lychee` in a job of its own, outside `needs`. Its name says report-only.
+   4. **Relative-link check (default: `docs.link_check=relative`, Inputs 11).** The check blocks from the start.
+      - Run the tool of Inputs 1 offline, on relative links and their anchors only. For `lychee`, pass
+        `--offline --include-fragments`. An external link never fails the run: the network is flaky.
+      - Add a runner command, `docs-links` or the runner's own spelling. It only reads, so it carries no fix flag.
+      - Pin the tool as item 3 says. A copy of the greenfield script needs no pin. Its SPDX line takes the
+        repository's own licence, as the prose check copy does (item 5).
+      - Run the command in a CI job of its own, `docs-links`, with no `continue-on-error`. Put the job in the
+        workflow file of the docs job of item 3. Add it to the gate's `needs` and result check as item 3 adds the
+        docs job, so by default a broken link blocks the merge.
+      - Give the `docs-links` job no path filter: it runs on every push and pull request. A pull request that
+        renames or deletes any file, Markdown or not, can break a link. The docs job of item 3 skips a pull request
+        that changes no Markdown, so the link step never runs inside it.
+      - Count the broken links before the step goes in. With none, the step covers every Markdown file. With some,
+        show each one to the owner. The owner fixes a link in its own commit, or its file stays out of the step.
+        A report run with no limit lists every file. Record the count on the docs item:
+        `--debt "what=broken relative links,count=N"`.
    5. **Prose check (default: `docs.prose_check=template`).** Copy the template to the place and name the
       repository uses for its scripts, for example `scripts/docs_prose_check.py`. Replace its SPDX line with
       the repository's own licence (`docs.prose_check_licence`, Inputs 6). Keep the copyright line: the template's
@@ -524,7 +552,7 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 12 | Markdown lint config | - | config |
 | 13 | Lint ratchet: the gating and report commands, with the baseline | - | wiring |
 | 14 | Docs CI job: lint and Mermaid render, in the merge-gate job's `needs` (default; not with `docs.ci_gate=no` or with no gate job) | - | wiring |
-| 15 | Link check, report-only, outside the gate's `needs` (only when the owner chose `lychee`) | - | wiring |
+| 15 | Relative-link check: the runner command and a blocking `docs-links` job with no path filter, in the gate's `needs` (default; not with `docs.link_check=skip`) | - | wiring |
 | 16 | Prose check copy with the repository's licence line (default; not with `docs.prose_check=skip`) | `DOC-05` | bulk |
 | 17 | Third-party notice entry for the copy (only where the repository keeps such a list) | `DOC-05` | hand |
 | 18 | Prose ratchet: the runner command and the full-tree run (same condition as 16) | `DOC-05` | wiring |
@@ -544,7 +572,9 @@ the index lists the glossary, the baselines count it, and the line of row 8 can 
 - Markdown lint violations on existing files: counted at baseline, recorded as debt on the item (`partial`),
   held by the ratchet so the count cannot rise. Never mass-fix, reformat or suppress a rule to make the count
   fall unless the owner chooses that.
-- Dead links (if `lychee` runs): counted, report-only.
+- Broken relative links that exist before the check: counted and shown to the owner. A file with one stays out
+  of the blocking step until the owner fixes the link; the count is debt on the item (`partial`). A dead external
+  link is never checked.
 - No Python 3.11 where the prose check must run: tell the owner, and fall back to `docs.prose_check=skip`.
 - DOC-05 counts on pages the theme did not write: the long sentences, vague words and pages without a diagram
   stay. Record one debt entry per measure on the item (`partial`). The note names the worst pages, at most five,
@@ -589,13 +619,15 @@ the index lists the glossary, the baselines count it, and the line of row 8 can 
 | NAV-05 | The ratio the re-audit prints | Recorded; no source edited |
 | Prose check | The runner's `docs-prose` command, then `head -2 <copy>` | Default, `docs.prose_check=template`: exit 0; the full-tree limit equals `docs.prose_ratchet`; the SPDX line is the repository's own licence (`docs.prose_check_licence`). With `skip`: no copy, the owner's reason in the preference, and the `DOC-05` counts recorded as debt |
 | Lint | The repository's docs lint command and the CI job | Zero violations in the ratchet path list; baseline total not higher than recorded |
+| Relative links | The runner's `docs-links` command; read the `docs-links` job and the merge-gate job | Default, `docs.link_check=relative`: exit 0, offline, with no external link checked. Break one relative link on a scratch branch: the command exits non-zero. The job has no path filter and no `continue-on-error`, so it runs on a pull request that changes no Markdown. The gate's `needs` and result check name it. A file left out is named in the debt. With `skip`: no check, and the owner's reason in the preference |
 | Docs job in the gate | Read the merge-gate job and the docs job; run the workflow linter on that file | Default, `docs.ci_gate=yes`: both jobs are in one workflow file, the gate's `needs` and result check name the docs job, the check passes on success or skipped only, and the gate job keeps its name. The docs job filters by path without `on.paths`. With `no`, or with no gate job: the docs job is in its own file, and the status names it for the CI theme |
 
 ## Rollback
 
 `git revert` the commits, newest first. Revert the prose CI runs and the prose ratchet before the prose check copy.
-Revert the docs CI job and the lint ratchet before the lint config. The revert of row 14 also takes the docs job
-out of the gate's `needs`. Revert the glossary line of row 22 before the glossary page of row 21, so no link
+Revert the docs CI job and the lint ratchet before the lint config. Revert the relative-link check of row 15
+before the docs job of row 14. Each revert also takes its job out of the gate's `needs`.
+Revert the glossary line of row 22 before the glossary page of row 21, so no link
 dangles. The instruction-file line goes with any docs
 commit whose page it names. The appended section of row 4 reverts alone. Each README section of row 11 reverts alone:
 the revert restores the section and removes the page and its index row. With the ratchets in place, measure the lint
@@ -621,6 +653,8 @@ both with owner consent. `git revert` returns them.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
+- Do not check external links in the blocking link step, and do not edit an owner's link to make it pass without
+  the owner's yes.
 - Do not rename the merge-gate job, or drop a job from its `needs`, when the docs job joins it.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one
@@ -674,6 +708,8 @@ python3 implement/tools/progress.py pref set docs.plain_language_home <communica
 python3 implement/tools/progress.py pref set docs.split_readme <ask|yes|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.ci_gate <yes|no> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set docs.link_check <relative|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.lint_tools <markdownlint-cli2+mmdc|none> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner

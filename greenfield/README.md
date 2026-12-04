@@ -69,6 +69,8 @@ places in an existing repository takes that repository's licence
 │   └── litellm_config.yaml
 ├── package.json
 ├── scripts/
+│   ├── docs-links.mjs                     # Blocking relative-link check (npm run docs:links)
+│   ├── docs-links.test.mjs                # node --test tests for docs-links.mjs
 │   ├── docs-prose.mjs                     # Warn-only prose check (npm run docs:prose)
 │   ├── docs-prose.test.mjs                # node --test tests for docs-prose.mjs
 │   └── git-branch-janitor.mjs             # Delete local branches whose upstream is gone
