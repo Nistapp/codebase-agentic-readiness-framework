@@ -22,6 +22,7 @@ places in an existing repository takes that repository's licence
 ├── .env.example                           # Committed secrets template
 ├── .gitignore                             # Comprehensive exclusions
 ├── .markdownlint-cli2.yaml                # Markdown lint rules (npm run docs:lint)
+├── .mcp.json                              # Registers the codebase-memory-mcp code index
 ├── .nvmrc                                 # Node version pinning
 ├── .github/
 │   ├── CODEOWNERS                         # PR review assignment
@@ -421,7 +422,7 @@ Transient workspace for AI agents (`artefacts/*` in `.gitignore`, directory pres
 Reserved for `.mmd` (Mermaid) and `.gherkin` (BDD) specs.
 
 ### 6.4 Codebase-Memory-MCP Registration
-Add to `opencode.json` if using OpenCode:
+The scaffold commits a project-level `.mcp.json` (see [template](templates/mcp.json); the scaffolder renames it) that registers the `codebase-memory-mcp` server. Claude Code reads it, and so does the audit's "`IDX-01` codebase-memory-mcp registered" check, also without your user-level config. A tool that reads another file copies the same entry; for OpenCode, add it to `opencode.json`:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",

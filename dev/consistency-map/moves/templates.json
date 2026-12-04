@@ -587,6 +587,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/mcp.json",
+    "intent": "The project-level MCP config that IDX-01 reads for the codebase-memory-mcp entry, also under --no-user-config.",
+    "origin": {
+      "path": "greenfield/templates/mcp.json"
+    },
+    "to": [
+      ".mcp.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/package.json",
     "intent": "The runner manifest that defines the seven verbs for CMD-01 to CMD-04 and the checks that resolve them.",
     "origin": {

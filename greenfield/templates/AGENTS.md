@@ -26,7 +26,7 @@ npm run format:check  # format:check: read-only, formatting and lint rules
 npm run lint          # lint: read-only
 npm run typecheck     # typecheck: tsc --noEmit for src/ and test/
 npm test              # test: the full suite
-npm run check         # check: THE gate (format:check, typecheck, test)
+npm run check         # check: THE gate (format:check, typecheck, test, docs:prose:ratchet, docs:lint, docs:mermaid)
 npm run security      # security: dependency-CVE gate
 ```
 
@@ -42,7 +42,9 @@ npx vitest run -t '<test name>'
 
 1.5 Run `npm run check` before every commit and pull request. If you cannot make it pass, report the blocker.
 
-1.6 If a code index is registered for this repository, query it before you read whole files.
+1.6 `.mcp.json` registers the code index, `codebase-memory-mcp`. Query the index to find code, and open whole
+files only when it cannot answer. Tools that read another file copy the `codebase-memory-mcp` entry from
+`.mcp.json`.
 
 ---
 

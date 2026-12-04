@@ -42,6 +42,8 @@ FILE_RENAMES = {
     "core-index.ts": "src/core/index.ts",
     "core/index.test.ts": "src/core/index.test.ts",
     "cli/index.ts": "src/cli/index.ts",
+    # Stored without its dot, as github/ and husky/ are, so that this repository holds no second .mcp.json.
+    "mcp.json": ".mcp.json",
 }
 DIR_RENAMES = {
     "github": ".github",
@@ -73,6 +75,7 @@ MANDATORY_FILES = (
     ".nvmrc",
     ".secretlintrc.json",
     ".markdownlint-cli2.yaml",
+    ".mcp.json",
     "_typos.toml",
     "biome.json",
     "commitlint.config.js",
