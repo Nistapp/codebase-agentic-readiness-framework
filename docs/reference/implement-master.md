@@ -278,8 +278,9 @@ Full playbook: [`add-baselines-and-ratchet.md`](../../implement/playbooks/add-ba
 
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
-checked. New pages start from the page templates in `docs/templates/`. Scratch work stays out of version control.
-Structural traps (very large files, binaries) are listed, not moved.
+checked. New pages start from the page templates in `docs/templates/`. Terms have one page, a glossary that the
+instruction file's writing rules link. Scratch work stays out of version control. Structural traps (very large
+files, binaries) are listed, not moved.
 
 | Check | What the playbook does |
 |---|---|
@@ -307,6 +308,8 @@ Structural traps (very large files, binaries) are listed, not moved.
 - Do not move, resize, delete or untrack files for NAV-03.
 - Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
 - Do not overwrite or edit a page template the target already has, and do not create a second templates folder.
+- Do not rewrite, reorder or add to a glossary the target already has, and do not write a second one. Do not move a
+  definition out of the instruction file, and do not invent one.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -525,6 +528,7 @@ checked by its own command, since no finding exists for the re-audit to confirm.
 | An .editorconfig whose indent, line length and line ending follow the formatter's own settings | [`configure-quality-tools`](#configure-quality-tools) | [step 7](../../implement/playbooks/configure-quality-tools.md#steps) | `grep -n -E '^[[:space:]]*(indent_style\|indent_size\|max_line_length\|end_of_line)[[:space:]]*=' .editorconfig` | The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes. |
 | Page templates in docs/templates/: the ADR, architecture, how-to and reference templates that new pages start from | [`establish-docs-contract`](#establish-docs-contract) | [step 11](../../implement/playbooks/establish-docs-contract.md#steps) | `ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md` | The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home. |
 | A committed project-level .mcp.json that registers codebase-memory-mcp, written whatever the user-level config says | [`register-index`](#register-index) | [step 2](../../implement/playbooks/register-index.md#steps) | `git ls-files --error-unmatch .mcp.json && grep -n -E '"mcpServers"[[:space:]]*:' .mcp.json && grep -n -E '"codebase-memory-mcp"[[:space:]]*:' .mcp.json` | The owner chose document-only or none for index.registration (Inputs 2), or an existing .mcp.json is not a JSON object or holds an mcpServers that is not an object, so the entry cannot be added without rewriting the owner's file (Steps 2). |
+| A glossary page seeded from the terms the instruction file defines, linked from its writing rules | [`establish-docs-contract`](#establish-docs-contract) | [step 12](../../implement/playbooks/establish-docs-contract.md#steps) | `git ls-files ':(icase)*glossary*.md' \| grep . && grep -n -i -E 'glossary[^ )]*\.md' AGENTS.md` | The repository keeps its glossary as a section of another page, such as a Terms heading in README.md, which the run never moves, so a page would make a second glossary (Steps 12). |
 
 ## Checks with no playbook
 

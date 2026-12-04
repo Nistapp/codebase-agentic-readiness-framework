@@ -7,8 +7,9 @@
 
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
-checked. New pages start from the page templates in `docs/templates/`. Scratch work stays out of version control.
-Structural traps (very large files, binaries) are listed, not moved.
+checked. New pages start from the page templates in `docs/templates/`. Terms have one page, a glossary that the
+instruction file's writing rules link. Scratch work stays out of version control. Structural traps (very large
+files, binaries) are listed, not moved.
 
 ## Checks resolved
 
@@ -57,6 +58,10 @@ They stay here so a repository that has one has a procedure, and so the re-audit
   `baseline.docs-templates`, with or without a finding. The item is `apply`, asked once in the triage baseline block;
   `skip` only when the owner opts out. Its own command in [`baseline.json`](../baseline.json) lists the four page
   templates in `docs/templates/`.
+- The glossary step (Steps 12) has no check of its own. It runs for the baseline item `baseline.glossary`, with or
+  without a finding. The item is `apply`, asked once in the triage baseline block; `skip` only when the owner opts
+  out. Its own command in [`baseline.json`](../baseline.json) shows the tracked glossary page and the instruction
+  file line that names it.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding that says "no `docs/` directory" can be stale: an
   earlier theme or an audit-report commit may have created `docs/`. The engine passes DOC-01 on any Markdown file under
   `docs/`, so the report folders alone make it pass. Add the index to the folder that exists; never create a second
@@ -103,7 +108,8 @@ They stay here so a repository that has one has a procedure, and so the re-audit
 4. **Architecture overview scope.** Default: modules or apps, entry points, data stores, one authentication or
    request flow, from the code index of this repository only.
 5. **Instruction-file line.** One line names `docs/STYLE_GUIDE.md`, `docs/architecture/adrs/`, the ADR policy
-   page and `docs/architecture/`. It goes in the section `agents_md.pointer_section` names. Without that
+   page and `docs/architecture/`. It names the glossary page too, when the instruction file has no writing rules
+   section yet (Steps 12). It goes in the section `agents_md.pointer_section` names. Without that
    preference, ask the owner where it goes and record the answer with `pref set agents_md.pointer_section`.
    The AGENTS.md theme (T7) reorganises the file later; tell it in the status that the line exists.
    Write the line as a plain list of pages, with no rule word such as must, never or only. With one, "`AGT-06`
@@ -448,6 +454,38 @@ They stay here so a repository that has one has a procedure, and so the re-audit
     The full style guide of step 3 says that new pages start from `docs/templates/`, and step 10 picks its pages
     there. The engine sets `docs/templates/` aside as carried data, so no check reads the copies. The lint and prose
     baselines of step 8 count them, because this commit comes first.
+12. **Glossary (`baseline.glossary`).** No check asks for this step; it runs for the baseline item
+    `baseline.glossary`. Set the item `in_progress` and run its own command first. When it finds a glossary page and
+    the line that names it, end the item `done` with no commit. Make the commits right after row 20, before the lint
+    config of step 8.
+    1. **Find a glossary.** List the tracked Markdown files whose name holds `glossary`, in any case:
+       `git ls-files ':(icase)*glossary*.md'`. Read the docs index too: a page under another name can hold the terms.
+       A glossary that exists keeps its text. Add no term to it and move nothing. Go to item 4.
+    2. **Write the page.** With no glossary, write `docs/glossary.md` beside the docs index. Follow the folder and
+       name case of the target's reference pages, as step 4 does for the ADR policy page. Start from the greenfield
+       [`glossary.md`](../../greenfield/templates/docs/architecture/glossary.md). It holds a title, one line on the
+       page's purpose and a table of terms. The greenfield scaffold ships the same page.
+    3. **Seed it from the instruction file.** Read `AGENTS.md`, or the instruction file the target uses. Take each
+       term it defines. It may be a bold term with its meaning, or an acronym with its long form. It may also be a
+       "`<term>` means" sentence or a row of a terms table. Copy each definition in the file's own words, so its
+       meaning does not drift. Name the section it came from. With no term defined there, keep the greenfield row
+       that asks to add terms as they appear. Never invent a definition. A term with no meaning in the file stays out.
+    4. **Link it from the writing rules.** The instruction file may have a writing rules section. Its heading is one
+       that "`AGT-12` Communication rules stated" reads, such as "How to write for people". Then append one line at
+       the end of that section, in its own numbering. The line says that the glossary defines the terms, and links the
+       page by its real path. Keep the line a plain statement with no "read ... first", which `AGT-10` reads as a
+       deferral. With no such section yet, the line of Inputs 5 names the page. The AGENTS.md theme (T7) writes
+       the section later ([`adapt-agents-md`](adapt-agents-md.md) Steps 11). Tell it in the status that the glossary
+       exists. It then gives the page as `glossary_links` in the long-form communication rules file.
+
+    Rules:
+    - Add the page to `docs/README.md` in the same commit (step 2).
+    - The instruction file keeps its text. A definition is copied into the glossary, never moved out of the file.
+      Tell the owner in the pull request, under "What changed", which terms now have two homes. The owner picks one.
+    - The glossary follows the plain language rules of step 3, because `DOC-05` reads every page under `docs/`.
+    - The private content rule of the Preconditions holds: a term from a private source is described, not named.
+    - A glossary kept as a section of another page, such as a "Terms" heading in `README.md`, stays there. Write no
+      second glossary: the item does not apply (its `not_applicable_when`). Tell the owner, and change nothing.
 
 ### Gradle and Quarkus
 
@@ -492,11 +530,14 @@ Docs first, then the lint config, then the wiring. The instruction-file line wai
 | 18 | Prose ratchet: the runner command and the full-tree run (same condition as 16) | `DOC-05` | wiring |
 | 19 | Prose runs in the docs CI job (same condition as 16) | `DOC-05` | wiring |
 | 20 | Page templates: the greenfield `docs/templates/` files the target lacks, none overwritten (default: `baseline.docs-templates`; none when all four exist) | - | bulk |
+| 21 | Glossary page, `docs/glossary.md`, seeded from the terms the instruction file defines, with its docs index row (default: `baseline.glossary`; none when a glossary exists) | - | hand |
+| 22 | Glossary line at the end of the instruction file's writing rules section (default: `baseline.glossary`; none when the section already names the page, or when no such section exists yet) | - | hand |
 
-Three rows come before the step that would place them. Row 4 follows row 3, because step 9 runs right after step 3.
+Five rows come before the step that would place them. Row 4 follows row 3, because step 9 runs right after step 3.
 Row 11 follows the docs pages and the index, so each moved section joins `docs/README.md`. It comes before row 12,
 so the lint and prose baselines (rows 13 and 18) count the new pages. Row 20 follows row 1, so the style guide of
-row 2 and the pages of row 11 find the templates. The baselines count them too.
+row 2 and the pages of row 11 find the templates. The baselines count them too. Rows 21 and 22 follow row 20, so
+the index lists the glossary, the baselines count it, and the line of row 8 can name it.
 
 ## Continue on error
 
@@ -539,6 +580,7 @@ row 2 and the pages of row 11 find the templates. The baselines count them too.
 | DOC-05 links | With `docs.plain_language_home=communication`: `test -f docs/<communication file>` and `grep -n -i 'plain.language\|diagram' docs/<communication file>` | The file each link line names exists and has both sections, and each link's anchor matches one of those headings. With `style_guide`: the full rules are in the style guide |
 | DOC-03 | `git ls-files artefacts artifacts` and `git check-ignore -v artefacts/x` | Default: the scratch directory exists, the rule matches, and nothing is tracked there but its `.gitkeep`. With `baseline.scratch-dir=skip` and no finding: no scratch directory, or nothing tracked and the rule matches |
 | Page templates | `ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md`; `git diff --numstat <base> -- docs/templates/` | Default: all four files exist, and a file that existed before shows no changed line. With `baseline.docs-templates=skip`, or templates kept in another folder: no change under `docs/templates/` |
+| Glossary | `git ls-files ':(icase)*glossary*.md'`; `grep -n -i glossary <instruction file>`; `git diff --numstat <base> -- <glossary page>` | Default: one glossary page, listed in `docs/README.md`. The writing rules section, or the line of Inputs 5, names it. Each term on a new page has the instruction file's own definition. A glossary that existed before shows no changed line. With `baseline.glossary=skip`, or a glossary kept inside another page: no new glossary page |
 | DOC-04 | List `docs/architecture/adrs/`; read `docs/architecture/adrs/README.md`; `grep -n -i 'adr' <instruction file>` | At least one numbered file; the index links every numbered file by path, the template included; the ADR policy page exists and the instruction file names it |
 | NAV-01 | Read the components table in the overview | Every declared component listed with its manifest path |
 | NAV-02 | Read the entry-points list | Each entry point is a real path (check with `test -f`) |
@@ -553,7 +595,8 @@ row 2 and the pages of row 11 find the templates. The baselines count them too.
 
 `git revert` the commits, newest first. Revert the prose CI runs and the prose ratchet before the prose check copy.
 Revert the docs CI job and the lint ratchet before the lint config. The revert of row 14 also takes the docs job
-out of the gate's `needs`. The instruction-file line goes with any docs
+out of the gate's `needs`. Revert the glossary line of row 22 before the glossary page of row 21, so no link
+dangles. The instruction-file line goes with any docs
 commit whose page it names. The appended section of row 4 reverts alone. Each README section of row 11 reverts alone:
 the revert restores the section and removes the page and its index row. With the ratchets in place, measure the lint
 and prose baselines again after that revert. The other commits revert alone. This
@@ -573,6 +616,8 @@ both with owner consent. `git revert` returns them.
 - Do not move, resize, delete or untrack files for NAV-03.
 - Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
 - Do not overwrite or edit a page template the target already has, and do not create a second templates folder.
+- Do not rewrite, reorder or add to a glossary the target already has, and do not write a second one. Do not move a
+  definition out of the instruction file, and do not invent one.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -616,6 +661,8 @@ python3 implement/tools/progress.py set-status baseline.scratch-dir done --works
   --commit <sha> --verification-result "artefacts/scratch.md matched by .gitignore; only artefacts/.gitkeep tracked"
 python3 implement/tools/progress.py set-status baseline.docs-templates done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-result "the four page templates present in docs/templates/; none overwritten"
+python3 implement/tools/progress.py set-status baseline.glossary done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result "docs/glossary.md tracked, seeded from AGENTS.md; its writing rules name it"
 python3 implement/tools/progress.py pref set docs.prose_check <template|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set docs.prose_check_licence <SPDX id> \
