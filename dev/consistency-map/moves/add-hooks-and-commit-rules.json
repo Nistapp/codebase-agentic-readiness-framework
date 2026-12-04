@@ -27,6 +27,7 @@
     ],
     "id": "add-hooks-and-commit-rules/row-2",
     "intent": "The hook-manager config that TOOL-05 reads as wired; the name is the manager's own.",
+    "note": "The pre-commit stage runs the formatter check and, by default, the linter on staged files only (hooks.lint=staged; not with no), beside the secret scan. No tests in a hook.",
     "origin": {
       "path": "implement/playbooks/add-hooks-and-commit-rules.md",
       "row": 2,

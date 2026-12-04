@@ -225,7 +225,8 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 **What it never does:**
 
 - Do not install the hook manager on the owner's machine or add it as a repository dependency without approval.
-- Do not run tests, a full lint, a full-tree format or any network call in a hook.
+- Do not run tests, a whole-tree lint, a full-tree format or any network call in a hook. The linter runs on
+  staged files only.
 - Do not advise `--no-verify` or add a bypass variable, in the branch guard either.
 - Do not re-propose a `skipped` commit-convention finding.
 - Do not pick a manager by what looks familiar or by what this framework uses: detect, then recommend by stack.

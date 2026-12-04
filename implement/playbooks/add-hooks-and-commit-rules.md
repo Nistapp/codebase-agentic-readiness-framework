@@ -28,8 +28,8 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
   ([`define-command-surface`](define-command-surface.md), [`configure-quality-tools`](configure-quality-tools.md)). A
   hook calls those verbs; it never defines its own commands.
 - Preferences read, when present: `format.mass_reformat` (a `no` means hooks check changed files only, never the
-  full tree), `lint.mode`, `layout.command_runner`, `hooks.manager`, `commit.convention`, `commit.tool`,
-  `hooks.protected_branches`.
+  full tree), `lint.mode`, `layout.command_runner`, `hooks.manager`, `hooks.lint`, `commit.convention`,
+  `commit.tool`, `hooks.protected_branches`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a finding saying "no hook manager" can be stale; look for
   `lefthook.yml`, `.pre-commit-config.yaml`, `.husky/`, `.githooks/` and `core.hooksPath` on the current default branch.
   A `TOOL-06` `PARTIAL` names which half is missing: "only in a local hook" needs the CI step, "only in CI" needs
@@ -53,7 +53,10 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
    release history alone is no reason to reject a tool. Husky had no release since 2024-11-18. Its repository is
    not archived, and it is the most used manager (checked 2026-11-09). Reject a tool only when it is archived or
    has an open security advisory. Installing a binary is a developer step the owner approves, not a repository dependency.
-2. **Hook content.** Default below; the owner may remove, never add a slow hook silently.
+2. **Hook content.** The default is Step 2: formatter check, linter and secret scan, on staged files.
+   The linter runs by default (`hooks.lint=staged`). The owner opts out of the lint hook by asking for it
+   (`hooks.lint=no`); record the owner's words as the reason. The owner may remove any hook. Never add a slow
+   hook silently. Never add tests to a hook: they stay in the gate and in CI.
 3. **Commit rule** (skip when already skipped in the state file). One tool, run in both places, so the two
    cannot disagree. Detect first: keep a tool the repository already runs in either place. Otherwise recommend by
    stack (preference `commit.tool`). Versions checked 2026-11-09 (npm registry, PyPI, GitHub API); re-check when
@@ -88,12 +91,14 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 
 ### Generic
 
-1. **Baseline.** Time the formatter's changed-files check and the secret scan on a typical staged change. A hook
-   that takes more than a few seconds will be bypassed.
+1. **Baseline.** Time the formatter's changed-files check, the linter on the same files and the secret scan on a
+   typical staged change. A hook that takes more than a few seconds will be bypassed.
 2. **Configuration.** Commit one hook-manager config. The `pre-commit` stage runs, in parallel:
    - the formatter's check on **staged files only** (the T1 changed-files form, never the full tree),
+   - the linter on **staged files only**, by default (`hooks.lint=staged`). Use the T1 `lint` verb's tool and
+     rules on the staged file list, with the same baseline or suppressions file, never the whole tree,
    - the secret scanner on staged changes, at the version already pinned in CI (one pin, shared).
-   No tests, no full lint, no type check, no network access in a hook: those stay in the gate and in CI.
+   No tests, no whole-tree lint, no type check, no network access in a hook: those stay in the gate and in CI.
 3. **Install documentation.** Add the one-time install command to the instruction file and the contributing doc.
    That is `npm install` for Husky, `pre-commit install` or `lefthook install`. For a binary manager, add the
    binary install line too. Say that CI is the real gate.
@@ -115,14 +120,18 @@ branch, so an agent learns it is on the wrong branch before it commits, not when
 
 No Node is needed; the binary manager runs the Gradle formatter task limited to staged files through the
 changed-files verb. If the formatter only supports a whole-project run, hook it as report-only or leave the
-formatter out and say why (never run a full-tree format in a hook).
+formatter out and say why (never run a full-tree format in a hook). Treat the linter the same way: run it on the
+staged files when it takes a file list. A linter that runs only over the whole project stays out of the hook, and
+the item records why.
 
 ### Node with a root manifest
 
 Use Husky + lint-staged. Add `husky` and `lint-staged` as dev dependencies (the lockfile pins them), set
 `"prepare": "husky"` in `package.json`, and write `.husky/pre-commit` as `npx lint-staged`. Configure lint-staged
-to run the formatter's check on the staged files only. The engine reads `.husky/` as wired only when a script
-names `husky` (`TOOL-05`). For the commit rule, `.husky/commit-msg` runs `npx --no -- commitlint --edit "$1"`.
+to run the formatter's check and the linter on the staged files only, such as `eslint --max-warnings=0` beside
+`prettier --check`, or `biome check`, which does both. lint-staged passes the staged files to each command.
+The engine reads `.husky/` as wired only when a script names `husky` (`TOOL-05`). For the commit rule,
+`.husky/commit-msg` runs `npx --no -- commitlint --edit "$1"`.
 
 ### Node (npm, per-app layout)
 
@@ -132,12 +141,14 @@ The hook runs each app's changed-files verb from that app's directory (`layout.c
 With lefthook (IR07.3):
 
 - Use one command per app with `root: <app>/` and `npx --no-install prettier --check {staged_files}`; the file
-  list is then relative to that app. `glob` patterns are matched against the path from the repository root, and a
-  `**` needs at least one folder in between: list a direct-child pattern and a nested one for each folder
-  (`app/src/*.ts` and `app/src/**/*.ts`). Check with a throwaway config that prints `{staged_files}`.
-- Test with `lefthook run pre-commit` in a scratch clone (no `lefthook install`, so nothing is written into a shared
-  git directory) and a staged file with a format violation and a fake token. gitleaks allowlists the well-known
-  example keys (such as the AWS documentation key); use a token-shaped value that is not on that list.
+  list is then relative to that app. Add a lint command per app the same way, such as
+  `npx --no-install eslint {staged_files}`. `glob` patterns are matched against the path from the repository
+  root, and a `**` needs at least one folder in between: list a direct-child pattern and a nested one for each
+  folder (`app/src/*.ts` and `app/src/**/*.ts`). Check with a throwaway config that prints `{staged_files}`.
+- Test with `lefthook run pre-commit` in a scratch clone. Skip `lefthook install`, so nothing is written into a
+  shared git directory. Stage a file with a format violation, a lint violation and a fake token. gitleaks
+  allowlists the well-known example keys (such as the AWS documentation key); use a token-shaped value that is not
+  on that list.
 - A hook blocks on the files the commit touches, including a staged file that was already unformatted before the
   change. That is the ratchet working; say so in the install text rather than adding an exception.
 - Fetch the test binary into a scratch directory and compare its SHA-256 with the digest GitHub publishes for the
@@ -323,7 +334,7 @@ Commit the local stage and the CI step of the commit rule separately, so either 
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | `husky` and `lint-staged` dev dependencies in `package.json`, with the lockfile (only with Husky) | `TOOL-05` | bulk |
-| 2 | Hook-manager config: the `pre-commit` stage (formatter check, secret scan) | `TOOL-05` | wiring |
+| 2 | Hook-manager config: the `pre-commit` stage (formatter check and linter on staged files, secret scan) | `TOOL-05` | wiring |
 | 3 | One-time install in the instruction file and the contributing doc | `TOOL-05` | hand |
 | 4 | Contributing doc names the PR-title check and its type list (only with option A) | `TOOL-06` | hand |
 | 5 | commitlint dev dependency in `package.json`, with the lockfile (only with commitlint) | `TOOL-06` | bulk |
@@ -336,8 +347,8 @@ Commit the local stage and the CI step of the commit rule separately, so either 
 ## Continue on error
 
 - If the changed-files verb reveals existing debt in a staged file, the hook blocks only on files the commit
-  touches and the debt is not mass-fixed; the formatter ratchet from T1 applies. Record the debt counts from T1,
-  not new ones.
+  touches and the debt is not mass-fixed; the formatter and lint ratchets from T1 apply. Record the debt counts
+  from T1, not new ones.
 - A hook that cannot be made fast: leave it out and record the reason in the note. The item stays `partial`, with
   `--debt "what=hooks left out as too slow,count=N"`.
 - An unavailable binary on a machine: the hook is local convenience, CI still gates; not an error.
@@ -347,7 +358,7 @@ Commit the local stage and the CI step of the commit rule separately, so either 
 | Check | Command or file | Expected |
 |---|---|---|
 | TOOL-05 | `test -f <manager config>` (`.husky/pre-commit`, `.pre-commit-config.yaml`, `lefthook.yml`) and `git config core.hooksPath` or the install step in the docs | The engine's wiring file exists; the install step is documented |
-| TOOL-05 (behaviour) | In a scratch worktree, stage a file with a deliberate format violation and a fake secret, run the hook | The commit is refused with a clear message; a clean staged change passes in a few seconds |
+| TOOL-05 (behaviour) | In a scratch worktree, stage a file with a deliberate format violation, a lint violation and a fake secret, run the hook; then each violation alone | The commit is refused with a clear message for each, the lint violation too unless the owner set `hooks.lint=no`; a clean staged change passes in a few seconds |
 | TOOL-06 | Option A: the contributing doc names the title check and the state records `skipped` with the owner's reason. Option B or C: the config and the `commit-msg` stage exist; a bad message is refused locally | As stated |
 | TOOL-06 (CI) | Option B or C: push a scratch branch with one bad subject and open a draft pull request only with the owner's approval; or run the CI command locally over `<base>..HEAD` | The CI step fails on the bad subject and passes on a clean range; the engine reads `TOOL-06` `PASS` |
 | TOOL-07 | In a scratch clone, check out a protected branch (`git switch -c` a local copy named like it is enough), stage a change and run the hook (`pre-commit run no-commit-to-branch`, `lefthook run pre-commit`, or the hook script); then the same on a work branch | Refused on each protected branch with the fix in the message; passes on the work branch; the engine reads `TOOL-07` `PASS` |
@@ -364,7 +375,8 @@ Revert the install docs with the hook-manager config. Developers run the manager
 ## Do-not-do
 
 - Do not install the hook manager on the owner's machine or add it as a repository dependency without approval.
-- Do not run tests, a full lint, a full-tree format or any network call in a hook.
+- Do not run tests, a whole-tree lint, a full-tree format or any network call in a hook. The linter runs on
+  staged files only.
 - Do not advise `--no-verify` or add a bypass variable, in the branch guard either.
 - Do not re-propose a `skipped` commit-convention finding.
 - Do not pick a manager by what looks familiar or by what this framework uses: detect, then recommend by stack.
@@ -378,6 +390,8 @@ Beyond the shared lines in [Stage 3](../SKILL.md#stage-3-apply) (`in_progress`, 
 
 ```bash
 python3 implement/tools/progress.py pref set hooks.manager <husky|pre-commit|lefthook|...> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set hooks.lint <staged|no> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set commit.tool <commitlint|commitizen|gitlint|script> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
