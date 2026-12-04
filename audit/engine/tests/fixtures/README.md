@@ -159,6 +159,7 @@ fixtures/
   base-02-no-count/          baseline + tooling, no numeric budget    -> BASE-02 PARTIAL
   base-03-no-ratchet/        baseline committed but never compared    -> BASE-03 FAIL
   base-04-no-coverage-floor/ ratchet present, no coverage threshold   -> BASE-04 FAIL
+  base-04-zero-floor/        vitest thresholds all zero, an 80 commented out -> BASE-04 FAIL
   base-ok/                   baseline + budget + ratchet + floor      -> BASE-01…04 PASS
   con-01-names-existing-paths/ the "Do Not Do" section names `docs/`, which exists -> CON-01 PASS
   con-01-names-missing-paths/  it names `legacy/` and `*.bak`, which match nothing    -> CON-01 PARTIAL

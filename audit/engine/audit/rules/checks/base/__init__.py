@@ -35,8 +35,10 @@ What each check reads and what makes it `UNKNOWN` rather than `FAIL`:
   `--cov-fail-under`, `coverageThreshold`, vitest/jest `thresholds`), or a JaCoCo floor in a build file: a Gradle
   `jacocoTestCoverageVerification` task with a `minimum`, or a Maven `jacoco-maven-plugin` `check` goal with a
   `<minimum>`. Runner configs, every `package.json` and the Gradle and Maven build files count at any depth, so
-  an app's own build counts in a repository with an app per folder. A threshold stated only in
-  prose is `PARTIAL`. No threshold and no prose, in a recognised repository, is `FAIL`.
+  an app's own build counts in a repository with an app per folder. Comment lines are dropped first. Only a
+  threshold whose value holds a number other than zero is a floor (`PASS`); a threshold whose every number is zero
+  never fails, so it is `FAIL`, and one whose value holds no number (a variable) is `PARTIAL`. A threshold stated
+  only in prose is `PARTIAL`. No threshold and no prose, in a recognised repository, is `FAIL`.
 
 No recognised ecosystem and no configuration at all ⇒ every check returns `UNKNOWN`, never `PASS`.
 

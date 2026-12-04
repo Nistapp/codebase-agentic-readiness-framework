@@ -118,6 +118,10 @@ class PositiveFixtureTests(unittest.TestCase):
         # 2026-12-04.3). It is unscored, but the scaffold's `RELEASE_PROCESS.md` holds all three, so it must pass.
         self.assertEqual(verdicts["HYG-08"], "PASS")
 
+        # `BASE-04` passes only on a threshold other than zero in active configuration (ruleset 2026-12-04.4): the
+        # scaffold's `vitest.config.ts` holds thresholds of 80 and 75, on from the first commit.
+        self.assertEqual(verdicts["BASE-04"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 

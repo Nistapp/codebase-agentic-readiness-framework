@@ -512,7 +512,8 @@ Can an agent run one command that formats, lints, type-checks and tests, and tru
 `DEGRADER` · scored · engine check · fixed by
 [`add-baselines-and-ratchet`](implement-master.md#add-baselines-and-ratchet)
 
-- **Passes when:** a coverage threshold is configured in test-runner configuration.
+- **Passes when:** a coverage threshold with a number other than zero is configured in test-runner configuration,
+  outside comments.
 - **Why it matters:** Coverage is the most common form of the ratchet, and without a configured floor it decays
   invisibly, one untested branch at a time ([greenfield/README.md § 4.1
   Workflows](../../greenfield/README.md#41-workflows)).

@@ -414,7 +414,8 @@ The repository's owner MUST declare that the baseline matches the debt it descri
 - **Checks:** none (attested)
 
 ### REQ-SH-036 — Coverage floor
-A coverage threshold MUST be configured in the test runner's configuration.
+A coverage threshold MUST be configured in the test runner's configuration. Its value MUST hold a number other than zero,
+outside comments: a zero or commented-out threshold is not a floor.
 
 - **Phase:** 1
 - **Verification:** automated

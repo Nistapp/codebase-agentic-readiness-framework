@@ -148,7 +148,7 @@ so no one has to infer it from a suspicious verdict.
 | `BASE-01` | Baseline artifact exists | A | DEGRADER | A committed baseline or suppression file, or an equivalent documented mechanism | Implemented |
 | `BASE-02` | Current violation counts measured | B | DEGRADER | The audit counts violations with the repository's own configured tooling where possible, and records the method used | Implemented |
 | `BASE-03` | No-new-violations mechanism | B | DEGRADER | A committed ratchet — violation budget, suppression count, or comparison step | Implemented |
-| `BASE-04` | Coverage floor configured | A | DEGRADER | A coverage threshold exists in test-runner configuration, any `package.json`, or a JaCoCo floor in a Gradle or Maven build | Implemented |
+| `BASE-04` | Coverage floor configured | A | DEGRADER | A coverage threshold other than zero, outside comments, exists in test-runner configuration, any `package.json`, or a JaCoCo floor in a Gradle or Maven build | Implemented |
 
 ---
 
