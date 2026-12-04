@@ -464,7 +464,7 @@
       "file"
     ],
     "id": "greenfield/github/dependabot.yml",
-    "intent": "Dependency update automation for HYG-09; CI-05 lints it with the workflows.",
+    "intent": "Dependency update automation for HYG-09: weekly, minor and patch grouped, a 7-day cooldown and an open-PR limit for each ecosystem, with no target-branch beside the groups; CI-05 lints it with the workflows.",
     "origin": {
       "path": "greenfield/templates/github/dependabot.yml"
     },

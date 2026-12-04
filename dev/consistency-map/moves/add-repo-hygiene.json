@@ -266,7 +266,7 @@
     ],
     "id": "add-repo-hygiene/row-13",
     "intent": "HYG-09 reads the dependency-update config for each detected ecosystem.",
-    "note": "renovate.json instead where the repository uses Renovate or is not on GitHub.",
+    "note": "renovate.json instead where the repository uses Renovate or is not on GitHub. Default policy deps.update_policy=weekly-grouped: weekly version updates, minor and patch grouped into one pull request, a 7-day cooldown and an open-PR limit of 5; security-only, security-and-minor or all only on the owner's opt-out.",
     "origin": {
       "path": "implement/playbooks/add-repo-hygiene.md",
       "row": 13,

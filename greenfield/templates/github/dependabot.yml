@@ -1,4 +1,7 @@
 version: 2
+# Weekly version updates. Each ecosystem groups its minor and patch updates into one pull request; a major
+# update gets its own pull request. Every pull request goes to the default branch, which the setup steps make `dev`.
+# No entry sets `target-branch`: Dependabot would then drop the entry's `groups` for security updates.
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -9,8 +12,13 @@ updates:
     # usually caught and yanked first (zizmor: dependabot-cooldown).
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 10
-    target-branch: "dev"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -24,6 +32,13 @@ updates:
       day: "monday"
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "ci"
     labels:
@@ -37,6 +52,13 @@ updates:
       day: "monday"
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "ci"
     labels:

@@ -41,7 +41,7 @@ page and the pull request template: it fills their slots and removes whole secti
 | HYG-06 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-06--security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
 | HYG-07 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-07--changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written (Step 6) |
 | HYG-08 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-08--release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
-| HYG-09 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
+| HYG-09 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-09--dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the update policy: weekly and grouped with a cooldown and an open-PR limit by default, another only on the owner's ask (Step 8) |
 | HYG-10 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-10--license-present) | Verification only; the playbook never chooses a licence |
 | HYG-11 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-11--branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
 | HYG-13 | [13-hygiene-informational.md](../../audit/checks/13-hygiene-informational.md#hyg-13--contributing-rules-written) | Improves a `CONTRIBUTING` file that exists: for each missing item (a setup link, the gate and its CI line, the branch, commit and pull-request rules), proposes a line from the repository's facts and adds the ones the owner accepts (Step 9). The file itself is `HYG-05`'s |
@@ -80,7 +80,7 @@ observation.
 | `ci.branch_protection`, `ci.branch_protection_runbook` | The protected branches, the required check and approvals (Inputs 4); whether the rules are enforced or only recorded; who may change the setting |
 | `agents_md.release_tags` | `never-tag-or-release` means the release page says agents never tag |
 | `format.mass_reformat` | `no`: new Markdown only, no reformatting of existing pages |
-| `deps.update_policy` | `security-only` (default), `security-and-minor` or `all`: which pull requests the dependency-update tool opens (Step 8) |
+| `deps.update_policy` | `weekly-grouped` (default): weekly version updates, minor and patch grouped, a cooldown and an open-PR limit. `security-only`, `security-and-minor` or `all` only when the owner asks: which pull requests the dependency-update tool opens (Inputs 2, Step 8) |
 | `contributing.content` | `suggest` (default): propose each missing contributing item. `suggest-and-move`: also offer to move Git rules that live elsewhere into `CONTRIBUTING.md`. `skip`: leave the file as it is (Inputs 5, Step 9) |
 | `changelog.skeleton` | `yes` (default) or `no`: whether Step 6 writes the keep-a-changelog skeleton when no release tool writes the changelog and none exists (Inputs 6) |
 
@@ -110,8 +110,11 @@ is asked:
 
    The playbook never enables required code-owner review. It never edits the host's setting: GitHub's "Require
    review from Code Owners" or GitLab's "Code owner approval".
-   **Dependency updates (HYG-09).** When HYG-09 has an item, ask for `deps.update_policy` in the same batch; the
-   default is `security-only`. It is the owner's choice: the audit never marks a policy down.
+   **Dependency updates (HYG-09).** When HYG-09 has an item, show the update policy in the same batch. The default
+   is `deps.update_policy=weekly-grouped`: weekly version updates, the minor and patch updates of each ecosystem in
+   one pull request, a 7-day cooldown and at most 5 open pull requests (Step 8). Nothing is asked. Record
+   `security-only`, `security-and-minor` or `all` only when the owner asks for it, with the owner's words as the
+   reason. It is the owner's choice: the audit never marks a policy down.
 3. **SECURITY (HYG-06).** Ask for the mailbox and the response time. If the owner has not supplied them, write the
    document with the placeholder `TODO(owner)` where each value goes. The disclosure path by repository kind:
    - **Public repository:** GitHub private vulnerability reporting, plus the placeholder for a mailbox and a response
@@ -389,11 +392,34 @@ is asked:
      entry sets `target-branch`; security pull requests always go to the default branch. If `target-branch` names
      the default branch, delete the line. If it names another branch, do not change it: ask the owner whether to
      make that branch the default (a setting the playbook never edits) or to drop `ignore`/`groups` there.
-   - **Policy (`deps.update_policy`).** For Dependabot, `security-only` writes `open-pull-requests-limit: 0`
+   - **Policy (`deps.update_policy`).** The default is `weekly-grouped`. For Dependabot, each entry the playbook
+     writes gets `schedule: interval: "weekly"`, `cooldown: default-days: 7`, `open-pull-requests-limit: 5` and one
+     group for version updates:
+
+     ```yaml
+         groups:
+           minor-and-patch:
+             applies-to: version-updates
+             update-types: ["minor", "patch"]
+     ```
+
+     Each week, the minor and patch updates of an ecosystem come as one pull request; a major update comes as its
+     own. The cooldown matches zizmor's `dependabot-cooldown` rule (CI-05). The limit keeps the queue of open pull
+     requests short. An entry that exists keeps its own schedule, limit and groups; a change to it is a diff the
+     owner reviews. The group is one more reason to resolve the `target-branch` trap above first. For Renovate,
+     `weekly-grouped` extends the `schedule:weekly` and `group:allNonMajor` presets, and adds the cooldown and the
+     limit:
+
+     ```json
+     { "extends": ["config:recommended", "schedule:weekly", "group:allNonMajor"],
+       "minimumReleaseAge": "7 days", "prConcurrentLimit": 5 }
+     ```
+
+     The other values are the owner's opt-out. For Dependabot, `security-only` writes `open-pull-requests-limit: 0`
      (version updates off; security updates are a repository setting and an owner action), an `ignore` for
      `version-update:semver-major` (a major stays an advisory alert), a `security-fixes` group with
      `applies-to: security-updates`, and `cooldown: default-days: 7`. `security-and-minor` drops the limit and
-     keeps the major `ignore`; `all` drops both. The cooldown matches zizmor's `dependabot-cooldown` rule (CI-05).
+     keeps the major `ignore`; `all` drops both.
      For Renovate, `security-only` extends the `security:only-security-updates` preset and adds
      `minimumReleaseAge: "7 days"`:
 
@@ -485,7 +511,7 @@ One commit per file or concern. A check that already passes makes no commit.
 | 10 | Source-branch CI job (only for a two-branch model) | `HYG-11` | wiring |
 | 11 | Source-branch job in the release branch's required checks (same condition as 10) | `HYG-11` | config |
 | 12 | Branch-protection page | `HYG-11` | hand |
-| 13 | Dependency-update file | `HYG-09` | config |
+| 13 | Dependency-update file: weekly, minor and patch grouped, a 7-day cooldown, an open-PR limit (`deps.update_policy=weekly-grouped`, the default) | `HYG-09` | config |
 | 14 | Contributing items the owner accepted (only at `PARTIAL` or `FAIL`; one per item) | `HYG-13` | hand |
 | 15 | Git rules moved into `CONTRIBUTING.md`, with a link left behind (only on the owner's yes; one per source file) | `HYG-13` | hand |
 | 16 | A newly protected branch named in the `AGENTS.md` release sentence (after row 9, only for a branch it does not name) | - | hand |
@@ -526,7 +552,7 @@ reworded. A file that existed before the run shows only the diff the owner accep
 | HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |
 | HYG-07 | Launcher run; `git diff --stat` of the row 7 commit | Release tool: `PASS` once the release tool has committed the file; until then `FAIL` and the item is `partial`. No tool, `changelog.skeleton=yes` (default): the commit adds `CHANGELOG.md` and changes no other file; `PASS`. With `no`: no commit, and the preference recorded with the owner's words |
 | HYG-08 | `ls` for a document with `release` in its name; `diff` it against `greenfield/templates/RELEASE_PROCESS.md` | Present as prose, not only `release.yml`; each change fills a slot or removes a whole section the batch named; `PASS`. A repository that does not release: no page, and the item `skipped` in the owner's words |
-| HYG-09 | Launcher run; read each `updates:` entry | An entry per detected ecosystem, no `target-branch` beside `ignore` or `groups`; `PASS` |
+| HYG-09 | Launcher run; read each `updates:` entry (or the Renovate config) | An entry per detected ecosystem, no `target-branch` beside `ignore` or `groups`. With `weekly-grouped` (default), each new entry is weekly, with the `minor-and-patch` version-update group, `cooldown: default-days: 7` and `open-pull-requests-limit: 5`; Renovate extends `schedule:weekly` and `group:allNonMajor`. Another policy only with the owner's words recorded; `PASS` |
 | HYG-10 | `ls LICENSE*` | Present; `PASS` (verified, not added) |
 | HYG-11 | `python3 -m json.tool` on each `.github/rulesets/*.json`; launcher run | Each file parses; the source-branch job exists for a two-branch model; the page says "recorded, not enforced" where that is true; `PASS` (`PARTIAL` on GitLab without Terraform) |
 | HYG-13 | The engine's `HYG-13`; `grep -n -i 'ci\|branch\|commit' CONTRIBUTING.md` | A setup link, the gate with its CI line, and the branch, commit and pull-request rules; `PASS`, or `partial` with the missing items named |
@@ -589,6 +615,8 @@ python3 implement/tools/progress.py pref set security.disclosure <github-private
 python3 implement/tools/progress.py pref set contributing.content <suggest|suggest-and-move|skip> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set changelog.skeleton <yes|no> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set deps.update_policy <security-only|security-and-minor|all> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --commit <sha> --debt "what=contributing items missing (gate),count=1" --note "owner declined the line"
