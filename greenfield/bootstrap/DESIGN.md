@@ -246,5 +246,6 @@ Run against the live templates, scaffolding into `/tmp`, against the real npm re
 1. Node target for generated projects: 24 (current template `.nvmrc`) or 22 (this machine and agentic-tdd CI)?
 2. Should the generated `package.json` include `shx`, or drop the agent-copy script until a project needs it?
 3. Should the generated repo be scoped (`@nistapp/...`) by default, or unscoped unless `--org` is passed?
-4. Generated repo default branch: `dev` for work and `main` for production only (the recipe), or `main`
-   until the first release?
+4. Generated repo default branch: answered, `dev`. Every pull request, Dependabot's too, opens against it;
+   Release Please pins `main` with `target-branch`. `RELEASE_PROCESS.md` ("Repository Setup") and the
+   printed next steps give the `gh api` command, which the owner runs.

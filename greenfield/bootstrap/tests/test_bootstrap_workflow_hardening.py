@@ -24,13 +24,13 @@ from _bootstrap_support import IDENTITY, bootstrap, run_main
 from test_bootstrap_ci_gate import jobs
 from test_bootstrap_workflow_lint import permissions, step_value, steps
 
-#: The SHAs the owner looked up on 2026-12-03, and the ones this repository's own workflows pin for the same major.
+#: The SHAs this repository's own workflows pin, and the typos SHA looked up on 2026-12-03.
 OWNER_PINS = {
     "actions/checkout": ("3d3c42e5aac5ba805825da76410c181273ba90b1", "v7.0.1"),
     "actions/setup-node": ("949feb2413d6458794dcd2491c4babbbce0c15c1", "v7.1.0"),
     "dorny/paths-filter": ("0e4a8c6effa4802afeda77dc8d303f8176d7dfad", "v3.0.4"),
     "raven-actions/actionlint": ("3d39aea434753780c3b3d4a1a31c854b4dbf49d7", "v2.2.0"),
-    "googleapis/release-please-action": ("5c625bfb5d1ff62eadeeb3772007f7f66fdcf071", "v4.4.1"),
+    "googleapis/release-please-action": ("45996ed1f6d02564a971a2fa1b5860e934307cf7", "v5.0.0"),
     "actions/setup-python": ("6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "v7.1.0"),
     "actions/cache": ("55cc8345863c7cc4c66a329aec7e433d2d1c52a9", "v6.1.0"),
     "crate-ci/typos": ("7f9d0819ca1c008ade73f4b41fa9d258d48f605b", "v1.51.1"),

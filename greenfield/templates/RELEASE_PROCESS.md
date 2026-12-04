@@ -153,9 +153,10 @@ flowchart TD
 One-time settings, applied via `gh api` (or the GitHub UI):
 
 ```bash
-# Use 'main' as the default branch.
+# Use 'dev' as the default branch: pull requests, Dependabot's among them, open against it.
+# Release Please pins 'main' itself (target-branch in release-and-sync.yml).
 gh api -X PATCH repos/<org>/<project> \
-  -f default_branch=main
+  -f default_branch=dev
 
 # Delete PR head branches automatically once merged.
 gh api -X PATCH repos/<org>/<project> \
