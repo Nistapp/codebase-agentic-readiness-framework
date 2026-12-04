@@ -169,7 +169,13 @@ Engine           `BASE-04`. Reads test-runner configuration directly for a cover
                  `jacocoTestCoverageVerification` task with a `minimum`, or a Maven `pom.xml` whose
                  `jacoco-maven-plugin` runs the `check` goal with a `<minimum>` (Gradle `//` comments and
                  XML comments are stripped first). An app's own build or manifest therefore counts in a
-                 repository with an app per folder. A configured threshold is `PASS`. A threshold stated only in
+                 repository with an app per folder. Comment lines never count. These are `#` and `;`
+                 lines in the Python configs, `//` lines and `/* */` blocks that start a line in
+                 JavaScript and Gradle files, and XML comments. A floor is a threshold whose value holds
+                 a number other than zero. A string in a JavaScript value (a Jest path key) is not a
+                 number. A floor is `PASS`. A threshold whose value holds no number (a variable) is `PARTIAL`.
+                 A threshold whose every number is zero never fails, so it is `FAIL`, even beside prose.
+                 A threshold stated only in
                  prose (`AGENTS.md`/`CLAUDE.md`/`README.md`/`CONTRIBUTING.md`, matched by a pattern
                  for "coverage ... threshold/minimum/floor" or a bare percentage near the word
                  "coverage") is `PARTIAL`. Neither, with a recognised ecosystem, is `FAIL`. Distrust a
@@ -180,9 +186,13 @@ Method           automated
 Look for         The test-runner's own coverage configuration keys, read directly, not inferred from the
                  test framework's mere presence; failing that, the four entry documents' prose for a
                  stated threshold.
-Rubric           PASS: a coverage threshold is configured in test-runner configuration.
+Rubric           PASS: a coverage threshold with a number other than zero is configured in test-runner
+                 configuration, outside comments.
+                 PARTIAL: a configured threshold holds no number (a variable or an environment read).
+                 The audit cannot tell that it is not zero.
                  PARTIAL: a coverage threshold is described in prose only, in one of the four entry
                  documents, with no matching test-runner configuration.
+                 FAIL: every configured threshold is zero, so no drop fails the gate.
                  FAIL: no coverage threshold is configured and none is documented in prose, and the
                  repository has a recognised ecosystem.
                  NOT_APPLICABLE: never.
@@ -190,13 +200,16 @@ Rubric           PASS: a coverage threshold is configured in test-runner configu
                  coverage floor cannot be ruled out.
 Evidence to cite A `file` evidence item citing the config file and the matched key (`pyproject.toml:
                  fail_under`, `vitest.config.ts: thresholds`, `build.gradle:
-                 jacocoTestCoverageVerification`), or, for `PARTIAL`, the entry document and
-                 the matched line of prose.
+                 jacocoTestCoverageVerification`), or, for prose, the entry document and
+                 the matched line of prose. A zero threshold or one with no number cites the config file
+                 that holds it.
 Absence proof    A FAIL cites `<repository>` as the evidence that no threshold-bearing config key, and no
                  prose statement in any of the four entry documents, was found.
 Remediation      `add-baselines-and-ratchet`. Configure a coverage floor
                  for the test runner (`coverage.fail_under`, `--cov-fail-under`, `coverageThreshold`,
                  a vitest/jest `thresholds` block, or a JaCoCo `minimum`) so a drop fails the gate.
+                 Write it as a number: the measured coverage, rounded down to a whole percent. A zero
+                 floor or a commented-out one does not count.
 Pitfalls         A coverage percentage mentioned in prose as a historical fact ("we're at 80% today") is
                  not the same as a stated floor ("coverage must stay above 80%") — the prose pattern this
                  engine matches is deliberately loose, so read the surrounding sentence before trusting a

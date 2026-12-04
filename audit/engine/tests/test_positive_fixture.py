@@ -40,11 +40,11 @@ IN_REPO_SCAFFOLDER = REPO_ROOT / "greenfield" / "bootstrap" / "bootstrap.py"
 #: this checkout's templates, not its own default.
 TEMPLATES = REPO_ROOT / "greenfield" / "templates"
 
-#: The IDX checks assert properties of the operator's harness and index store, not repository
-#: content: a freshly generated scaffold in a temporary directory carries no project-level MCP
-#: config and no persistent index. They are exercised against constructed stores in
-#: ``packs/idx/test_idx_pack.py``, so the content fixture does not assert them.
-ENVIRONMENT_SCOPED = frozenset({"IDX-01", "IDX-02", "IDX-03"})
+#: ``IDX-02`` and ``IDX-03`` assert properties of the operator's index store, not repository content:
+#: a freshly generated scaffold in a temporary directory has no persistent index. They are exercised
+#: against constructed stores in ``packs/idx/test_idx_pack.py``, so the content fixture does not
+#: assert them. ``IDX-01`` is asserted: the scaffold commits a project-level ``.mcp.json``.
+ENVIRONMENT_SCOPED = frozenset({"IDX-02", "IDX-03"})
 
 
 def locate_scaffolder() -> Path:
@@ -100,6 +100,32 @@ class PositiveFixtureTests(unittest.TestCase):
         # `SEC-04` needs a secret scanner in a hook or in CI: the scaffold runs secretlint through lint-staged in the
         # pre-commit hook and through `npm run secrets` in ci.yml, so a PARTIAL or UNKNOWN here is a defect too.
         self.assertEqual(verdicts["SEC-04"], "PASS")
+
+        # `IDX-01` passes only on a project-level registration (ruleset 2026-12-03.2): the scaffold's committed
+        # `.mcp.json` names codebase-memory-mcp, whatever the machine's user-level config says.
+        self.assertEqual(verdicts["IDX-01"], "PASS")
+
+        # `DOC-02` needs the plain-language and form sections of the style guide (ruleset 2026-12-04.1): the
+        # scaffold's `docs/STYLE_GUIDE.md` holds "§ 8 Plain Language" and "§ 3.1 Form follows content".
+        self.assertEqual(verdicts["DOC-02"], "PASS")
+
+        # `HYG-06` fails a security policy that holds placeholder text (ruleset 2026-12-04.2). It is unscored, but the
+        # scaffold's `SECURITY.md` must still pass: the scaffolder fills the owner's email, or drops the email line when
+        # it knows none, and the private vulnerability reporting channel needs no value.
+        self.assertEqual(verdicts["HYG-06"], "PASS")
+
+        # `HYG-08` reads the release documents for numbered steps, a versioning rule and who releases (ruleset
+        # 2026-12-04.3). It is unscored, but the scaffold's `RELEASE_PROCESS.md` holds all three, so it must pass.
+        self.assertEqual(verdicts["HYG-08"], "PASS")
+
+        # `BASE-04` passes only on a threshold other than zero in active configuration (ruleset 2026-12-04.4): the
+        # scaffold's `vitest.config.ts` holds thresholds of 80 and 75, on from the first commit.
+        self.assertEqual(verdicts["BASE-04"], "PASS")
+
+        # `TOOL-05` passes only when a wired hook runs a check (ruleset 2026-12-04.5): the scaffold's
+        # `.husky/pre-commit` runs lint-staged, whose `package.json` block runs secretlint and Biome, and
+        # `.husky/commit-msg` runs commitlint.
+        self.assertEqual(verdicts["TOOL-05"], "PASS")
 
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")

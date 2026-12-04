@@ -172,25 +172,39 @@ Pitfalls         A `CONTRIBUTING` section embedded inside `README.md` rather tha
 Why it matters   A vulnerability should have a documented, private way to be reported, not left to
                   whatever channel the reporter happens to try first.
 Severity         COSMETIC
-Engine           `HYG-06`. Any file at the root, under `.github/`, or under `docs/` whose basename starts
-                 with `security` and is either a bare name or carries a document suffix is `PASS`. None
-                 found is `FAIL`.
+Engine           `HYG-06`. The evidence is a repository-level file whose basename starts with `security`.
+                 It is a bare name or carries a document suffix. With more than one, the first in path
+                 order is read. It is `PASS` when no line holds a placeholder, and `FAIL` when one does.
+                 Case does not matter. These are placeholders:
+                 - the whole word `todo`, `tbd` or `fixme`, so `TODO(owner)` counts and `todos` does not;
+                 - the phrase `placeholder`, `lorem ipsum` or `fill this in`;
+                 - a template slot such as `<your-email>`, `[your email]` or `<insert contact>`, but not
+                   the text of a Markdown link;
+                 - an address at `example.com`, `example.org` or `example.net`.
+                 Present but unreadable (binary or oversized) is `UNKNOWN`. None found is `FAIL`.
 Method           automated
 Look for         Any repository-level file whose basename starts with `security` and is a bare name or a
-                 document-suffixed file.
-Rubric           PASS: at least one `SECURITY`-prefixed document exists at a repository-level location.
+                 document-suffixed file. In the first one, look for a line that holds a placeholder.
+Rubric           PASS: a `SECURITY`-prefixed document exists at a repository-level location and holds no
+                 placeholder (see Engine).
                  PARTIAL: not used by this check.
-                 FAIL: no `SECURITY`-prefixed document exists.
+                 FAIL: no `SECURITY`-prefixed document exists, or the one read still holds a
+                 placeholder. The implement recipe writes `TODO(owner)` for each value the owner has
+                 not supplied, and that counts.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the document path found, for PASS.
-Absence proof    A FAIL states that no repository-level file has a basename starting with `security`
-                 and a recognised document form.
+                 UNKNOWN when: the document exists but cannot be read as text (binary or oversized).
+Evidence to cite A `file` evidence item citing the document path found, for PASS. For a placeholder FAIL,
+                 the path and the line, which the summary quotes.
+Absence proof    A FAIL for "no SECURITY document" states that no repository-level file has a basename
+                 starting with `security` and a recognised document form. A placeholder FAIL names the
+                 line and the placeholder.
 Remediation      `add-repo-hygiene`
 Pitfalls         Do not confuse this with `SEC-01`–`SEC-04` (the scored `SECURITY HYGIENE` family in
-                 [`12-security-hygiene.md`](12-security-hygiene.md)): `HYG-06` only checks whether a
-                 disclosure policy document exists, unscored; it says nothing about tracked secrets, ignore
-                 coverage or a secret scanner.
+                 [`12-security-hygiene.md`](12-security-hygiene.md)). `HYG-06` is unscored. It checks
+                 that a disclosure policy exists and is filled in. It says nothing about tracked secrets,
+                 ignore coverage or a secret scanner. A placeholder `FAIL` closes only when the owner
+                 supplies the value. Never fill a mailbox or a response time for the owner to turn it
+                 green.
 
 ## HYG-07 — CHANGELOG present and recent
 
@@ -234,24 +248,38 @@ Pitfalls         An abandoned repository with no commits in two years reads `FAI
 Why it matters   Whoever cuts the next release should be following a written process, not reconstructing
                   it from whoever did it last time's memory.
 Severity         COSMETIC
-Engine           `HYG-08`. A text or Markdown document whose basename contains `release` is `PASS`. A CI
-                 workflow file named `release.yml` is **not** a document and does not count — the engine
-                 distinguishes a described process from an automated one. None found is `FAIL`.
+Engine           `HYG-08`. The engine reads every text or Markdown document whose basename contains
+                 `release`. It looks for the three items of a release-process page, outside fenced code:
+                 - the steps that cut a release: two or more numbered steps;
+                 - how the version is chosen: `semver`, Semantic Versioning or CalVer named, or the
+                   word version beside major, minor, patch, bump or Conventional Commits on one line;
+                 - who releases: a maintainer, a release manager, or the words "who releases".
+                 An item counts in any of the documents. All three is `PASS`, one or two `PARTIAL`,
+                 none `FAIL`. A CI workflow file named `release.yml` is **not** a document and does not
+                 count. The engine distinguishes a described process from an automated one. No
+                 document is `FAIL`.
 Method           automated
 Look for         Any repository-level document-suffixed file whose basename contains `release`, excluding
-                 CI workflow files.
-Rubric           PASS: at least one text/Markdown document whose name contains `release` exists.
-                 PARTIAL: not used by this check.
-                 FAIL: no such document exists (a `release.yml` CI workflow alone does not satisfy it).
+                 CI workflow files. In each one, look for the three items.
+Rubric           PASS: the release documents hold numbered release steps, a versioning rule and who
+                 releases.
+                 PARTIAL: they hold one or two of the items.
+                 FAIL: no such document exists, or the documents hold none of the items. A
+                 release-notes page that only lists versions fails. A `release.yml` CI workflow alone
+                 does not satisfy it.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the release document path found, for PASS.
-Absence proof    A FAIL states that no document (as opposed to a CI workflow file) whose name contains
-                 `release` exists at a repository-level location.
+                 UNKNOWN when: documents exist but none can be read as text (binary or oversized).
+Evidence to cite For PASS, the path and line of each item, which the summary quotes. For PARTIAL or FAIL,
+                 the lines of the items found and each document read.
+Absence proof    A FAIL for "no release document" states that no document (as opposed to a CI workflow
+                 file) whose name contains `release` exists at a repository-level location. A PARTIAL or
+                 a content FAIL names each missing item.
 Remediation      `add-repo-hygiene`
 Pitfalls         A repository automating its release entirely through `.github/workflows/release.yml`,
                  with no page describing the process in prose, is a correct `FAIL` — automation is not
                  documentation, and the two checks (this one and `HYG-09`) read different evidence.
+                 The greenfield `RELEASE_PROCESS.md` holds the three items. A page started from it
+                 keeps them unless a whole section that holds one is removed.
 
 ## HYG-09 — Dependency update automation configured
 

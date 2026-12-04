@@ -36,6 +36,7 @@ FIXTURES: dict[str, tuple[str, str]] = {
     "base-02-no-count": ("BASE-02", "PARTIAL"),
     "base-03-no-ratchet": ("BASE-03", "FAIL"),
     "base-04-no-coverage-floor": ("BASE-04", "FAIL"),
+    "base-04-zero-floor": ("BASE-04", "FAIL"),
 }
 
 

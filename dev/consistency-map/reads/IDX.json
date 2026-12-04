@@ -5,7 +5,7 @@
     "constants": [
       "audit.rules.checks.idx:_PROJECT_CONFIGS"
     ],
-    "note": "Each config is kept when Inventory.has finds its name at any depth but read by its exact root path, so a nested-only copy reads as unreadable (UNKNOWN). Three user configs under $HOME are read too, unless --no-user-config, and Claude Code's ~/.claude.json is parsed: its top-level mcpServers or the projects entry of this checkout's path.",
+    "note": "Each config is kept when Inventory.has finds its name at any depth but read by its exact root path, so a nested-only copy reads as unreadable (UNKNOWN). Three user configs under $HOME are read too, unless --no-user-config, and Claude Code's ~/.claude.json is parsed: its top-level mcpServers or the projects entry of this checkout's path. Only a project config passes; a registration found only at user level is PARTIAL.",
     "source": "engine",
     "what": {
       "kind": "phrase",

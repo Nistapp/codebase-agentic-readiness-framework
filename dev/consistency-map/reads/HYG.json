@@ -86,12 +86,22 @@
     ]
   },
   {
-    "binding": "file",
+    "binding": "line",
     "check": "HYG-06",
-    "note": "The base name starts with security, any case, and has a doc suffix or none.",
+    "note": "The base name starts with security, any case, and has a doc suffix or none. The first such file in path order is read. It fails on a placeholder in any line: the whole word todo, tbd or fixme in any case (so TODO(owner) counts), placeholder, lorem ipsum, fill this in, a slot such as <your-email>, [your email] or <insert contact>, or an address at example.com, example.org or example.net.",
     "source": "engine",
     "what": {
-      "kind": "exists"
+      "kind": "word-list",
+      "text": [
+        "todo",
+        "tbd",
+        "fixme",
+        "placeholder",
+        "lorem ipsum",
+        "fill this in",
+        "<your ...>",
+        "@example.com"
+      ]
     },
     "where": [
       {
@@ -124,12 +134,12 @@
     ]
   },
   {
-    "binding": "file",
+    "binding": "line",
     "check": "HYG-08",
-    "note": "The lower-case base name holds release and ends with a doc suffix, so a release.yml workflow never counts.",
+    "note": "The lower-case base name holds release and ends with a doc suffix, so a release.yml workflow never counts. Every such file is read, outside fenced code: (a) two or more numbered steps; (b) a line that names semver, Semantic Versioning or CalVer, or holds version beside major, minor, patch, bump or Conventional Commits; (c) a line that names a maintainer, a release manager or says who releases.",
     "source": "engine",
     "what": {
-      "kind": "exists"
+      "kind": "phrase"
     },
     "where": [
       {

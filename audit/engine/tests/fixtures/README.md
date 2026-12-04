@@ -114,6 +114,7 @@ fixtures/
   exec-ok/                   the smallest node repository passing every EXEC check (needs git)
   doc-01-empty/              docs/ present, no markdown page      -> DOC-01 PARTIAL
   doc-02-no-style-guide/     docs/ present, no STYLE_GUIDE.md     -> DOC-02 FAIL
+  doc-02-no-plain-language-or-form/ doc-nav-ok with a named STYLE_GUIDE.md that has no plain-language or form section -> DOC-02 PARTIAL
   doc-02-ok-claude-md-fallback/ no AGENTS.md; CLAUDE.md names docs/STYLE_GUIDE.md -> DOC-02 PASS
   doc-03-tracked-artefacts/  artefacts/ ignored but force-added (needs git) -> DOC-03 FAIL
   ignore-ok-nested-gitignore/ `artefacts/.gitignore` holds `*` and re-includes itself and its README (needs git) -> DOC-03, CON-03 PASS (ADR-0009)
@@ -137,6 +138,7 @@ fixtures/
   tool-05-unwired-hooks/     .husky/ present but never referenced   -> TOOL-05 PARTIAL
   tool-05-husky-helpers-only/ only husky's own `.husky/_/husky.sh`, no hook -> TOOL-05 FAIL
   tool-05-githooks-helpers-only/ only `.githooks/lib/common.sh`, which git never runs as a hook -> TOOL-05 FAIL
+  tool-05-noop-hooks/        `core.hooksPath hooks` wired, its pre-commit only guards the branch and prints -> TOOL-05 FAIL
   tool-06-no-commit-rule/    wired hooks, no commit-message rule    -> TOOL-06 FAIL
   tool-06-local-only-commit-rule/  commit-msg hook, no CI step     -> TOOL-06 PARTIAL
   tool-06-ci-only-commit-rule/     PR-title check in CI, no hook   -> TOOL-06 PARTIAL
@@ -158,6 +160,7 @@ fixtures/
   base-02-no-count/          baseline + tooling, no numeric budget    -> BASE-02 PARTIAL
   base-03-no-ratchet/        baseline committed but never compared    -> BASE-03 FAIL
   base-04-no-coverage-floor/ ratchet present, no coverage threshold   -> BASE-04 FAIL
+  base-04-zero-floor/        vitest thresholds all zero, an 80 commented out -> BASE-04 FAIL
   base-ok/                   baseline + budget + ratchet + floor      -> BASE-01…04 PASS
   con-01-names-existing-paths/ the "Do Not Do" section names `docs/`, which exists -> CON-01 PASS
   con-01-names-missing-paths/  it names `legacy/` and `*.bak`, which match nothing    -> CON-01 PARTIAL
@@ -170,6 +173,8 @@ fixtures/
   con-02-specs-are-not-tests/ `specs/` holds feature specifications, `tests/` is named -> CON-02 PASS
   con-03-artefacts-not-ignored/ artefacts/ present, no ignore rule      -> CON-03 FAIL
   hyg-01-placeholder-readme/ README is a TODO stub                      -> HYG-01 FAIL
+  hyg-06-placeholder-security/ SECURITY.md still holds TODO(owner) for the mailbox and the response time -> HYG-06 FAIL
+  hyg-08-release-notes-only/ RELEASE_NOTES.md lists versions only: no steps, no versioning rule, no releaser -> HYG-08 FAIL
   hyg-09-uncovered-ecosystem/ package.json, a Dependabot file with only a pip entry -> HYG-09 PARTIAL
   hyg-09-target-branch-trap/ the npm entry sets target-branch and ignore -> HYG-09 PARTIAL
   hyg-10-no-license/         real README, no LICENSE at the root         -> HYG-10 FAIL
@@ -177,6 +182,7 @@ fixtures/
   hyg-13-thin-contributing/  CONTRIBUTING.md with no setup pointer, gate or workflow rules -> HYG-05 PASS, HYG-13 FAIL
   hyg-minimal/               no hygiene artifacts at all                 -> HYG-01…10 FAIL, HYG-11 and HYG-13 UNKNOWN
   idx-01-no-mcp-config/      package.json, no code-index server registered in any harness config -> IDX-01 FAIL
+  idx-01-user-level-only/    package.json, no project config; its test seeds a user-level opencode.json naming the server -> IDX-01 PARTIAL (FAIL without the seeded HOME)
   idx-02-no-index/           opencode.json registers the server; the isolated HOME holds no index store -> IDX-02, IDX-03 UNKNOWN (machine-local)
   stack-dotnet/              a .csproj with nullable on, global.json pinning the SDK, Program.cs, no packages.lock.json (needs git) -> EXEC-01, NAV-01, NAV-02, TOOL-03 PASS; EXEC-02 FAIL
   stack-dotnet-locked/       stack-dotnet plus one PackageReference and the tracked root packages.lock.json that records it (needs git) -> EXEC-01, EXEC-02, NAV-01, NAV-02, TOOL-03 PASS

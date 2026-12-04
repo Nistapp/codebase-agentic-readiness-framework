@@ -13,8 +13,11 @@ Implemented here: `DOC-01` … `DOC-05`. What each check reads, what makes a `PA
   ambiguous one. `docs/` present with no markdown at all is `PARTIAL`. ``UNKNOWN`` is never used:
   the directory either has markdown or it does not.
 * **DOC-02** — `docs/STYLE_GUIDE.md` present is the primary evidence; the entry instruction file
-  naming it (the same reference `AGT-03` reads) is the second half. Present and named is `PASS`;
-  present but unnamed is `PARTIAL`; absent is `FAIL`. `AGT-03` is **not** required to have passed.
+  naming it (the same reference `AGT-03` reads) is the second half. The guide must also hold the
+  plain-language and the form sections (:data:`SECTIONS`), each by a heading or by a link to the section
+  that holds the rules. Present, named and holding both is `PASS`; present but unnamed, or missing a
+  section, is `PARTIAL`; absent is `FAIL`. Named but unreadable is ``UNKNOWN``: its sections cannot be
+  seen. `AGT-03` is **not** required to have passed.
 * **DOC-03** — `artefacts/` (or `artifacts/`) present and matched by an ignore rule, with no tracked
   member, is `PASS`. No scratch directory in the inventory is `PASS` ("no scratch directory in
   use"). Present but unmatched by any ignore rule is `FAIL` — that half is knowable without git.
@@ -42,9 +45,11 @@ from audit.rules.checks.doc import doc_01, doc_02, doc_03, doc_04, doc_05
 from audit.rules.checks.doc._shared import _outcome as _outcome, _has_exact as _has_exact
 from audit.rules.checks.doc.doc_01 import check_doc01 as check_doc01
 from audit.rules.checks.doc.doc_02 import (
+    SECTIONS as SECTIONS,
     STYLE_GUIDE as STYLE_GUIDE,
     _instruction_text as _instruction_text,
     check_doc02 as check_doc02,
+    missing_sections as missing_sections,
 )
 from audit.rules.checks.doc.doc_03 import (
     _SCRATCH_ROOTS as _SCRATCH_ROOTS,

@@ -33,8 +33,12 @@ What each check reads and what makes it `UNKNOWN` rather than `FAIL`:
   Dependency-Scanning template. Dependabot and Renovate do not count (``HYG-09``). Local and CI ⇒ `PASS`; one of
   the two ⇒ `PARTIAL`; neither ⇒ `FAIL`. Whether the CI job runs on pull requests is not read.
 * **TOOL-05** — a wired hook chain: `.pre-commit-config.yaml`, `lefthook.yml`, a declared
-  `core.hooksPath`, or `.husky/` referenced by a `prepare`/install script. Present but unwired ⇒
-  `PARTIAL`.
+  `core.hooksPath`, or `.husky/` referenced by a `prepare`/install script, **and** a hook in it that runs a
+  check (`tool_05` reads the pre-commit hooks, the lefthook `run`, `script` and `scripts:` entries of a git hook
+  stage, and the hook files straight in the `core.hooksPath` folder or the referenced `.husky/`). A wired chain
+  whose hooks run no check (empty, or only print, exit, test or read the branch) ⇒ `FAIL`. A wired chain with no
+  readable check where a lefthook `extends`/`remotes` or a `core.hooksPath` set from a variable cannot be read ⇒
+  `UNKNOWN`. Present but unwired ⇒ `PARTIAL`.
 * **TOOL-06** — a commit-message rule in two places. Locally: a commitlint config, a `commit-msg` hook, or an
   equivalent pre-commit/lefthook stage. In CI: a workflow line that runs a commit-message linter (commitlint,
   commitizen's `cz check`, gitlint, the pre-commit or lefthook `commit-msg` stage), a pull-request title check, a

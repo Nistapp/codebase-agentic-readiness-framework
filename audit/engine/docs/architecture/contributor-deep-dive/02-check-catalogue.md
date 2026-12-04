@@ -56,7 +56,7 @@ prohibitions section now.)
 
 | ID | Check | Tier | Sev | Evidence rule | Status |
 |---|---|---|---|---|---|
-| `IDX-01` | `codebase-memory-mcp` registered for this repository | A | BLOCKER | A project- or user-level MCP config names the server and the target path | Implemented |
+| `IDX-01` | `codebase-memory-mcp` registered for this repository | A | BLOCKER | A project-level MCP config names the server; a user-level or local-scope registration alone is `PARTIAL` | Implemented |
 | `IDX-02` | An index exists for this checkout | A | BLOCKER | The index store contains a project whose root path resolves to the target | Implemented |
 | `IDX-03` | Index freshness | C | DEGRADER | Indexed git SHA equals target `HEAD`; probe only | Implemented |
 
@@ -98,7 +98,7 @@ so no one has to infer it from a suspicious verdict.
 | ID | Check | Tier | Sev | Evidence rule | Status |
 |---|---|---|---|---|---|
 | `DOC-01` | `docs/` exists | A | DEGRADER | Directory present with at least one markdown file | Implemented |
-| `DOC-02` | `docs/STYLE_GUIDE.md` exists | A | DEGRADER | File present; `AGT-03` must reference it | Implemented |
+| `DOC-02` | `docs/STYLE_GUIDE.md` exists | A | DEGRADER | File present and named by the instruction file; it holds a plain-language and a form section, each by heading or by link | Implemented |
 | `DOC-03` | `artefacts/` exists and is ignored | B | DEGRADER | Directory present and matched by an ignore rule; contents not tracked | Implemented |
 | `DOC-04` | ADR directory and index | A | COSMETIC | An ADR directory exists with an index listing its files | Implemented |
 | `DOC-05` | Docs are readable | B | COSMETIC | The prose under `docs/`: at most 10% of sentences over 25 words (20 in a numbered step), at most 1 vague word per 1,000 words, and a Mermaid block on each explanation or tutorial page ⇒ `PASS`; over 25% long ⇒ `FAIL`; else `PARTIAL`; under 10 sentences, or under 20% common English function words ⇒ `UNKNOWN` | Implemented |
@@ -124,7 +124,7 @@ so no one has to infer it from a suspicious verdict.
 | `TOOL-02` | Linter configured | B | DEGRADER | A linter config file and a resolvable read-only verb | Implemented |
 | `TOOL-03` | Type checker configured | A | DEGRADER | Language-appropriate strict configuration (`tsconfig`, `mypy`/`pyright`, `global.json` nullable settings, etc.) | Implemented |
 | `TOOL-04` | Dependency / security scan verb | A | DEGRADER | A resolvable verb performing a dependency-audit check, and a CI step that runs one | Implemented |
-| `TOOL-05` | Local hook chain active | B | DEGRADER | Hook manager configured and wired (`core.hooksPath`, `.pre-commit-config.yaml`, `lefthook.yml`) | Implemented |
+| `TOOL-05` | Local hook chain active | B | DEGRADER | Hook manager configured and wired (`core.hooksPath`, `.pre-commit-config.yaml`, `lefthook.yml`), and a wired hook runs a check, not only an echo, an exit or a branch read | Implemented |
 | `TOOL-06` | Commit convention enforced | A | COSMETIC | A commit-message rule runs in a local `commit-msg` stage and in CI | Implemented |
 | `TOOL-07` | Local guard against commits to a protected branch | B | COSMETIC | A wired `pre-commit` or `commit-msg` hook refuses a commit on each branch the declared rules protect | Implemented |
 
@@ -148,7 +148,7 @@ so no one has to infer it from a suspicious verdict.
 | `BASE-01` | Baseline artifact exists | A | DEGRADER | A committed baseline or suppression file, or an equivalent documented mechanism | Implemented |
 | `BASE-02` | Current violation counts measured | B | DEGRADER | The audit counts violations with the repository's own configured tooling where possible, and records the method used | Implemented |
 | `BASE-03` | No-new-violations mechanism | B | DEGRADER | A committed ratchet — violation budget, suppression count, or comparison step | Implemented |
-| `BASE-04` | Coverage floor configured | A | DEGRADER | A coverage threshold exists in test-runner configuration, any `package.json`, or a JaCoCo floor in a Gradle or Maven build | Implemented |
+| `BASE-04` | Coverage floor configured | A | DEGRADER | A coverage threshold other than zero, outside comments, exists in test-runner configuration, any `package.json`, or a JaCoCo floor in a Gradle or Maven build | Implemented |
 
 ---
 
@@ -228,9 +228,9 @@ pattern is *named* when it stands in a code span of the section. The audit also 
 | `HYG-03` | Pull-request template present | A | Present | Implemented |
 | `HYG-04` | Issue templates present | A | At least one present | Implemented |
 | `HYG-05` | CONTRIBUTING present | A | Present | Implemented |
-| `HYG-06` | SECURITY present | A | Present | Implemented |
+| `HYG-06` | SECURITY present | A | Present, and free of placeholder text such as `TODO(owner)` or `<your-email>` | Implemented |
 | `HYG-07` | CHANGELOG present and recent | A | Present and dated recently | Implemented |
-| `HYG-08` | Release process documented | A | A release document exists | Implemented |
+| `HYG-08` | Release process documented | A | A release document exists and holds numbered release steps, a versioning rule and who releases | Implemented |
 | `HYG-09` | Dependency update automation configured | A | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |
 | `HYG-10` | License present | A | A license file exists | Implemented |
 | `HYG-11` | Branch protection declared as code | B | Protection declared by configuration-as-code where the provider allows (ruleset files, the Settings app, Terraform), plus a source-branch check for a two-branch model | Implemented |

@@ -102,9 +102,18 @@ def _claude_user_registration(path: Path, target) -> tuple[bool | None, str]:
 
 
 def check_idx01(*, spec, target, inventory, stack, components, session) -> CheckOutcome:
+    """PASS only on a project-level registration; a user-level or local-scope one alone is PARTIAL.
+
+    A project-level config is committed with the repository, so every clone and every contributor's agent reaches the
+    index. A user-level config (or Claude Code's local scope in ``~/.claude.json``) registers the server on one
+    machine only, so it is reported, but as ``PARTIAL`` (ruleset ``2026-12-03.2``).
+    """
     present: list[str] = []
     named: list[str] = []
+    user_named: list[str] = []
+    user_paths: list[str] = []
     unreadable: list[str] = []
+    user_unreadable: list[str] = []
 
     for rel in _PROJECT_CONFIGS:
         if not inventory.has(rel):
@@ -124,9 +133,10 @@ def check_idx01(*, spec, target, inventory, stack, components, session) -> Check
         present.append(label)
         text = _read_user(path)
         if text is None:
-            unreadable.append(label)
+            user_unreadable.append(label)
         elif SERVER_NAME in text:
-            named.append(f"{label} (user)")
+            user_named.append(f"{label} (user)")
+            user_paths.append(label)
 
     if session.user_config:
         claude = Path.home() / _CLAUDE_USER_CONFIG
@@ -136,9 +146,10 @@ def check_idx01(*, spec, target, inventory, stack, components, session) -> Check
             present.append(label)
             registered, scope = _claude_user_registration(claude, target)
             if registered is None:
-                unreadable.append(label)
+                user_unreadable.append(label)
             elif registered:
-                named.append(f"{label} ({scope})")
+                user_named.append(f"{label} ({scope})")
+                user_paths.append(label)
 
     if not present:
         return _outcome(
@@ -154,17 +165,40 @@ def check_idx01(*, spec, target, inventory, stack, components, session) -> Check
                     "no MCP configuration names codebase-memory-mcp for this repository",
                     Verdict.FAIL,
                     [Evidence("<repository>")],
-                    "Register the server in a project config (for example `opencode.json`) or a user config "
-                    "(`~/.config/opencode/opencode.json`).",
+                    "Register the server in a project config committed with the repository (for example "
+                    "`.mcp.json` or `opencode.json`).",
                 )
             ],
         )
 
     if named:
-        return _outcome(spec, Verdict.PASS, f"{SERVER_NAME} registered in: {', '.join(sorted(named))}")
+        return _outcome(spec, Verdict.PASS, f"{SERVER_NAME} registered in: {', '.join(sorted(named + user_named))}")
 
     if unreadable:
         return _unknown(spec, f"MCP configuration found but could not be read: {', '.join(sorted(unreadable))}")
+
+    if user_named:
+        where = ", ".join(sorted(user_named))
+        return _outcome(
+            spec,
+            Verdict.PARTIAL,
+            f"{SERVER_NAME} registered only at user level: {where}; no project-level config names it",
+            [
+                _finding(
+                    spec,
+                    "reach the index from every clone of this repository",
+                    f"{SERVER_NAME} is registered only in a user-level config ({where}), which reaches this machine "
+                    "alone; no project-level config committed with the repository names it",
+                    Verdict.PARTIAL,
+                    [Evidence(path) for path in sorted(user_paths)],
+                    f"Commit a project-level config that names {SERVER_NAME} (for example `.mcp.json`), so a fresh "
+                    "clone and every contributor's agent reach the index.",
+                )
+            ],
+        )
+
+    if user_unreadable:
+        return _unknown(spec, f"MCP configuration found but could not be read: {', '.join(sorted(user_unreadable))}")
 
     return _outcome(
         spec,
@@ -196,6 +230,7 @@ def reads():
             "Each config is kept when Inventory.has finds its name at any depth but read by its exact root "
             "path, so a nested-only copy reads as unreadable (UNKNOWN). Three user configs under $HOME are "
             "read too, unless --no-user-config, and Claude Code's ~/.claude.json is parsed: its top-level "
-            "mcpServers or the projects entry of this checkout's path."
+            "mcpServers or the projects entry of this checkout's path. Only a project config passes; a "
+            "registration found only at user level is PARTIAL."
         ),
     )

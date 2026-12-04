@@ -43,7 +43,7 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `BLOCKER` · scored · engine check · fixed by [`register-index`](implement-master.md#register-index)
 
-- **Passes when:** a readable project- or user-level config names `codebase-memory-mcp`.
+- **Passes when:** a readable project-level config, committed with the repository, names `codebase-memory-mcp`.
 - **Why it matters:** Every later check and playbook assumes an agent can reach the index; without registration an agent
   has no way to discover that one should exist ([`docs/framework/phased-approach.md` § Phase 1: Agentic
   Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
@@ -213,7 +213,8 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `DEGRADER` · scored · engine check · fixed by [`establish-docs-contract`](implement-master.md#establish-docs-contract)
 
-- **Passes when:** `docs/STYLE_GUIDE.md` exists and the instruction file names it.
+- **Passes when:** `docs/STYLE_GUIDE.md` exists, the instruction file names it, and it holds a plain-language section
+  and a form section, by heading or by link.
 - **Why it matters:** Agents need authoring rules they can cite instead of restating per page, or rules get restated and
   drift ([greenfield/README.md § 5.2 Templates & Guides](../../greenfield/README.md#52-templates--guides)).
 
@@ -391,7 +392,8 @@ Can an agent run one command that formats, lints, type-checks and tests, and tru
 [`add-hooks-and-commit-rules`](implement-master.md#add-hooks-and-commit-rules)
 
 - **Passes when:** a hook chain is wired (`.pre-commit-config.yaml`, `lefthook.yml`/`.yaml`, `core.hooksPath`, or a
-  referenced `.husky/`).
+  referenced `.husky/`), and one of its hooks runs a check, such as a format or lint step, a secret scan or a
+  commit-message check.
 - **Why it matters:** Enforcement must exist where an agent actually works, not only downstream in CI; a rule that lives
   only in CI is a rule an agent cannot honour before it commits ([greenfield/README.md § 2.3 Git
   Hooks](../../greenfield/README.md#23-git-hooks--husky--lint-staged--commitlint)).
@@ -511,7 +513,8 @@ Can an agent run one command that formats, lints, type-checks and tests, and tru
 `DEGRADER` · scored · engine check · fixed by
 [`add-baselines-and-ratchet`](implement-master.md#add-baselines-and-ratchet)
 
-- **Passes when:** a coverage threshold is configured in test-runner configuration.
+- **Passes when:** a coverage threshold with a number other than zero is configured in test-runner configuration,
+  outside comments.
 - **Why it matters:** Coverage is the most common form of the ratchet, and without a configured floor it decays
   invisibly, one untested branch at a time ([greenfield/README.md § 4.1
   Workflows](../../greenfield/README.md#41-workflows)).
@@ -808,7 +811,8 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 `COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
-- **Passes when:** at least one `SECURITY`-prefixed document exists at a repository-level location.
+- **Passes when:** a `SECURITY`-prefixed document exists at a repository-level location and holds no placeholder (see
+  Engine).
 - **Why it matters:** A vulnerability should have a documented, private way to be reported, not left to whatever channel
   the reporter happens to try first.
 
@@ -824,7 +828,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 `COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
-- **Passes when:** at least one text/Markdown document whose name contains `release` exists.
+- **Passes when:** the release documents hold numbered release steps, a versioning rule and who releases.
 - **Why it matters:** Whoever cuts the next release should be following a written process, not reconstructing it from
   whoever did it last time's memory.
 

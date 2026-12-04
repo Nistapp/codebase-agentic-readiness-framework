@@ -7,7 +7,7 @@
     ],
     "id": "register-index/row-1",
     "intent": "The project-level MCP config that IDX-01 reads for the codebase-memory-mcp entry, also under --no-user-config.",
-    "note": "For an IDX-01 finding or the baseline item baseline.mcp-json (implement/baseline.json), applied by default unless the owner opts out at triage, also when IDX-01 passed on a user-level config. An existing .mcp.json gets the one entry added in its mcpServers object; no other server or key is removed, reordered or rewritten, and no user-level config is touched.",
+    "note": "For an IDX-01 finding or the baseline item baseline.mcp-json (implement/baseline.json), applied by default unless the owner opts out at triage, also when a user-level config registers the server. An existing .mcp.json gets the one entry added in its mcpServers object; no other server or key is removed, reordered or rewritten, and no user-level config is touched.",
     "origin": {
       "path": "implement/playbooks/register-index.md",
       "row": 1,

@@ -19,7 +19,7 @@ score from falling.
 | Phase-1 score | **0.9192** |
 | Date | 2026-12-03 |
 | Engine | `python-agentic-audit` 0.4.2 |
-| Ruleset | `2026-12-03.1` (hash `32f3d3f01faa1771`) |
+| Ruleset | `2026-12-04.5` (hash `32f3d3f01faa1771`) |
 | Applicable checks | 76 (61 scoreable) |
 | Findings | 2: one DEGRADER, one COSMETIC |
 | Scope | the whole repository except `artefacts/` and `dist/`; the walk skips git-ignored folders such as the agent worktrees under `.claude/worktrees/`; no user-level configuration read |
@@ -67,8 +67,19 @@ The checks added since all pass:
 
 The Ruleset row above names the current revision. The score, the counts and the verdict table on this page are
 still those of the 2026-11-20 report, which has no `SEC-04`. With `SEC-04`, ruleset `2026-12-03.1` reads 77
-applicable checks (62 scoreable), 70 of them `PASS`, and scores the repository 0.9242. The tables change when the
-report is next regenerated (see [Keep it true](#keep-it-true)).
+applicable checks (62 scoreable), 70 of them `PASS`, and scores the repository 0.9242. Ruleset `2026-12-03.2`
+moves no verdict here: "`IDX-01` codebase-memory-mcp registered" now passes only on a project-level config, and the
+committed `.mcp.json` is one. Ruleset `2026-12-04.1` moves no verdict here either: "`DOC-02` docs/STYLE_GUIDE.md
+exists" now needs a plain-language section and a form section, and `docs/STYLE_GUIDE.md` has both (§ 3 and § 5).
+Ruleset `2026-12-04.2` moves no verdict here: "`HYG-06` SECURITY present" now fails a security policy that holds
+placeholder text, and `SECURITY.md` holds none. Ruleset `2026-12-04.3` moves no verdict here: "`HYG-08` Release
+process documented" now needs numbered release steps, a versioning rule and who releases. `RELEASE_PROCESS.md`
+holds all three. Ruleset `2026-12-04.4` moves no verdict here: "`BASE-04` Coverage floor configured" now passes
+only on a threshold other than zero that no comment hides, and `.coveragerc` holds `fail_under = 92`. Ruleset
+`2026-12-04.5` moves no verdict here: "`TOOL-05` Local hook chain active" now passes only when a wired hook runs a
+check, and `lefthook.yml` runs `make format-check`, the secrets scan and the commit-message check. The tables change
+when the report is next regenerated (see
+[Keep it true](#keep-it-true)).
 
 The score was 0.6762 on 2026-11-05, before the repository adopted the Phase 1 requirements it asks of others
 (see the [changelog](../../audit/CHANGELOG.md) and the engine's

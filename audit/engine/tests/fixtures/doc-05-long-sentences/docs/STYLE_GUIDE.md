@@ -4,7 +4,11 @@ The canonical authoring rules for this repository, which every contributor and e
 
 Each page should open with a paragraph that explains to the reader what the page is about, who it was written for, and what they will be able to do once they have read it from the start to the end.
 
+## Form follows content
+
 When a procedure is described, the steps that the reader is expected to follow should be written in the order in which they are carried out, with each step stated in a sentence of its own.
+
+## Plain language
 
 Sentences that run on for a long time, joining several ideas with commas and conjunctions, are harder for a new engineer to follow than short sentences that each state a single fact about the system.
 

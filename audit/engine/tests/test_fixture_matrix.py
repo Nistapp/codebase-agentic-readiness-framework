@@ -129,11 +129,15 @@ FORCE_ADD: dict[str, str] = {
 #: Fixtures whose verdict depends on machine-local state; run with an isolated HOME and store.
 NEEDS_ISOLATED_ENV = frozenset({"idx-01-no-mcp-config", "idx-02-no-index"})
 
-#: Fixtures that are not part of the check matrix and are exercised by their own structural test.
-#: Currently empty: git cannot store an empty directory, so the empty-repository case is built at
+#: Fixtures that are not part of the check matrix and are exercised by their own dedicated test.
+#: The empty-repository case is not here: git cannot store an empty directory, so it is built at
 #: runtime by ``test_empty_directory_reports_nothing_and_does_not_crash``. Add a name here only
-#: alongside a dedicated test.
-NOT_IN_MATRIX: dict[str, str] = {}
+#: alongside a dedicated test. ``idx-01-user-level-only`` needs a seeded ``HOME``, which this matrix
+#: and the eval generator (always ``--no-user-config``) do not give.
+NOT_IN_MATRIX: dict[str, str] = {
+    "idx-01-user-level-only": "packs/idx/test_idx_pack.py::IdxFixtureTests "
+    "(a user-level config alone is IDX-01 PARTIAL)",
+}
 
 #: Positive fixtures whose union must cover every scoreable check. ``tst-03``/``tst-05`` are not
 #: "ok" fixtures but are the only checked-in fixtures where TST-03/TST-04 pass, so they complete

@@ -16,7 +16,7 @@ Normative. These are the requirements a repository meets to complete Phase 1 (Ag
 ## Discovery and index
 
 ### REQ-SH-001 — Index server registered
-The repository MUST be registered with `codebase-memory-mcp` in a project-level or user-level MCP configuration.
+The repository MUST be registered with `codebase-memory-mcp` in a project-level MCP configuration that it commits. A user-level registration alone reaches one machine only, so it meets this requirement in part.
 
 - **Phase:** 1
 - **Verification:** automated
@@ -189,7 +189,7 @@ The repository MUST have a `docs/` directory that contains at least one Markdown
 - **Checks:** DOC-01
 
 ### REQ-SH-017 — Style guide
-`docs/STYLE_GUIDE.md` MUST exist.
+`docs/STYLE_GUIDE.md` MUST exist and MUST hold a plain-language section and a form section ("Form follows content"), each as its own rules or as a link to the section that holds them.
 
 - **Phase:** 1
 - **Verification:** automated
@@ -317,7 +317,9 @@ see [decision 0003](decisions/0003-dependency-scan-verb.md).
 - **Checks:** TOOL-04
 
 ### REQ-SH-031 — Local hook chain
-The repository MUST wire a local Git hook chain, through a hook manager or `core.hooksPath`.
+The repository MUST wire a local Git hook chain, through a hook manager or `core.hooksPath`. A hook of the chain
+MUST run a check, such as a format or lint step, a secret scan or a commit-message check. An empty hook, or one
+that only prints, exits or reads the branch, runs no check.
 
 - **Phase:** 1
 - **Verification:** automated
@@ -414,7 +416,8 @@ The repository's owner MUST declare that the baseline matches the debt it descri
 - **Checks:** none (attested)
 
 ### REQ-SH-036 — Coverage floor
-A coverage threshold MUST be configured in the test runner's configuration.
+A coverage threshold MUST be configured in the test runner's configuration. Its value MUST hold a number other than zero,
+outside comments: a zero or commented-out threshold is not a floor.
 
 - **Phase:** 1
 - **Verification:** automated

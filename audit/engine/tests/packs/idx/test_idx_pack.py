@@ -24,6 +24,9 @@ import support  # noqa: E402
 
 IDX_CHECKS = ("IDX-01", "IDX-02", "IDX-03")
 
+#: A user-level opencode config that names the server.
+USER_CONFIG = '{"mcp": {"codebase-memory-mcp": {}}}'
+
 
 def write_store(store: Path, roots: list[str]) -> Path:
     """Build a SQLite store with a ``projects`` table holding one row per root."""
@@ -45,6 +48,24 @@ class IdxFixtureTests(unittest.TestCase):
     def test_idx01_fails_when_no_mcp_config_exists(self):
         with tempfile.TemporaryDirectory() as home:
             report = support.run_audit(support.fixture("idx-01-no-mcp-config"), env={"HOME": home})
+        self.assertEqual(support.verdicts(report)["IDX-01"], "FAIL")
+
+    def test_idx01_is_partial_when_only_a_user_level_config_names_the_server(self):
+        # The fixture commits no MCP config; the isolated HOME holds a user-level one that names the server. It
+        # reaches one machine only, so the check is PARTIAL, not PASS (ruleset 2026-12-03.2).
+        with tempfile.TemporaryDirectory() as home:
+            support.write(Path(home), ".config/opencode/opencode.json", USER_CONFIG)
+            report = support.run_audit(support.fixture("idx-01-user-level-only"), env={"HOME": home})
+        self.assertEqual(support.verdicts(report)["IDX-01"], "PARTIAL")
+        check = next(c for c in report["checks"] if c["id"] == "IDX-01")
+        self.assertIn("registered only at user level", check["summary"])
+        (finding,) = [f for f in report["findings"] if f["check"] == "IDX-01"]
+        self.assertEqual(finding["verdict"], "PARTIAL")
+        self.assertIn("`.mcp.json`", finding["remediation"])
+
+    def test_idx01_user_level_only_fixture_fails_without_the_seeded_home(self):
+        with tempfile.TemporaryDirectory() as home:
+            report = support.run_audit(support.fixture("idx-01-user-level-only"), env={"HOME": home})
         self.assertEqual(support.verdicts(report)["IDX-01"], "FAIL")
 
     def test_idx02_unknown_when_store_cannot_be_located(self):
@@ -101,11 +122,27 @@ class IdxRegistrationTests(unittest.TestCase):
             report = self._scan({"opencode.json": '{"mcp": {"codebase-memory-mcp": {}}}'}, {"HOME": home})
         self.assertEqual(support.verdicts(report)["IDX-01"], "PASS")
 
-    def test_user_config_naming_the_server_passes(self):
+    def test_user_config_alone_naming_the_server_is_partial(self):
+        # Ruleset 2026-12-03.2: before, a user-level config alone passed.
         with tempfile.TemporaryDirectory() as home:
-            support.write(Path(home), ".config/opencode/opencode.jsonc", '{"mcp": {"codebase-memory-mcp": {}}}')
+            support.write(Path(home), ".config/opencode/opencode.jsonc", USER_CONFIG)
             report = self._scan({"README.md": "# repo\n"}, {"HOME": home})
+        self.assertEqual(support.verdicts(report)["IDX-01"], "PARTIAL")
+
+    def test_a_project_config_beside_a_user_config_passes_and_names_both(self):
+        with tempfile.TemporaryDirectory() as home:
+            support.write(Path(home), ".config/opencode/opencode.jsonc", USER_CONFIG)
+            report = self._scan({".mcp.json": '{"mcpServers": {"codebase-memory-mcp": {}}}'}, {"HOME": home})
         self.assertEqual(support.verdicts(report)["IDX-01"], "PASS")
+        summary = next(c for c in report["checks"] if c["id"] == "IDX-01")["summary"]
+        self.assertIn(".mcp.json (project)", summary)
+        self.assertIn("(user)", summary)
+
+    def test_an_unreadable_project_config_beside_a_user_registration_is_unknown(self):
+        with tempfile.TemporaryDirectory() as home:
+            support.write(Path(home), ".config/opencode/opencode.jsonc", USER_CONFIG)
+            report = self._scan({"README.md": "# repo\n", "nested/opencode.json": "{}"}, {"HOME": home})
+        self.assertEqual(support.verdicts(report)["IDX-01"], "UNKNOWN")
 
     def test_config_without_the_server_is_partial(self):
         with tempfile.TemporaryDirectory() as home:
@@ -126,7 +163,8 @@ class NoUserConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report = self._scan(Path(tmp))
             expected = str(Path(tmp) / ".config" / "opencode" / "opencode.jsonc")
-        self.assertEqual(support.verdicts(report)["IDX-01"], "PASS")
+        # A user-level registration alone is PARTIAL since ruleset 2026-12-03.2; it was PASS.
+        self.assertEqual(support.verdicts(report)["IDX-01"], "PARTIAL")
         self.assertEqual(report["provenance"]["user_config"], {"read_allowed": True, "paths_read": [expected]})
 
     def test_with_the_flag_nothing_under_home_is_read(self):

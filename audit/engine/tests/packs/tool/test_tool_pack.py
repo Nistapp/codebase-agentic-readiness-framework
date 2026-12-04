@@ -32,6 +32,7 @@ FIXTURES: dict[str, tuple[str, str]] = {
     "tool-04-make-security-no-audit": ("TOOL-04", "PARTIAL"),
     "tool-04-local-only-audit": ("TOOL-04", "PARTIAL"),
     "tool-05-unwired-hooks": ("TOOL-05", "PARTIAL"),
+    "tool-05-noop-hooks": ("TOOL-05", "FAIL"),
     "tool-06-no-commit-rule": ("TOOL-06", "FAIL"),
     "tool-06-local-only-commit-rule": ("TOOL-06", "PARTIAL"),
     "tool-06-ci-only-commit-rule": ("TOOL-06", "PARTIAL"),
@@ -79,7 +80,8 @@ class ToolInlineTests(unittest.TestCase):
         report = self._scan(
             {
                 "package.json": '{"scripts": {"prepare": "git config core.hooksPath .githooks"}}',
-                ".githooks/pre-commit": "#!/bin/sh\n",
+                # Since ruleset 2026-12-04.5 an empty hook is no check, so the hook runs one.
+                ".githooks/pre-commit": "#!/bin/sh\nnpx eslint .\n",
             }
         )
         self.assertEqual(support.verdicts(report)["TOOL-05"], "PASS")
@@ -105,7 +107,7 @@ class ToolInlineTests(unittest.TestCase):
         report = self._scan(
             {
                 "scripts/setup.sh": "#!/bin/sh\ngit config core.hooksPath .githooks\n",
-                ".githooks/pre-commit": "#!/bin/sh\n",
+                ".githooks/pre-commit": "#!/bin/sh\nnpx eslint .\n",
             }
         )
         self.assertEqual(support.verdicts(report)["TOOL-05"], "PASS")

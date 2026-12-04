@@ -138,7 +138,7 @@ required flag rather than a silent default.
 | `--name` | target dir name (validated against npm naming rules) | Package name; scoped if `--org` is given. |
 | `--org` | none | npm scope, e.g. `nistapp` → `@nistapp/<name>`. |
 | `--description` | placeholder | `package.json` description. |
-| `--author`, `--email` | from `git config` | `package.json` author and `CODEOWNERS`/`SECURITY.md` substitution. |
+| `--author`, `--email` | from `git config` | `package.json` author and `CODEOWNERS`/`SECURITY.md` substitution. With no email, `SECURITY.md` drops its email line and names only private vulnerability reporting. |
 | `--github-owner` | from `git config user.name` | `CODEOWNERS`, workflow URLs. |
 | `--cli` / `--lib` | `--lib` | `--cli` adds `bin` + `src/cli/index.ts`; `--lib` is exports-only. |
 | `--templates <path>` | `greenfield/templates/` beside this folder, or `AGENTIC_BOOTSTRAP_TEMPLATES` | Template source override. |

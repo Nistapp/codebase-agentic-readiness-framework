@@ -26,11 +26,15 @@
   {
     "binding": "file",
     "check": "DOC-02",
-    "note": "The exact path docs/STYLE_GUIDE.md, never a suffix match. The entry file (the DOC-02 module's own reader) must hold STYLE_GUIDE.md on any line, else PARTIAL.",
+    "note": "The exact path docs/STYLE_GUIDE.md, never a suffix match. The entry file (the DOC-02 module's own reader) must hold STYLE_GUIDE.md on any line, else PARTIAL. The guide must hold each phrase as whole words, in any case, in a heading or in the # fragment of a link target, outside fenced blocks and code spans, else PARTIAL; a guide named but unreadable is UNKNOWN.",
     "source": "engine",
-    "threshold": "present and named",
+    "threshold": "present, named, and holding both sections",
     "what": {
-      "kind": "exists"
+      "kind": "phrase",
+      "text": [
+        "plain language",
+        "form follows content"
+      ]
     },
     "where": [
       {

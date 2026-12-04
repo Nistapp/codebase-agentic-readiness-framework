@@ -498,7 +498,7 @@
   {
     "binding": "file",
     "check": "TOOL-05",
-    "note": "A hook-manager file at any depth, or core.hooksPath in any manifest, config, script, CI or build file (glob **), is wired; .husky/ is wired only when a root package.json script names husky. With no hook chain, the FAIL cites the runner manifests that the runner resolver finds.",
+    "note": "A hook-manager file at any depth, or core.hooksPath in any manifest, config, script, CI or build file (glob **), is wired; .husky/ is wired only when a root package.json script names husky. A wired chain passes only when a hook runs a check: a pre-commit hook other than no-commit-to-branch and the meta hooks, a lefthook run or script or a name under scripts in a git hook stage, or a command of a hook file straight in the core.hooksPath folder or .husky/. Printing (a here-document body included), a variable, an exit, a test, husky's helper and a branch read are no check; lint-staged counts only when a lint-staged file exists or a package.json lint-staged command counts. With no hook chain, the FAIL cites the runner manifests that the runner resolver finds.",
     "source": "engine",
     "what": {
       "kind": "exists"
@@ -527,6 +527,54 @@
       {
         "path": "**",
         "scope": "glob"
+      },
+      {
+        "path": "package.json",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc.json",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc.yaml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc.yml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc.mjs",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc.cjs",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".lintstagedrc.js",
+        "scope": "any-depth"
+      },
+      {
+        "path": "lint-staged.config.js",
+        "scope": "any-depth"
+      },
+      {
+        "path": "lint-staged.config.mjs",
+        "scope": "any-depth"
+      },
+      {
+        "path": "lint-staged.config.cjs",
+        "scope": "any-depth"
+      },
+      {
+        "path": "lint-staged.config.ts",
+        "scope": "any-depth"
       },
       {
         "path": "package.json",
