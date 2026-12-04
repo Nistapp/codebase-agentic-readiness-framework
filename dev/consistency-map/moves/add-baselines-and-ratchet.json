@@ -366,5 +366,49 @@
       "BASE-01",
       "SEC-02"
     ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-baselines-and-ratchet/row-18",
+    "mode": "add",
+    "note": "Adds a local scan-count compare command beside the scan verb, such as security:compare, that runs the compare script on the scan entries of the counts file only. Not with scan.count_compare=report.",
+    "origin": {
+      "path": "implement/playbooks/add-baselines-and-ratchet.md",
+      "row": 18,
+      "step": "Step 4"
+    },
+    "to": [
+      "package.json",
+      "Makefile",
+      "Taskfile.yml"
+    ],
+    "touches": [
+      "CMD-04",
+      "BASE-03"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-baselines-and-ratchet/row-19",
+    "note": "Adds a blocking CI step that runs the scan-count compare command, in a job the merge gate's needs lists (an edit of the existing needs list), with the counts file named; the report-only scan job stays outside needs. Not with scan.count_compare=report.",
+    "origin": {
+      "path": "implement/playbooks/add-baselines-and-ratchet.md",
+      "row": 19,
+      "step": "Step 4"
+    },
+    "to": [
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "BASE-03",
+      "CI-04"
+    ]
   }
 ]

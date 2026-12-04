@@ -71,6 +71,7 @@ MANDATORY_FILES = (
     ".env.example",
     ".nvmrc",
     ".secretlintrc.json",
+    "_typos.toml",
     "biome.json",
     "commitlint.config.js",
     "tsconfig.json",
@@ -98,6 +99,7 @@ MANDATORY_FILES = (
     "src/core/interfaces.ts",
     "src/core/index.ts",
     "scripts/docs-prose.mjs",
+    "scripts/docs-links.mjs",
     "artefacts/.gitkeep",
     "specs/.gitkeep",
 )

@@ -73,7 +73,8 @@ Full playbook: [`define-command-surface.md`](../../implement/playbooks/define-co
 
 The repository has a formatter, a linter, a type checker in its strictest practical mode and a dependency
 scan, each configured in a committed file and reachable through its verb, adopted so that today's code keeps
-`check` green and existing debt is counted, recorded and cannot grow.
+`check` green and existing debt is counted, recorded and cannot grow. By default a spelling check runs too, locally
+and as a blocking CI step, so a new misspelling fails the merge.
 
 | Check | What the playbook does |
 |---|---|
@@ -92,6 +93,8 @@ scan, each configured in a committed file and reachable through its verb, adopte
 - Do not put a failing strict check inside `check` without the owner's recorded agreement.
 - Do not overwrite, reorder or extend an existing `.editorconfig`, and do not write one value that differs from
   the formatter's.
+- Do not add a misspelling to the spell checker's word list to get green. Do not run `spell:fix` on the whole
+  tree without the owner's yes.
 
 Full playbook: [`configure-quality-tools.md`](../../implement/playbooks/configure-quality-tools.md).
 
@@ -189,8 +192,9 @@ Full playbook: [`env-inventory-and-secrets.md`](../../implement/playbooks/env-in
 
 The gate an agent runs locally is the gate CI runs. CI calls the same verbs (`check`, and `security` where it
 exists), every scan or test step either blocks the merge or says in its name that it is report-only with its debt
-recorded, and a committed record shows which CI job the platform requires before a merge. The secret scanner scans
-the full tree in CI and blocks the merge on a new hit.
+recorded, and a committed record shows which CI job the platform requires before a merge. A report-only scan's
+count is guarded too: by default a scan-count compare blocks the merge when the count rises. The secret scanner
+scans the full tree in CI and blocks the merge on a new hit.
 
 | Check | What the playbook does |
 |---|---|
@@ -277,7 +281,10 @@ floor needs the owner, and is recorded as described in [Continue on error](../..
 - No coverage floor above today's measured number, and no floor taken from a run known to misreport.
 - No upgrade of a tool or runner only to get its native baseline format, without the owner.
 - No agent edit that raises a count or lowers a floor; no script that rewrites a baseline or floor by itself.
-- No new member of `check` for a ratchet; it goes in `format:check`.
+- No new member of `check` for a ratchet; it goes in `format:check`. The scan-count compare is the one exception:
+  it needs the network, so it is its own command and CI step, never part of `check`.
+- No `continue-on-error` on the scan-count compare, and no compare inside the report-only scan's step. Only
+  the owner's `scan.count_compare=report` leaves a rise unblocked.
 - Do not start or stop services outside the repository's own scripts, unless the person asks for that exact
   action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 
@@ -290,7 +297,8 @@ Full playbook: [`add-baselines-and-ratchet.md`](../../implement/playbooks/add-ba
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
 checked. New pages start from the page templates in `docs/templates/`. Terms have one page, a glossary that the
-instruction file's writing rules link. Scratch work stays out of version control. Structural traps (very large
+instruction file's writing rules link. A broken relative link fails a CI job that runs on every pull request,
+and the merge gate needs that job. Scratch work stays out of version control. Structural traps (very large
 files, binaries) are listed, not moved.
 
 | Check | What the playbook does |
@@ -324,6 +332,8 @@ files, binaries) are listed, not moved.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
+- Do not check external links in the blocking link step, and do not edit an owner's link to make it pass without
+  the owner's yes.
 - Do not rename the merge-gate job, or drop a job from its `needs`, when the docs job joins it.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one

@@ -7,8 +7,9 @@
 
 The gate an agent runs locally is the gate CI runs. CI calls the same verbs (`check`, and `security` where it
 exists), every scan or test step either blocks the merge or says in its name that it is report-only with its debt
-recorded, and a committed record shows which CI job the platform requires before a merge. The secret scanner scans
-the full tree in CI and blocks the merge on a new hit.
+recorded, and a committed record shows which CI job the platform requires before a merge. A report-only scan's
+count is guarded too: by default a scan-count compare blocks the merge when the count rises. The secret scanner
+scans the full tree in CI and blocks the merge on a new hit.
 
 ## Checks resolved
 
@@ -34,7 +35,8 @@ the full tree in CI and blocks the merge on a new hit.
   at that one pin. It never pins a scanner of its own.
 - Preferences read, when present: `ci.edits_authorised` (a `no` or a scoped value limits which files may change;
   honour the exact scope), `ci.image_scan_debt`, `scanner.choice`, `format.mass_reformat`, `layout.command_runner`,
-  `lint.mode`, `security.verb`, `ci.workflow_linter`, `hooks.manager`, `scanner.secrets`, `deps.tool_manifest`.
+  `lint.mode`, `security.verb`, `ci.workflow_linter`, `hooks.manager`, `scanner.secrets`, `deps.tool_manifest`,
+  `scan.count_compare`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a step already fixed or a wrapper already calling the verb
   makes a finding stale; re-read the workflow on the current integration branch.
 
@@ -52,6 +54,10 @@ the full tree in CI and blocks the merge on a new hit.
 2. **Scan policy.** Per scan step: blocking now, or report-only with recorded debt (see Continue on error). The
    default is "real scan, blocking where it can be, visibly report-only where debt exists". Making everything
    blocking at once turns CI red until the debt is cleared; leaving a placeholder green is not allowed.
+   By default a report-only scan still gets a blocking scan-count compare (`scan.count_compare=block`). A rise
+   in its count per severity fails the merge. Its baseline is the measured count, and it only goes down. The
+   baselines theme asks this and adds the compare
+   ([`add-baselines-and-ratchet`](add-baselines-and-ratchet.md), Inputs 5). The owner opts out only by asking.
 3. **Scanner.** Use the existing one or the `scanner.choice` preference. For a lockfile scan offer OSV-Scanner
    (v2.7.0, 2026-10-12, binary) or the ecosystem's own audit command. Currency checked 2026-10-31 (GitHub
    releases API); re-check when applied. Not a new third-party `uses:` action without owner approval: call the
@@ -117,12 +123,17 @@ the full tree in CI and blocks the merge on a new hit.
      the finding count to the job summary. The count and a review date are committed in the repository. They go
      in the step's row of the CI doc (step 3), or stay in the comment `configure-quality-tools` wrote beside the
      step. The state file records them too, but a later audit cannot see it.
+   - That count is the scan's baseline: the measured count, which only goes down. With
+     `scan.count_compare=block` (the default), a scan-count compare guards it. The compare runs as a blocking
+     step in a job the merge gate's `needs` lists, never in the report-only job. It fails when a count rises.
+     [`add-baselines-and-ratchet`](add-baselines-and-ratchet.md) adds it with the counts file (its step 4). The
+     scan step itself stays report-only while the findings exist; at zero it blocks, inside `needs`.
    - A blocking scan with debt uses an ignore list with a reason and an expiry per entry, so the gate blocks on
      new findings only.
    - Do not weaken a gate that already blocks.
 5. **Merge gate.** The aggregate job (the one the platform requires) lists every blocking job in `needs`, runs
-   `if: always()`, and fails on anything but success or skipped. A report-only job stays outside `needs`. Do not
-   rename the job; a rename silently un-requires it.
+   `if: always()`, and fails on anything but success or skipped. A report-only job stays outside `needs`; the
+   job that runs its scan-count compare is inside. Do not rename the job; a rename silently un-requires it.
 6. **Branch-protection record (CI-04).** Commit a short page in `docs/` (or the repository's CI doc): mechanism,
    required check name, up-to-date setting, bypass actors, the date the owner confirmed, and the exact read-only
    command that re-checks it. If the platform cannot enforce a required check (plan limitation), the page says
@@ -186,7 +197,8 @@ Lessons from the multi-app Node application (IR07.3):
   `continue-on-error` keeps it out of the gate. The script writes the counts per severity to
   `GITHUB_STEP_SUMMARY` when it is set; test that locally with `GITHUB_STEP_SUMMARY=/tmp/x.md`. An image scan
   needs Docker and the built image, so its first count comes from the pull request's own CI run, not from the
-  session.
+  session. The scan-count compare reruns the audit in its own job inside the merge gate's `needs`, so a rise in
+  a count blocks while the audit step stays report-only.
 - A finding's second clause can be stale while the first stands (here: the test flag already defaulted to on).
   Mark the clause stale in the item's note; do not rewrite the finding.
 - A README table row you add counts against any Markdown lint baseline. Keep new rows under the line limit and put
@@ -200,7 +212,7 @@ Lessons from the multi-app Node application (IR07.3):
 | 2 | Wrapper calls the local verb (only with wrappers) | `CI-02` | wiring |
 | 3 | Workflow steps run the verbs; CI-only steps named so | `CI-02`, `CI-03` | wiring |
 | 4 | CI doc lists the CI-only steps | `CI-03` | hand |
-| 5 | Real scans for placeholders; report-only names on debt steps (only when needed) | `CI-04` | wiring |
+| 5 | Real scans for placeholders; report-only names on debt steps, each with its measured count and review date committed beside it (only when needed) | `CI-04` | wiring |
 | 6 | Scan ignore list, a reason and expiry per entry (only for a blocking scan with debt) | `CI-04` | config |
 | 7 | Merge gate: `needs`, `if: always()`, the result check | `CI-04` | wiring |
 | 8 | Branch-protection record | `CI-04` | hand |
@@ -211,15 +223,17 @@ Lessons from the multi-app Node application (IR07.3):
 | 13 | Local `secrets` target: the secret scanner at its one pin over the full tree (only when no local command runs it; not with `scanner.secrets=none`) | `CI-02`, `SEC-02` | wiring |
 | 14 | Secret-scan CI step that calls the `secrets` target, blocking, in the merge gate's `needs` (not with `scanner.secrets=none`) | `CI-03`, `CI-04`, `SEC-02`, `SEC-04` | wiring |
 
-Commits 13 and 14 write no version: the pin stays where the secrets theme put it.
+Commits 13 and 14 write no version: the pin stays where the secrets theme put it. The scan-count compare that
+guards a report-only scan is a commit of the baselines theme (its rows 18 and 19), not of this one.
 
 ## Continue on error
 
 - Existing scan findings: counted once with the real scan. They are recorded as debt on the item (`partial`) with
   count, mechanism (ignore file or report-only step) and review date. A report-only step's count and review date
-  are also committed in the repository (step 4). The step cannot get worse: a blocking scan fails on new findings; a
-  report-only step prints the count so a rise is visible. Never mass-fix, suppress or raise an ignore list without
-  a reason and expiry per entry.
+  are also committed in the repository (step 4). The step cannot get worse: a blocking scan fails on new findings.
+  A report-only step's count is guarded by the scan-count compare, which blocks the merge when the count rises.
+  Only with the owner's `scan.count_compare=report` does the step only print the count. Never mass-fix, suppress
+  or raise an ignore list without a reason and expiry per entry.
 - Local verbs that are ratchets or report-only (T1) stay so in CI.
 - The secret scan fails on a hit that is not in the baseline file: the step stays blocking. Hand the path and
   line to the owner; never print the value. A hit enters the baseline file only with the owner's yes.
@@ -234,6 +248,7 @@ Commits 13 and 14 write no version: the pin stays where the secrets theme put it
 | CI-02 | Read each CI step and wrapper; run the wrapper locally | Every verb CI runs is the local verb with the same arguments; local run is green |
 | CI-03 | `grep -n "continue-on-error\|\|\| true" .github/workflows/*.yml scripts/ci/*.sh` plus the step list | Every CI-only step is named so and listed in the CI doc |
 | CI-04 | The same grep; the job summary of a CI run; the branch-protection record | No swallowed gating command. Every non-blocking step says report-only, and the repository holds its count and review date. The record names the required check, or says protection cannot be enforced |
+| CI-04 (scan count) | After the baselines theme: the scan-count compare step, its job and the merge gate's `needs`; the report-only scan step | The compare step blocks, and its job is in `needs`; the scan step says report-only and stays outside `needs`. With `scan.count_compare=report`, no compare step |
 | SEC-02 (CI) | Run the `secrets` target in a clean worktree; read the CI step and the merge gate's `needs` | The scan exits 0 with the baseline file and fails on a fake token added in a scratch worktree; the step blocks; the scanner version is written in the tool manifest only |
 | SEC-04 | Re-run the audit's `SEC-04` | `PASS`, and its summary names the scanner and the workflow |
 | CI-05 | Run the local workflow-lint command; read the CI steps | Both linters (actionlint and zizmor, unless the owner opted out to one) run locally and in CI and are clean on the edited workflows; the engine reads CI-05 `PASS` |

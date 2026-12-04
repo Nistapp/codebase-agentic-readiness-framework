@@ -37,6 +37,8 @@
     "security": "npm audit --audit-level=high",
     "secrets": "secretlint --secretlintignore .gitignore \"**/*\"",
     "lint:workflows": "actionlint && zizmor --offline .github",
+    "spell": "typos",
+    "spell:fix": "typos --write-changes",
     "check:fix": "biome check --fix .",
     "build": "tsc",
     "build:full": "npm run clean && npm run build",
@@ -44,6 +46,7 @@
     "prepublishOnly": "npm run check && npm run build:full",
     "prepare": "husky",
     "docs:prose": "node scripts/docs-prose.mjs",
+    "docs:links": "node scripts/docs-links.mjs",
     "git:clean:dry": "node scripts/git-branch-janitor.mjs",
     "git:clean": "node scripts/git-branch-janitor.mjs --apply"
   },

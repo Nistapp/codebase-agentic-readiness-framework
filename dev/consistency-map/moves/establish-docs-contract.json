@@ -323,18 +323,26 @@
   {
     "action": "write",
     "content": [
-      "key"
+      "key",
+      "fenced-command"
     ],
     "id": "establish-docs-contract/row-15",
-    "note": "Item 4: a report-only lychee job on relative links, outside the merge gate's needs, only when the owner chose lychee.",
+    "note": "Item 4, by default (docs.link_check=relative; not with skip): a docs-links runner command that checks relative links and their anchors offline, and a blocking docs-links job with no path filter, so it runs on every pull request, in the workflow file of the docs job of row 14 and in the merge gate's needs. External links are never checked.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 15,
       "step": "Step 8"
     },
     "to": [
+      "package.json",
+      "Makefile",
       ".github/workflows/*.yml",
       ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "EXEC-08",
+      "CMD-04",
+      "CI-04"
     ]
   },
   {

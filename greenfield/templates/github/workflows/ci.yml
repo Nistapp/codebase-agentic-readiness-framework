@@ -127,6 +127,47 @@ jobs:
       - name: Security Audit
         run: npm run security
 
+  # Runs on every push and pull request, docs-only changes too: a moved page or heading breaks links.
+  # The check reads relative links and anchors only, offline; an external link never fails it.
+  docs:
+    name: Docs Links
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js <node-version>
+        uses: actions/setup-node@v4
+        with:
+          node-version: <node-version>
+
+      # The script has no dependency, so the job installs nothing. A broken link fails the job.
+      - name: Check relative links
+        run: npm run docs:links
+
+  # Runs on every push and pull request, docs-only changes too: most misspellings are in prose.
+  spell:
+    name: Spelling
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The same check as `npm run spell`: typos with the word list and the excluded paths in _typos.toml.
+      # The tag pins the typos version, and Dependabot updates it. A misspelling fails the job.
+      - name: Check spelling
+        uses: crate-ci/typos@v1.51.1
+
   # The same commitlint rule as .husky/commit-msg, over every commit the pull request adds: a local hook can be
   # skipped (--no-verify, or never installed), this step cannot.
   commits:
@@ -159,20 +200,24 @@ jobs:
 
   ci-gate:
     name: CI Gate
-    needs: [changes, verify, audit, commits]
+    needs: [changes, verify, audit, docs, spell, commits]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require verify, audit and commits to have succeeded or been intentionally skipped
+      - name: Require verify, audit, docs, spell and commits to have succeeded or been intentionally skipped
         # The results come in through env, never expanded into the script (zizmor: template-injection).
         env:
           verify: ${{ needs.verify.result }}
           audit: ${{ needs.audit.result }}
+          docs: ${{ needs.docs.result }}
+          spell: ${{ needs.spell.result }}
           commits: ${{ needs.commits.result }}
         run: |
           echo "verify: $verify"
           echo "audit: $audit"
+          echo "docs: $docs"
+          echo "spell: $spell"
           echo "commits: $commits"
           if [[ "$verify" != "success" && "$verify" != "skipped" ]]; then
             echo "::error::verify did not pass"
@@ -180,6 +225,14 @@ jobs:
           fi
           if [[ "$audit" != "success" && "$audit" != "skipped" ]]; then
             echo "::error::audit did not pass"
+            exit 1
+          fi
+          if [[ "$docs" != "success" && "$docs" != "skipped" ]]; then
+            echo "::error::docs links did not pass"
+            exit 1
+          fi
+          if [[ "$spell" != "success" && "$spell" != "skipped" ]]; then
+            echo "::error::spelling did not pass"
             exit 1
           fi
           if [[ "$commits" != "success" && "$commits" != "skipped" ]]; then

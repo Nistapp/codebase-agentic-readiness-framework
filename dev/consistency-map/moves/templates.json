@@ -171,6 +171,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/_typos.toml",
+    "intent": "The typos config (the excluded generated files and the word list) that the spell script and the blocking spell job of the CI workflow read; no check reads it.",
+    "origin": {
+      "path": "greenfield/templates/_typos.toml"
+    },
+    "to": [
+      "_typos.toml"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/biome.json",
     "intent": "The formatter and linter config for TOOL-01 and TOOL-02, and the counting config BASE-01 to BASE-03 read.",
     "origin": {
@@ -579,6 +593,34 @@
     },
     "to": [
       "scripts/docs-prose.test.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-links.mjs",
+    "intent": "The blocking check of relative links and anchors in Markdown, offline, that the docs job of the CI workflow runs.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-links.mjs"
+    },
+    "to": [
+      "scripts/docs-links.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-links.test.mjs",
+    "intent": "A test file on purpose, for TST-01 and TST-03.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-links.test.mjs"
+    },
+    "to": [
+      "scripts/docs-links.test.mjs"
     ]
   },
   {
