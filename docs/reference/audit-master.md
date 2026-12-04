@@ -9,8 +9,8 @@
 
 ---
 
-The audit runs **78 checks** in 13 families (catalogue 0.9.0). 63 are scored; the rest are reported for the whole
-picture and earn no credit. The engine decides 76 checks from the files alone; the agent judges 2. Each check below says
+The audit runs **79 checks** in 13 families (catalogue 0.9.0). 64 are scored; the rest are reported for the whole
+picture and earn no credit. The engine decides 77 checks from the files alone; the agent judges 2. Each check below says
 what passes and why it matters. To fix a finding, follow the playbook it names in the [implement master
 list](implement-master.md).
 
@@ -28,7 +28,7 @@ list](implement-master.md).
 | [Command surface and quality gates](#command-surface-and-quality-gates) | Can an agent run one command that formats, lints, type-checks and tests, and trust its answer? | [`CMD`](#command-surface-cmd), [`TOOL`](#tooling-tool), [`TST`](#tests-tst), [`BASE`](#baselines-and-the-ratchet-base) | 20 (3 BLOCKER, 14 DEGRADER, 3 COSMETIC) |
 | [Enforcement in CI](#enforcement-in-ci) | Does the pipeline run the same gate the agent runs locally, and does it block the merge? | [`CI`](#continuous-integration-ci) | 5 (2 BLOCKER, 3 DEGRADER) |
 | [Reproducible execution](#reproducible-execution) | Does the same command give the same result on a fresh machine, without a human in the loop? | [`EXEC`](#execution-determinism-exec) | 8 (4 BLOCKER, 4 DEGRADER) |
-| [Safety boundaries and secrets](#safety-boundaries-and-secrets) | Is it written down, and enforced, what an agent must never touch or reveal? | [`CON`](#constraints-con), [`SEC`](#security-hygiene-sec) | 7 (4 BLOCKER, 2 DEGRADER, 1 COSMETIC) |
+| [Safety boundaries and secrets](#safety-boundaries-and-secrets) | Is it written down, and enforced, what an agent must never touch or reveal? | [`CON`](#constraints-con), [`SEC`](#security-hygiene-sec) | 8 (4 BLOCKER, 3 DEGRADER, 1 COSMETIC) |
 | [Team hygiene (informational)](#team-hygiene-informational) | Is the repository run like a team project? Reported for the whole picture; never scored. | [`HYG`](#hygiene-hyg) | 12 (12 COSMETIC) |
 
 ## Agent context
@@ -712,7 +712,7 @@ Is it written down, and enforced, what an agent must never touch or reveal?
 
 ### Security hygiene (SEC)
 
-3 checks: 2 BLOCKER, 1 DEGRADER.
+4 checks: 2 BLOCKER, 2 DEGRADER.
 
 #### `SEC-01` .env untracked and ignored
 
@@ -743,6 +743,18 @@ Is it written down, and enforced, what an agent must never touch or reveal?
 - **Passes when:** ignore rules cover every one of the eleven documented secret shapes.
 - **Why it matters:** The guard must exist before the accident — ignore rules that do not cover a secret shape let a
   single careless commit become permanent history ([Phased-Approach.md § Phase 1: Agentic
+  Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
+
+#### `SEC-04` Secret scanner wired in a hook or CI
+
+`DEGRADER` · scored · engine check · fixed by
+[`env-inventory-and-secrets`](implement-master.md#env-inventory-and-secrets),
+[`add-hooks-and-commit-rules`](implement-master.md#add-hooks-and-commit-rules),
+[`add-ci-parity`](implement-master.md#add-ci-parity)
+
+- **Passes when:** a hook or a CI step runs a known secret scanner, directly or through lint-staged or a runner target.
+- **Why it matters:** Ignore rules only guard the files they name. An agent that writes a key into source code is
+  stopped only by a scanner that runs on every commit and every pull request ([Phased-Approach.md § Phase 1: Agentic
   Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
 
 ## Team hygiene (informational)

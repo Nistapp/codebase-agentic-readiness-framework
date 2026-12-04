@@ -7,4 +7,6 @@ case "$branch" in
     exit 1
     ;;
 esac
+# lint-staged (the "lint-staged" block of package.json) runs secretlint on every staged file and Biome on
+# the staged TypeScript.
 npx lint-staged

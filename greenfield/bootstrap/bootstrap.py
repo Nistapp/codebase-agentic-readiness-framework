@@ -70,6 +70,7 @@ MANDATORY_FILES = (
     ".editorconfig",
     ".env.example",
     ".nvmrc",
+    ".secretlintrc.json",
     "biome.json",
     "commitlint.config.js",
     "tsconfig.json",

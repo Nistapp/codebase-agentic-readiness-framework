@@ -600,3 +600,12 @@ Ignore rules MUST cover the key, certificate and credential file shapes.
 - **Verification:** automated
 - **Source:** [Phased-Approach.md § Phase 1: Agentic Bootstrap](../docs/framework/phased-approach.md#phase-1-agentic-bootstrap-)
 - **Checks:** SEC-03
+
+### REQ-SH-064 — Secret scanner runs in a hook or CI
+
+A secret scanner MUST run on each commit, from a local hook, or on each change, from a CI workflow.
+
+- **Phase:** 1
+- **Verification:** automated
+- **Source:** [Phased-Approach.md § Activities](../docs/framework/phased-approach.md#activities)
+- **Checks:** SEC-04

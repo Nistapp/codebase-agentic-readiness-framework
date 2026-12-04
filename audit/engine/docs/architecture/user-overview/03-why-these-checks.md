@@ -187,6 +187,7 @@ Where brownfield repositories fail hardest, and where the framework's Phase 1 is
 | `SEC-01` `.env` untracked and ignored | Agent context is transmitted and logged | Credential exposure through the tool added for safety |
 | `SEC-02` No key-shaped strings in tracked files | Same, for hardcoded values | Secrets in transcripts and reports |
 | `SEC-03` Ignore patterns cover secret shapes | The guard must exist before the accident | A single careless commit becomes permanent history |
+| `SEC-04` Secret scanner wired in a hook or CI | Ignore rules guard file names, not the text an agent writes | A key pasted into source code reaches the remote unseen |
 
 ---
 

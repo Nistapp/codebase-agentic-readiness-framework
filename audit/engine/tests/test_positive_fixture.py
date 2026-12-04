@@ -97,6 +97,10 @@ class PositiveFixtureTests(unittest.TestCase):
         # scaffold's `AGENTS.md` and its `docs/COMMUNICATION_RULES.md` together must name them.
         self.assertEqual(verdicts["AGT-12"], "PASS")
 
+        # `SEC-04` needs a secret scanner in a hook or in CI: the scaffold runs secretlint through lint-staged in the
+        # pre-commit hook and through `npm run secrets` in ci.yml, so a PARTIAL or UNKNOWN here is a defect too.
+        self.assertEqual(verdicts["SEC-04"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 

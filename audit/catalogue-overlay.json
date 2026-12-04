@@ -540,6 +540,17 @@
         "env-inventory-and-secrets"
       ]
     },
+    "SEC-04": {
+      "req_ids": [
+        "REQ-SH-064"
+      ],
+      "since_ruleset": "2026-12-03.1",
+      "playbooks": [
+        "env-inventory-and-secrets",
+        "add-hooks-and-commit-rules",
+        "add-ci-parity"
+      ]
+    },
     "HYG-01": {
       "req_ids": [],
       "playbooks": [

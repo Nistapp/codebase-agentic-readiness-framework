@@ -74,6 +74,11 @@ jobs:
       - name: Check (format, lint, typecheck, tests)
         run: npm run check
 
+      # secretlint scans every file that .gitignore does not exclude, with the rules in .secretlintrc.json.
+      # A hit fails the job. The pre-commit hook runs the same scan on each staged file.
+      - name: Scan for secrets
+        run: npm run secrets
+
       # The same two linters as `npm run lint:workflows`. actionlint finds workflow mistakes and blocks;
       # the action installs the binary.
       - name: Lint workflow files

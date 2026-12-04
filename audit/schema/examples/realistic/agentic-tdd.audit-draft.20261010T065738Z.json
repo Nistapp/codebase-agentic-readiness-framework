@@ -1602,6 +1602,18 @@
       "searches": []
     },
     {
+      "id": "SEC-04",
+      "title": "Secret scanner wired in a hook or CI",
+      "phase": 1,
+      "severity": "DEGRADER",
+      "scored": true,
+      "method": "automated",
+      "verdict": "UNKNOWN",
+      "summary": "The engine did not run this check: its ruleset is older than the catalogue. Scan again with a newer engine.",
+      "evidence": [],
+      "searches": []
+    },
+    {
       "id": "HYG-13",
       "title": "Contributing rules written",
       "phase": 1,
@@ -2195,15 +2207,15 @@
     }
   ],
   "summary": {
-    "phase1_score": 0.6692,
-    "scored_checks": 61,
+    "phase1_score": 0.6591,
+    "scored_checks": 62,
     "blockers_remaining": {
       "total": 6,
       "fail": 2,
       "partial": 2,
       "unknown": 2
     },
-    "unknown_scored_checks": 10,
+    "unknown_scored_checks": 11,
     "unconfirmed_agent_findings": 0
   },
   "unattested": [

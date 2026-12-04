@@ -275,5 +275,54 @@
       "EXEC-08",
       "CI-05"
     ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-ci-parity/row-13",
+    "note": "A runner target named secrets that runs the secrets theme's scanner (scanner.secrets) at its one pin over the full tree; for gitleaks, go tool gitleaks dir . --redact --no-banner, which reads the root .gitleaksignore. Writes no version. Only when no local command runs the scanner; not with scanner.secrets=none.",
+    "origin": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "row": 13,
+      "step": "Step 8"
+    },
+    "to": [
+      "Makefile",
+      "package.json",
+      "Taskfile.yml"
+    ],
+    "touches": [
+      "CI-02",
+      "EXEC-08",
+      "SEC-02",
+      "SEC-04"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-ci-parity/row-14",
+    "note": "One run: line that calls the secrets target, blocking, in a job the merge gate's needs lists; the toolchain is set up from the tool module (go-version-file), with no version literal. Not with scanner.secrets=none.",
+    "origin": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "row": 14,
+      "step": "Step 8"
+    },
+    "to": [
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "CI-02",
+      "CI-03",
+      "CI-04",
+      "EXEC-08",
+      "SEC-02",
+      "SEC-04"
+    ]
   }
 ]

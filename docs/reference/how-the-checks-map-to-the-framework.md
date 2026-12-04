@@ -31,10 +31,11 @@ To go the other way, start from a framework heading, find the requirements whose
 
 ## Every check, generated
 
-All 78 catalogue checks, each with its requirement(s) and the framework heading(s) the requirement's
+All 79 catalogue checks, each with its requirement(s) and the framework heading(s) the requirement's
 `Source` field links. Generated 2026-10-19 from `catalogue.json`'s `req_ids` and
 `readiness-requirements.md`'s `Source` fields — the same two steps as the worked example above, run once
-per check rather than by hand. The `AGT-13` and `HYG-13` rows were added by hand on 2026-11-17. 14 checks are
+per check rather than by hand. The `AGT-13` and `HYG-13` rows were added by hand on 2026-11-17, and the
+`SEC-04` row on 2026-12-03. 14 checks are
 informational or an emitter and trace to no requirement (`none`).
 
 | Check | Title | Severity | Scored | Requirement(s) | Framework anchor(s) |
@@ -105,6 +106,7 @@ informational or an emitter and trace to no requirement (`none`).
 | `SEC-01` | .env untracked and ignored | BLOCKER | yes | [REQ-SH-054](../../spec/readiness-requirements.md#req-sh-054--no-tracked-environment-file) | [Phased-Approach.md § Phase 1: Agentic Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-) |
 | `SEC-02` | No key-shaped strings in tracked files | BLOCKER | yes | [REQ-SH-055](../../spec/readiness-requirements.md#req-sh-055--no-credential-shaped-strings) | [Phased-Approach.md § Activities](../framework/phased-approach.md#activities) |
 | `SEC-03` | Ignore patterns cover secret shapes | DEGRADER | yes | [REQ-SH-056](../../spec/readiness-requirements.md#req-sh-056--ignore-rules-cover-secret-shapes) | [Phased-Approach.md § Phase 1: Agentic Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-) |
+| `SEC-04` | Secret scanner wired in a hook or CI | DEGRADER | yes | [REQ-SH-064](../../spec/readiness-requirements.md#req-sh-064--secret-scanner-runs-in-a-hook-or-ci) | [Phased-Approach.md § Activities](../framework/phased-approach.md#activities) |
 | `TOOL-01` | Formatter configured | DEGRADER | yes | [REQ-SH-027](../../spec/readiness-requirements.md#req-sh-027--formatter) | [Phased-Approach.md § Activities](../framework/phased-approach.md#activities) |
 | `TOOL-02` | Linter configured | DEGRADER | yes | [REQ-SH-028](../../spec/readiness-requirements.md#req-sh-028--linter) | [Phased-Approach.md § Activities](../framework/phased-approach.md#activities) |
 | `TOOL-03` | Type checker configured | DEGRADER | yes | [REQ-SH-029](../../spec/readiness-requirements.md#req-sh-029--strict-type-checking) | [Phased-Approach.md § Activities](../framework/phased-approach.md#activities) |
@@ -118,7 +120,7 @@ informational or an emitter and trace to no requirement (`none`).
 | `TST-04` | Fast path documented | DEGRADER | yes | [REQ-SH-048](../../spec/readiness-requirements.md#req-sh-048--fast-path-documented) | [Phased-Approach.md § Phase 1: Agentic Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-) |
 | `TST-05` | Coverage configuration present | COSMETIC | yes | [REQ-SH-049](../../spec/readiness-requirements.md#req-sh-049--coverage-reporting) | [greenfield/README.md § 3.1 vitest.config.ts](../../greenfield/README.md#31-vitestconfigts--with-coverage) |
 
-78 checks total.
+79 checks total.
 
 ## Where the relation is held
 

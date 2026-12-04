@@ -59,6 +59,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/.secretlintrc.json",
+    "intent": "The secretlint rules (the recommended preset) that the pre-commit hook and the secrets script use.",
+    "origin": {
+      "path": "greenfield/templates/.secretlintrc.json"
+    },
+    "to": [
+      ".secretlintrc.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/AGENTS.md",
     "intent": "The canonical instruction file every AGT check and the other entry-file readers read.",
     "origin": {

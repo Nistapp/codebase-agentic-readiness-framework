@@ -47,7 +47,7 @@ class GeneratedTest(unittest.TestCase):
     def test_the_check_mode_passes_on_this_tree(self) -> None:
         code, out, _ = _run()
         self.assertEqual(code, 0)
-        self.assertIn("78 reads entries match the engine", out)
+        self.assertIn("79 reads entries match the engine", out)
 
     def test_every_engine_entry_comes_from_the_engine_and_the_agent_entries_stay(self) -> None:
         sources = {read["check"]: read["source"] for read in MAP["reads"]}

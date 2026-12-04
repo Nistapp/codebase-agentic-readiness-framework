@@ -20,4 +20,6 @@ ROWS: dict[str, dict[str, str]] = {
     "sec-01-ok": {"SEC-01": "PASS", "SEC-02": "PASS", "SEC-03": "PASS"},
     "sec-02-expression-assignment": {"SEC-02": "PASS"},
     "sec-02-env-reference": {"SEC-02": "PASS"},
+    "sec-04-no-scanner": {"SEC-03": "PASS", "SEC-04": "FAIL"},
+    "sec-04-ok-ci-script": {"SEC-03": "PASS", "SEC-04": "PASS"},
 }
