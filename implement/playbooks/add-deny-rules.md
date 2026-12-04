@@ -51,6 +51,10 @@ a fix. The state files keep CON-04 in T7 so the theme reads it.
   Read `do-not-do.draft.md` beside the report. Propose only entries that match this repository (a path the scan
   observed); drop the canonical patterns that match nothing here. If the draft cannot be written (CON-04 `UNKNOWN`,
   the reason is in its summary), list the paths by hand with the commands in [Steps](#generic) step 2.
+- **The prose file it writes.** The prohibitions section is part of the root `AGENTS.md`, which follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). This playbook adds lines to a file
+  another playbook owns, so it [completes it in place](README.md#lines-in-a-file-another-playbook-owns) by default
+  and offers no rewrite (Inputs 6). The ignore file is config: a rule is only added (Steps 4).
 - Preferences this playbook reads, when present:
 
 | Key | Effect |
@@ -80,6 +84,17 @@ No tool is installed. Ask:
 5. **Harness permission review (Steps 6).** Report only, by default. Mention that `agents_md.harness_deny=yes` is
    how the owner opts in to mirroring the prohibitions into an existing harness file; never ask the owner to create
    a harness file.
+6. **The root `AGENTS.md`** (`file.agents.md`). The file has one item in the batch, as the
+   [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says. That item is
+   [`adapt-agents-md`](adapt-agents-md.md#inputs-to-ask)'s Inputs 13, in the same theme. Show this playbook's lines
+   in it:
+   - `complete in place`, the default: add the rules the section lacks, or a new `## Do not` section, and keep
+     every owner line.
+   - An existing rule that lacks a path span changes only with the owner's yes for that line. Show the line before
+     and after in the item, and keep its old text in the item's note.
+
+   A rewrite of the whole file is `adapt-agents-md`'s (Step 17), never this playbook's. With no owner present,
+   `complete in place` runs, no owner line changes and no answer is recorded.
 
 ## Steps
 
@@ -110,8 +125,8 @@ No tool is installed. Ask:
    one line per concern and leave the scattered bullets where they are. The secrets line states every env file the
    owner tracks on purpose (names, and that it may hold local values only).
 
-   Add a rule only where the section lacks one; reword an existing rule only to add the path span it lacks. Keep
-   the owner's other prohibitions as they are.
+   Add a rule only where the section lacks one. Reword an existing rule only to add the path span it lacks, and
+   only with the owner's yes for that line (Inputs 6). Keep the owner's other prohibitions as they are.
 4. **Scratch and tool state (CON-03).** For every present root among `artefacts/`, `artifacts/`,
    `.codebase-memory/`, `.opencode/`, `.agentic-tdd/`: confirm an ignore rule covers it
    (`git check-ignore -v <root>/x`) and `git ls-files <root>` prints nothing. Use
@@ -159,7 +174,7 @@ layout name each app's directories (`app-a/test/`), not a root `test/` that does
 
 | # | Commit | Checks | Kind |
 |---|---|---|---|
-| 1 | Prohibitions section: one rule per concern, paths in code spans | `AGT-07`, `CON-01`, `CON-02` | hand |
+| 1 | Prohibitions section: one rule per concern, paths in code spans, added in place, every owner line kept | `AGT-07`, `CON-01`, `CON-02` | hand |
 | 2 | Ignore rule for the scratch and tool-state roots (only when a root lacks one) | `CON-03` | config |
 | 3 | Untrack the scratch files, `git rm --cached` (only those the owner confirms) | `CON-03` | bulk |
 | 4 | Deny entries in an existing harness file (only with `agents_md.harness_deny=yes`) | `AGT-07` | config |
@@ -181,7 +196,7 @@ CON-03.
 
 | Check | Command or file | Expected |
 |---|---|---|
-| AGT-07 | The prohibitions section; the engine's AGT-07 | Heading found; one rule each for tests, generated files, default branch, secrets; `PASS` |
+| AGT-07 | The prohibitions section; the engine's AGT-07; `git diff <base> -- AGENTS.md` | Heading found; one rule each for tests, generated files, default branch, secrets; `PASS`. The diff only adds lines, apart from a rule the owner said yes to, whose old text is in the item's note |
 | CON-01 | Each code span in the section: `test -e <path>` | At least one span matches a real path (in practice all of them); `PASS` |
 | CON-02 | The test-directory list from Steps 2 against the spans | Every directory named or covered by a pattern; `PASS` |
 | CON-03 | `git check-ignore -v <root>/x` and `git ls-files <root>` per present root | Ignored, nothing tracked; `PASS` |
@@ -196,6 +211,8 @@ scratch files to the index.
 ## Do-not-do
 
 - Do not edit anything in `AGENTS.md` outside the prohibitions section.
+- Do not rewrite the prohibitions section, or change or delete an owner line in it without the owner's yes for
+  that line.
 - Do not write a flat ban on test directories; the rule is bounded.
 - Do not edit, create or delete a harness permission file unless the owner recorded `agents_md.harness_deny=yes`,
   and never create one.

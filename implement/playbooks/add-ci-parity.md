@@ -39,6 +39,12 @@ scans the full tree in CI and blocks the merge on a new hit.
   `scan.count_compare`.
 - **Drift** ([Stage 3](../SKILL.md#stage-3-apply), step 2): a step already fixed or a wrapper already calling the verb
   makes a finding stale; re-read the workflow on the current integration branch.
+- **The prose files it writes.** The CI doc lists the CI-only steps (Step 3), and the branch-protection record
+  holds the required check (Step 6). Each follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). No playbook rewrites either file,
+  so each is [complete-only](README.md#lines-in-a-file-another-playbook-owns): created when missing, completed in
+  place by default, and never rewritten (Inputs 7). Workflows, wrapper scripts and linter pins are not prose: they
+  keep this playbook's own rules.
 
 ## Inputs to ask
 
@@ -92,6 +98,19 @@ scans the full tree in CI and blocks the merge on a new hit.
    Each developer installs the linter once. Pin its version where the repository pins its other dev tools, never
    in the workflow alone. That place is a manifest, so "`EXEC-08` Tool versions visible to dependency automation"
    sees the pin. Record the choice as the preference `ci.workflow_linter`: `actionlint+zizmor` by default.
+7. **The CI doc and the branch-protection record** (`file.<path>`). One item per file in the batch, as the
+   [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `create`: the file is missing. Write the CI doc's list of CI-only steps, or the branch-protection record
+     (Step 6), from the project's facts.
+   - `complete in place`, the default for an existing file. Add the CI-only steps or the record's missing fields
+     where the file's own sections put them. Keep every owner line. A line this theme must correct, such as a
+     renamed required check, changes only with the owner's yes for that line. Its old text goes in the item's
+     note.
+
+   No rewrite is offered: both files are complete-only
+   ([table](README.md#lines-in-a-file-another-playbook-owns)). Record each answer with
+   `pref set file.<path> <value>`, the owner's words as `--reason` and `--by owner`. With no owner present,
+   `create` and `complete in place` run and no answer is recorded.
 
 ## Steps
 
@@ -107,6 +126,8 @@ scans the full tree in CI and blocks the merge on a new hit.
    variables or the names the example env file lists. "`EXEC-04` Env-var inventory complete" reads each
    `${VAR}` in a shell script. Every CI command must exist
    locally; a CI-only step (an image scan, a deploy) is named so (`CI-only: ...`) and listed in the CI doc.
+   Complete an existing CI doc in place (Inputs 7). Add the list where the doc names its CI steps. Keep every
+   owner line.
    - Call a verb on one `run:` line in the runner's own form (`make security`, `npm run security`). The engine
      follows such a line to the verb's command. So "`TOOL-04` Dependency / security scan verb" still finds the
      scan in CI, and "`TOOL-06` Commit convention enforced" the commit check. Neither reads a wrapper script, so
@@ -140,7 +161,8 @@ scans the full tree in CI and blocks the merge on a new hit.
    so and lists the mitigations; the check is then recorded `partial` (see Continue on error), never `done`.
    Put `branch-protection` in
    the page's path, such as `docs/branch-protection.md`, or extend that page if `add-repo-hygiene` wrote it. The
-   check "`HYG-11` Branch protection declared as code" finds the record by that name only.
+   check "`HYG-11` Branch protection declared as code" finds the record by that name only. Extend an existing
+   page in place (Inputs 7): add the fields it lacks and keep every owner line.
 7. **Workflow lint (CI-05).** Add the chosen linter to the local surface (the route from Inputs 6). Run the same
    command in CI as a blocking step, beside the gate. By default both actionlint and zizmor run, locally and in
    CI; a repository that runs one already gets the other. Prefer calling the local command over a third-party
@@ -211,11 +233,11 @@ Lessons from the multi-app Node application (IR07.3):
 | 1 | Pull-request trigger (only when missing) | `CI-01` | wiring |
 | 2 | Wrapper calls the local verb (only with wrappers) | `CI-02` | wiring |
 | 3 | Workflow steps run the verbs; CI-only steps named so | `CI-02`, `CI-03` | wiring |
-| 4 | CI doc lists the CI-only steps | `CI-03` | hand |
+| 4 | CI doc lists the CI-only steps, added in place, every owner line kept | `CI-03` | hand |
 | 5 | Real scans for placeholders; report-only names on debt steps, each with its measured count and review date committed beside it (only when needed) | `CI-04` | wiring |
 | 6 | Scan ignore list, a reason and expiry per entry (only for a blocking scan with debt) | `CI-04` | config |
 | 7 | Merge gate: `needs`, `if: always()`, the result check | `CI-04` | wiring |
-| 8 | Branch-protection record | `CI-04` | hand |
+| 8 | Branch-protection record: a new page, or an existing one completed in place, every owner line kept | `CI-04` | hand |
 | 9 | Workflow-linter version pins (actionlint and zizmor by default), with the lockfile when a pin adds a dev dependency | `CI-05` | config |
 | 10 | Fixes the linters report in the edited workflows | `CI-05` | hand |
 | 11 | Local workflow-lint command that runs actionlint and zizmor (one only on the owner's opt-out) | `CI-05` | wiring |
@@ -246,8 +268,8 @@ guards a report-only scan is a commit of the baselines theme (its rows 18 and 19
 |---|---|---|
 | CI-01 | Read the workflow's trigger block | A pull-request trigger |
 | CI-02 | Read each CI step and wrapper; run the wrapper locally | Every verb CI runs is the local verb with the same arguments; local run is green |
-| CI-03 | `grep -n "continue-on-error\|\|\| true" .github/workflows/*.yml scripts/ci/*.sh` plus the step list | Every CI-only step is named so and listed in the CI doc |
-| CI-04 | The same grep; the job summary of a CI run; the branch-protection record | No swallowed gating command. Every non-blocking step says report-only, and the repository holds its count and review date. The record names the required check, or says protection cannot be enforced |
+| CI-03 | `grep -n "continue-on-error\|\|\| true" .github/workflows/*.yml scripts/ci/*.sh` plus the step list; `git diff <base> -- <the CI doc>` for a doc that existed | Every CI-only step is named so and listed in the CI doc. An existing doc's diff only adds lines, apart from a line the owner said yes to |
+| CI-04 | The same grep; the job summary of a CI run; the branch-protection record; `git diff <base> -- <the record>` for a page that existed | No swallowed gating command. Every non-blocking step says report-only, and the repository holds its count and review date. The record names the required check, or says protection cannot be enforced. An existing record's diff only adds lines, apart from a line the owner said yes to |
 | CI-04 (scan count) | After the baselines theme: the scan-count compare step, its job and the merge gate's `needs`; the report-only scan step | The compare step blocks, and its job is in `needs`; the scan step says report-only and stays outside `needs`. With `scan.count_compare=report`, no compare step |
 | SEC-02 (CI) | Run the `secrets` target in a clean worktree; read the CI step and the merge gate's `needs` | The scan exits 0 with the baseline file and fails on a fake token added in a scratch worktree; the step blocks; the scanner version is written in the tool manifest only |
 | SEC-04 | Re-run the audit's `SEC-04` | `PASS`, and its summary names the scanner and the workflow |
@@ -278,6 +300,8 @@ but a reverted placeholder is a green no-op again: record that in the PR.
 - Do not edit workflows outside a PR, or beyond the scope of `ci.edits_authorised`.
 - Do not mass-fix findings the scan reveals.
 - Do not pin a second secret scanner or write its version in a workflow: run the one pin of the secrets theme.
+- Do not rewrite the CI doc or the branch-protection record, or delete an owner line in either; add lines in
+  place only.
 
 ## State updates
 
@@ -294,5 +318,8 @@ python3 implement/tools/progress.py pref set ci.shape <wrappers-call-verbs|direc
 python3 implement/tools/progress.py pref set ci.edits_authorised <value> \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set ci.workflow_linter <actionlint+zizmor|actionlint|zizmor|check-jsonschema|...> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# One answer per prose file (Inputs 7), such as the branch-protection record:
+python3 implement/tools/progress.py pref set file.docs.branch-protection.md complete \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```

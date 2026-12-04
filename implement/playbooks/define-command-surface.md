@@ -37,6 +37,11 @@ this one owns the verb names and their wiring, that one owns which tool each ver
   name these verbs.
 - A tool choice made by `configure-quality-tools` for each verb, or a recorded decision that the verb is
   `blocked` (see the `security` lockfile rule there).
+- **The prose file it writes.** The verb list goes in the instruction file, or in `CONTRIBUTING.md` when no
+  instruction file may be created (Step 8). That file follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). This playbook adds lines to a file
+  another playbook owns, so it [completes it in place](README.md#lines-in-a-file-another-playbook-owns) by default
+  and offers no rewrite (Inputs 7).
 
 ## Inputs to ask
 
@@ -66,6 +71,16 @@ this one owns the verb names and their wiring, that one owns which tool each ver
    the owner chooses it and it is recorded.
 6. **Infra-only components** (compose files, proxy config) with no build tool: ask whether `check` should run
    an existing validation script for them, or leave them outside the verbs.
+7. **The file that holds the verb list** (`file.agents.md`, or `file.contributing.md`). One item in the batch, as
+   the [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `create`: no instruction file exists. Write the skeleton of [Stage 3, step 11](../SKILL.md#stage-3-apply),
+     or write the list to `CONTRIBUTING.md` as that step says.
+   - `complete in place`, the default for an existing file: add the verb list and the setup command it lacks, or
+     fill a placeholder for them. Keep every owner line.
+
+   A rewrite of the whole instruction file is not this playbook's: `adapt-agents-md` offers it in T7 (Inputs 13).
+   Record the answer with `pref set file.<path> <value>`, the owner's words as `--reason` and `--by owner`. With
+   no owner present, `complete in place` runs and no answer is recorded.
 
 ## Steps
 
@@ -93,8 +108,9 @@ this one owns the verb names and their wiring, that one owns which tool each ver
    wrapper). Do not add a new setup script in T1;
    pinning versions is `pin-execution-environment` (T2).
 8. **Write the verbs down.** The instruction file lists the exact command
-   for each verb per component (`spec/command-surface.md` rule 4). Fill an existing placeholder; do not
-   rewrite the file, which is T7's job. With no instruction file, follow
+   for each verb per component (`spec/command-surface.md` rule 4). Complete an existing file in place
+   (Inputs 7). Fill a placeholder, or add the list where the file names its commands. Keep every owner line.
+   A rewrite of the whole file is T7's item. With no instruction file, follow
    [Stage 3, step 11](../SKILL.md#stage-3-apply): create the skeleton, or write to `CONTRIBUTING.md`.
    "`AGT-05` Seven verbs named" reads the list in the instruction file. Start each fenced command with a word
    that resolves, as "`EXEC-06` Documented commands resolve" asks.
@@ -145,7 +161,7 @@ Profile: [`stacks/typescript-node.md`](../../audit/stacks/typescript-node.md#com
 | 2 | `check` calls `format:check`, `typecheck` and `test`, in that order | `CMD-02` | wiring |
 | 3 | The writer split out of a read-only verb (only when a read-only verb writes) | `CMD-04` | wiring |
 | 4 | The second runner delegates to the authoritative one (only with a second runner) | `CMD-03` | wiring |
-| 5 | The verb commands and the setup command in the instruction file | `EXEC-03` | hand |
+| 5 | The verb commands and the setup command in the instruction file: added in place, every owner line kept; a new file only from the skeleton | `EXEC-03` | hand |
 
 ## Continue on error
 
@@ -167,7 +183,7 @@ This playbook installs names and wiring, so its own debt is rare. What counts:
 | CMD-02 | npm: read the `check` script. Gradle: `./gradlew check --dry-run` | npm: the three verbs by name, in order. Gradle: the task list holds the format-check, compile and `test` tasks; the engine reads the plugins and `check.dependsOn`, and its `UNKNOWN` (an unknown plugin or task) is its documented limit, not a gap |
 | CMD-03 | Read every second runner's `check` target | Each calls the authoritative runner's `check` and nothing else |
 | CMD-04 | `git status --porcelain` before and after running every read-only verb | Empty both times: no read-only verb wrote a file |
-| EXEC-03 | Read the instruction file | One non-interactive setup command per component |
+| EXEC-03 | Read the instruction file; `git diff <base> -- <the file>` for a file that existed | One non-interactive setup command per component; an existing file's diff only adds lines or fills a placeholder |
 | TST-01 | Run `test` | The runner executes the suite (stack-dependent suites: with the stack up, as recorded) |
 
 On a multi-component repository the engine may still read CMD-01 at the root as `PARTIAL` or `FAIL`, because
@@ -187,7 +203,7 @@ themselves; tool dependencies roll back with `configure-quality-tools`.
 - Do not add a verb that does nothing (`echo skipped`), and do not leave `--fix` or `--write` under a
   read-only verb name.
 - Do not restructure a multi-component repository into one workspace.
-- Do not rewrite the instruction file; add the command lines only.
+- Do not rewrite the instruction file or delete an owner line in it; add the command lines in place only.
 
 ## State updates
 
@@ -199,6 +215,10 @@ python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace
   --commit <sha> --verification-command "./gradlew check --dry-run" --verification-result "<what it showed>"
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --debt "what=security verb waits for T2 lockfile,count=1" --note "<which verb, why>"
+# The answer for the file that holds the verb list (Inputs 7):
+python3 implement/tools/progress.py pref set file.agents.md complete --workspace <workspace> --phase <phase> \
+  --reason "<the owner's words>" --by owner
 ```
 
-Owner choices to record as preferences: the runner shape, and a failing check allowed in `check`.
+Owner choices to record as preferences: the runner shape, a failing check allowed in `check`, and the answer for
+the file that holds the verb list.

@@ -56,6 +56,12 @@ TST-04 has two playbooks: this one writes the fenced line when the repository's 
 
 - A rule that dependency versions stay locked (security-only bumps) forbids upgrading a tool only to get its native
   baseline format. Offer the upgrade as a separate owner choice, never inside this theme.
+- **The prose file it writes.** The baseline paragraph, the floor sentence and the single-test command go in
+  `AGENTS.md` (Steps 6, 7 and 10). That file follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). This playbook adds lines to a file
+  another playbook owns, so it [completes it in place](README.md#lines-in-a-file-another-playbook-owns) by default
+  and offers no rewrite (Inputs 7). The counts file, the compare script and the runner configs are not prose: they
+  keep the rules of the Steps.
 
 ## Inputs to ask
 
@@ -110,6 +116,17 @@ TST-04 has two playbooks: this one writes the fenced line when the repository's 
      words as the reason. Add no compare step: the report-only scan prints its count in the job summary, and a
      rise does not block.
 6. **Tool choice when nothing exists.** Offer from the table, recommend, let the owner decide, record the choice.
+7. **The instruction file** (`file.agents.md`). One item in the batch, as the
+   [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `complete in place`, the default: add the baseline paragraph, the floor sentence and the single-test command
+     where the file's quality, commands or tests section puts them. Add only what the file does not yet say, and
+     keep every owner line.
+   - `create`: no instruction file exists. Write the skeleton of [Stage 3, step 11](../SKILL.md#stage-3-apply)
+     first.
+
+   A rewrite of the whole file is not this playbook's: `adapt-agents-md` offers it in T7 (Inputs 13). Record the
+   answer with `pref set file.agents.md <value>`, the owner's words as `--reason` and `--by owner`. With no owner
+   present, `complete in place` runs and no answer is recorded.
 
 ### Tool currency
 
@@ -165,7 +182,8 @@ Dropped: `betterer` (latest tag 6.0.0-alpha.1, 2024-12; no stable release in abo
 6. **Say it in `AGENTS.md`.** One short paragraph in the quality or commands section, in words an agent and the
    audit both read: name each baseline mechanism and file, say "no new violations: `format:check` compares against
    the quality baseline", and state the rule "a baseline only goes down, a coverage floor only goes up; raising
-   either needs the owner".
+   either needs the owner". Add it in place (Inputs 7). When the file already says part of it, add only the rest,
+   and keep every owner line.
 7. **Coverage (TST-05, BASE-04).** Configure the runner's coverage, add or reuse a coverage verb (`test:cov` or
    similar), measure, set the floor (Inputs 4) in the runner's own configuration, and wire it per
    `tests.coverage_gate`. The floor adds no writer to `test` or `check`: no `--fix`, `--write` or install.
@@ -188,7 +206,8 @@ Dropped: `betterer` (latest tag 6.0.0-alpha.1, 2024-12; no stable release in abo
     fenced commands), for example `./gradlew test --tests '<Class>'` or `npx jest -t '<test name>'`. Jest needs
     `-t`, `--testNamePattern` or a test file path that holds `.test.` or `.spec.`: a folder alone is not read as a
     subset. Start the line with a word that resolves, such as a verb or the wrapper. "`EXEC-06` Documented commands
-    resolve" reads every fenced command in `AGENTS.md`.
+    resolve" reads every fenced command in `AGENTS.md`. Add the block in place (Inputs 7), and keep every owner
+    line.
 
 ### Java (Gradle)
 
@@ -285,15 +304,15 @@ A commit that raises a count or lowers a floor carries the `Baseline-Exception` 
 | 5 | Compare call in `format:check` | `BASE-03` | wiring |
 | 6 | Counts file named in the CI step that runs `check` | `BASE-03` | wiring |
 | 7 | Today's count on a budget flag in the verb (only where a tool has one) | `BASE-02` | wiring |
-| 8 | Baseline paragraph in `AGENTS.md` | `BASE-01`, `BASE-03` | hand |
+| 8 | Baseline paragraph in `AGENTS.md`, added in place, every owner line kept | `BASE-01`, `BASE-03` | hand |
 | 9 | Coverage configuration in the runner | `TST-05` | config |
 | 10 | Coverage verb (only when none exists) | `TST-05` | wiring |
 | 11 | Coverage floors in the runner's configuration: lines and branches, each at its measured value (lines only with `tests.branch_floor=no`) | `BASE-04` | config |
 | 12 | Floor wired into `check` or a CI step, per `tests.coverage_gate` | `BASE-04` | wiring |
-| 13 | Floor sentence in `AGENTS.md` (only where the engine cannot read the floor) | `BASE-04` | hand |
+| 13 | Floor sentence in `AGENTS.md`, added in place, every owner line kept (only where the engine cannot read the floor) | `BASE-04` | hand |
 | 14 | Failing-suite entry in the counts file (only when a suite outside `check` fails) | `TST-02` | bulk |
 | 15 | One-line reasons next to deliberate skip markers | `TST-03` | hand |
-| 16 | Fenced single-test command in `AGENTS.md` (only when the item is in T5) | `TST-04` | hand |
+| 16 | Fenced single-test command in `AGENTS.md`, added in place, every owner line kept (only when the item is in T5) | `TST-04` | hand |
 | 17 | Secrets allowlist regenerated after row 15 (only when it names a line that row 15 shifted) | - | bulk |
 | 18 | Scan-count compare command beside the scan verb, such as `security:compare` (only when a scan has findings; not with `scan.count_compare=report`) | `BASE-03` | wiring |
 | 19 | Scan-count compare CI step: blocking, in a job the merge gate's `needs` lists, the counts file named; the scan step stays report-only (same condition as row 18) | `BASE-03` | wiring |
@@ -330,14 +349,14 @@ phrases, and misses mechanisms it has no reader for.
 
 | Check | Command or file | Expected | What the engine reads |
 |---|---|---|---|
-| BASE-01 | The counts file and each native baseline; the `AGENTS.md` paragraph | Each tool with debt has a baseline; the paragraph names them | A `*baseline*.json` name, or a "quality baseline" / "no new violations" sentence in `AGENTS.md` or `CLAUDE.md`: `PASS` |
+| BASE-01 | The counts file and each native baseline; the `AGENTS.md` paragraph; `git diff <base> -- AGENTS.md` | Each tool with debt has a baseline; the paragraph names them. The diff of `AGENTS.md` only adds lines | A `*baseline*.json` name, or a "quality baseline" / "no new violations" sentence in `AGENTS.md` or `CLAUDE.md`: `PASS` |
 | BASE-02 | The counts file entries and any budget flag | One number per tool, matching a fresh full run | Only a budget flag (`--max-warnings N`, `max-issues N`) in a manifest or counting config gives `PASS`; a counts file alone reads `PARTIAL` |
 | BASE-03 | Raise one count by one in a scratch copy and run `format:check` | Exits non-zero naming the tool; the real tree exits 0 | The counts file named in a CI workflow, or a "ratchet" / "no new violations" sentence: `PASS` |
 | BASE-03 (scan) | Lower one scan count by one in a scratch copy of the counts file and run the scan-count compare command; read its CI step and the merge gate's `needs` | Exits non-zero naming the scan and the severity; the real tree exits 0; the step has no `continue-on-error`, its job is in `needs`, and the scan step stays report-only | The counts file named in a CI workflow: `PASS`. "`CI-04` CI enforces the same gate as the local check" is read by the agent, not the engine |
 | BASE-04 | The runner config keys and their values; run the coverage verb | A line floor and (with `tests.branch_floor=yes`) a branch floor, each equal to its measured number rounded down; the run passes | Any `package.json`, `jest.config.*`, `vitest.config.*`, a JaCoCo floor in a Gradle or Maven build, root Python coverage configs: `PASS` |
 | TST-02 | The recorded run | Green, or failing tests listed as debt | `UNKNOWN` without a Tier-C probe |
 | TST-03 | The marker list | Every marker has a reason or an owner item | Engine `PASS` is a census; the rubric's reading is `FAIL` when the total is above zero |
-| TST-04 | The fenced block in `AGENTS.md` | One single-test command for the runner | A fenced single-test command: `PASS` |
+| TST-04 | The fenced block in `AGENTS.md`; `git diff <base> -- AGENTS.md` | One single-test command for the runner, added without a deleted owner line | A fenced single-test command: `PASS` |
 | TST-05 | The coverage config and verb | Coverage runs and writes a report | A coverage config, key or `--coverage`/`jacoco` in a script or build file: `PASS` |
 
 [Stage 4](../SKILL.md#stage-4-close-the-theme), step 1 re-runs the engine; explain each remaining non-`PASS` with the
@@ -358,6 +377,7 @@ list can stay shrunk.
 - No coverage floor above today's measured number, and no floor taken from a run known to misreport.
 - No upgrade of a tool or runner only to get its native baseline format, without the owner.
 - No agent edit that raises a count or lowers a floor; no script that rewrites a baseline or floor by itself.
+- No rewrite of `AGENTS.md`, and no owner line in it deleted or reworded; the playbook's lines are added in place.
 - No new member of `check` for a ratchet; it goes in `format:check`. The scan-count compare is the one exception:
   it needs the network, so it is its own command and CI step, never part of `check`.
 - No `continue-on-error` on the scan-count compare, and no compare inside the report-only scan's step. Only
@@ -387,5 +407,8 @@ python3 implement/tools/progress.py pref set scan.count_compare <block|report> \
 python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
   --commit <sha> --verification-command "grep -n -A2 'single test' AGENTS.md" --verification-result "fenced block"
 python3 implement/tools/progress.py pref set baseline.exception.<what> "<old>-><new> <YYYY-MM-DD> <reason>" \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# The answer for the instruction file (Inputs 7):
+python3 implement/tools/progress.py pref set file.agents.md complete \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```

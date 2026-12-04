@@ -65,7 +65,7 @@ second runner only delegates, and no read-only verb writes to the working tree.
 - Do not add a verb that does nothing (`echo skipped`), and do not leave `--fix` or `--write` under a
   read-only verb name.
 - Do not restructure a multi-component repository into one workspace.
-- Do not rewrite the instruction file; add the command lines only.
+- Do not rewrite the instruction file or delete an owner line in it; add the command lines in place only.
 
 Full playbook: [`define-command-surface.md`](../../implement/playbooks/define-command-surface.md).
 
@@ -95,6 +95,8 @@ and as a blocking CI step, so a new misspelling fails the merge.
   the formatter's.
 - Do not add a misspelling to the spell checker's word list to get green. Do not run `spell:fix` on the whole
   tree without the owner's yes.
+- Do not rewrite the style document, delete an owner line in it, or change one of its values without the owner's
+  explicit yes for that line. Do not copy a tool's settings into it.
 
 Full playbook: [`configure-quality-tools.md`](../../implement/playbooks/configure-quality-tools.md).
 
@@ -127,6 +129,7 @@ manifest that dependency automation reads.
   exact action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 - Do not install a version manager the owner did not approve.
 - Do not upgrade a tool while moving its version into a manifest.
+- Do not rewrite a doc, or change an owner line in it beyond the version or the false claim the owner agreed to.
 
 Full playbook: [`pin-execution-environment.md`](../../implement/playbooks/pin-execution-environment.md).
 
@@ -148,6 +151,7 @@ lines, and every concern (lint, format, test, types, security) has one authorita
   fix the rule. "`EXEC-02` Lockfile committed and consistent" needs the lockfile tracked.
 - Do not delete working-tree files (`git rm` without `--cached`) and do not rewrite history.
 - Do not delete, merge or rename a competing config (EXEC-07).
+- Do not rewrite the instruction file or delete an owner line in it; add the delegation line in place only.
 - Do not start containers or the local stack by hand to test a reader, unless the person asks for that exact
   action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 
@@ -181,6 +185,8 @@ scanner gets gitleaks by default, pinned, with a baseline file for the hits it a
 - Do not add gitleaks beside a scanner the repository already runs, and add no scanner after the owner opted
   out. Any scanner other than the default needs the owner's pick.
 - Do not put shell builtins or script-internal names in the example file.
+- Do not rewrite a doc, or delete an owner line in it, to add a pointer; do not replace a hand-written variable
+  list with the pointer.
 - Do not start containers or the local stack by hand to test a change; use the repository's scripts, unless the
   person asks for that exact action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 
@@ -218,6 +224,8 @@ scans the full tree in CI and blocks the merge on a new hit.
 - Do not edit workflows outside a PR, or beyond the scope of `ci.edits_authorised`.
 - Do not mass-fix findings the scan reveals.
 - Do not pin a second secret scanner or write its version in a workflow: run the one pin of the secrets theme.
+- Do not rewrite the CI doc or the branch-protection record, or delete an owner line in either; add lines in
+  place only.
 
 Full playbook: [`add-ci-parity.md`](../../implement/playbooks/add-ci-parity.md).
 
@@ -249,6 +257,8 @@ scanner runs on the staged changes and blocks a commit that adds a new hit.
 - Do not duplicate the secret-scanner version: reuse the one pin. A second inline copy is one more literal for
   "`EXEC-08` Tool versions visible to dependency automation".
 - Do not scan the whole tree or the history in a hook: staged changes only. The CI theme scans the full tree.
+- Do not rewrite the instruction file or the contributing doc, or delete an owner line in them; add the lines in
+  place only.
 
 Full playbook: [`add-hooks-and-commit-rules.md`](../../implement/playbooks/add-hooks-and-commit-rules.md).
 
@@ -281,6 +291,7 @@ floor needs the owner, and is recorded as described in [Continue on error](../..
 - No coverage floor above today's measured number, and no floor taken from a run known to misreport.
 - No upgrade of a tool or runner only to get its native baseline format, without the owner.
 - No agent edit that raises a count or lowers a floor; no script that rewrites a baseline or floor by itself.
+- No rewrite of `AGENTS.md`, and no owner line in it deleted or reworded; the playbook's lines are added in place.
 - No new member of `check` for a ratchet; it goes in `format:check`. The scan-count compare is the one exception:
   it needs the network, so it is its own command and CI step, never part of `check`.
 - No `continue-on-error` on the scan-count compare, and no compare inside the report-only scan's step. Only
@@ -457,6 +468,8 @@ contradict it.
 **What it never does:**
 
 - Do not edit anything in `AGENTS.md` outside the prohibitions section.
+- Do not rewrite the prohibitions section, or change or delete an owner line in it without the owner's yes for
+  that line.
 - Do not write a flat ban on test directories; the rule is bounded.
 - Do not edit, create or delete a harness permission file unless the owner recorded `agents_md.harness_deny=yes`,
   and never create one.
@@ -576,6 +589,7 @@ contributor's agent start a local tool, so the owner may opt out at triage.
 - Do not leave out the project `.mcp.json` because a user-level config already registers the server.
 - Do not create configuration for harnesses the team does not use.
 - Do not install the index tool, add a git hook or edit CI.
+- Do not rewrite the instruction file or a docs page, or delete an owner line in either; add lines in place only.
 - Do not write a harness copy of `.mcp.json` without the person's yes, and never commit one.
 - Do not copy `dev/mcp_config.py` into the target: it is this framework's dev tool, not a shipped one.
 - Do not print or quote a user-level config file; report the path and whether it names the server.
