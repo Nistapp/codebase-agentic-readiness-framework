@@ -30,7 +30,7 @@ section, one commit at a time ([details](#no-instruction-file-yet)).
 | AGT-09 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-09--branch-and-release-boundary-declared) | One release-boundary sentence built from the state and the repository |
 | AGT-10 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-10--instruction-indirection-resolved) | A "read X first" deferral becomes an ordinary link, with the must-always rules moved into `AGENTS.md` |
 | AGT-11 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-11--instructions-are-specific-and-not-inferable) | Generic text moves to `docs/`; contradicted rules become target state with the exception count; stale lines corrected |
-| AGT-12 | [02-agent-governance-2.md](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) | A "How to write for people" section that names the six elements: the reader, a status or done report, what was not done, evidence labels, the decision request and the default. Trigger: a confirmed finding, or `extra.agt-12` (Preconditions) |
+| AGT-12 | [02-agent-governance-2.md](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) | A "How to write for people" section that names the six elements: the reader, a status or done report, what was not done, evidence labels, the decision request and the default. Trigger: a confirmed finding, or the baseline item `baseline.comm-rules`, applied by default (Preconditions) |
 | AGT-13 | [02-agent-governance-2.md](../../audit/checks/02-agent-governance-2.md#agt-13--coding-conventions-written) | Writes `CONVENTIONS.md` from the greenfield template when no conventions exist; at `PARTIAL`, suggests the missing items and adds the ones the owner accepts. Trigger: a confirmed finding |
 | EXEC-06 | [09-execution-determinism.md](../../audit/checks/09-execution-determinism.md#exec-06--documented-commands-resolve) | Every fenced command in `AGENTS.md` resolves; the one command a finding names is fixed inline |
 | TST-04 | [10-tests.md](../../audit/checks/10-tests.md#tst-04--fast-path-documented) | Verification only, when T5 wrote the fenced single-test line; written here when the item sits in T7 |
@@ -63,7 +63,7 @@ before the first diff.
 | `agents_md.deferral` | `inline` (default) or `harness-config`: how a deferral to a second rules file is resolved (Inputs 4) |
 | `agents_md.generic_text` | `move-to-docs` (default) or `delete`, per section if the owner chose per section (Inputs 5) |
 | `agents_md.contradicted_rules` | `target-state` (default) or `describe-code` (Inputs 5) |
-| `extra.agt-12` | The owner asked by name for the "How to write for people" section with no `AGT-12` finding; the change then has no finding for the re-audit to confirm, so say so in the pull request, under "What changed" |
+| `baseline.comm-rules` | `apply` (default, asked once in the triage baseline block): Step 11 writes the "How to write for people" section and the long-form file, also with no `AGT-12` finding. `skip` only when the owner opts out. With no finding, the item's own command in [`baseline.json`](../baseline.json) proves it ([Work a baseline item](../state.md#work-a-baseline-item)) |
 | `agents_md.reader` | The reader persona the owner confirmed for the AGT-12 section (Inputs 7) |
 | `agents_md.comm_long_form` | `yes` (default, never asked): write the long-form communication rules file. `no` only when the owner asks to leave it out (Inputs 7) |
 | `docs.language` | The language the docs are written in; `en` (default) or another (Inputs 7) |
@@ -79,7 +79,7 @@ before the first diff.
 ## Inputs to ask
 
 No tool is installed by this playbook: the instruction file is plain Markdown and the checks are read by the audit
-engine. The questions are about text. Ask them per finding, before the diff for that finding.
+engine. The questions are about text. Ask them per finding or baseline item, before the diff for that item.
 
 1. **Order of the diffs.** Default order, smallest risk first: AGT-05 and EXEC-06 (commands), TST-04 (verify),
    AGT-03, AGT-04, AGT-06, AGT-09, AGT-08, AGT-10, AGT-11, AGT-12, AGT-13. The owner may reorder or skip any; a skip
@@ -256,16 +256,21 @@ engine. The questions are about text. Ask them per finding, before the diff for 
     (component scoping is planned for a later framework version). Name a component file `AGENTS.md`, never a vendor
     name such as `CLAUDE.md`. "`AGT-08` No competing instruction files, and the reach matrix is stated" counts only
     vendor-named files as competitors.
-11. **Communication rules (AGT-12).** Add a section headed "How to write for people". Match the file's heading
-    level and style, and keep a heading word the
-    [`AGT-12` check](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) reads
+11. **Communication rules (AGT-12).** This step runs for a confirmed `AGT-12` finding. With no finding, it runs for
+    the baseline item `baseline.comm-rules`. That item is `apply` unless the owner opts out at triage
+    ([Work a baseline item](../state.md#work-a-baseline-item)). Ask Inputs 7 before its diff, as for a finding.
+    Add a section headed "How to write for people". Match the file's heading level and style. Keep a heading word
+    that the [`AGT-12` check](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) reads
     (`communication`, `how to write`, `writing for people`, `reporting`, `talking to the user`). Place it after the
     section `agents_md.pointer_section` names; without that preference, place it before the prohibitions section.
     Start from the template in the greenfield
-    [`AGENTS.md` § 5](../../greenfield/templates/AGENTS.md#5-how-to-write-for-people). It holds a scope line (5.1,
-    with the link to the long form and the trigger line) and six numbered rules (5.2 to 5.7). The trigger line is:
-    "Read the communication rules before you write a report, a plan, a pull request description or a docs page."
-    Name the long-form file in it when the owner kept the file. The rules are:
+    [`AGENTS.md` § 5](../../greenfield/templates/AGENTS.md#5-how-to-write-for-people). It holds a scope line (5.1)
+    with the link to the long form and the trigger line. It also holds six numbered rules (5.2 to 5.7). Name the
+    long-form file in the trigger line when the owner kept the file. The trigger line is:
+
+    > Read the communication rules before you write a report, a plan, a pull request description or a docs page.
+
+    The rules are:
     - the reader: the persona the owner confirmed (Inputs 7);
     - bottom line first;
     - plain language: short sentences (at most 25 words; 20 in a step), active voice, one term per meaning;
@@ -314,6 +319,11 @@ engine. The questions are about text. Ask them per finding, before the diff for 
     3. Do not reword the rendered text. Change only a relative link that the file's place breaks. The template links
        `../AGENTS.md` and `STYLE_GUIDE.md` from `docs/`, and the glossary link you gave.
     4. Link the file from the section (rule 5.1 of the template). Then run the engine's AGT-12.
+
+    The baseline item's own command reads `AGENTS.md` the way the AGT-12 check does. It passes on a section heading
+    that AGT-12 reads. It also passes on a linked or code-spanned file whose name holds `communicat`, in any folder.
+    So it passes when the owner left the long-form file out (`agents_md.comm_long_form=no`). The Verification row
+    "AGT-12 long form" checks the file itself.
 
     A target that already has a communication rules file keeps its text. It gets only the rules it lacks, each taken
     word for word from the rendered file. With `docs.plain_language_home=style_guide`, the same commit swaps the
@@ -557,7 +567,7 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | AGT-10 | `grep -n -i 'read .* first' AGENTS.md` | No unconfigured deferral; `PASS` |
 | AGT-11 | The rule-line tally in the state note | At least 80% specific, every specific line verified; else `partial` with the count |
 | AGT-12 | `grep -n -i -A6 'write for' AGENTS.md`; the engine's AGT-12 | The section names the confirmed persona and the other five elements (a status or done report, what was not done, evidence labels, the decision request, the default); `PASS` (`partial` for a non-English docs language) |
-| AGT-12 long form | `ls docs/*ommunicat*`; `grep -n -E '<[a-z]+(_[a-z]+)+>' <the file>`; the engine's AGT-12 | The file exists and the section links it, unless the owner opted out; the `grep` prints nothing (no slot left); the six elements pass: `PASS` |
+| AGT-12 long form | `grep -n -i -E 'communicat[^ )]*\.md' AGENTS.md`; `grep -n -E '<[a-z]+(_[a-z]+)+>' <the file>`; the engine's AGT-12 | The file exists and the section links it, unless the owner opted out; the slot `grep` prints nothing (no slot left); the six elements pass: `PASS` |
 | AGT-13 | The engine's AGT-13; `grep -n -i 'TBD\|TODO' CONVENTIONS.md` | Naming, layering, errors and logging, testing and the config link are covered, with no stub word; `PASS`, or `partial` with the missing items named |
 | EXEC-06 | The engine's EXEC-06 | Every fenced command resolves; `PASS` |
 | TST-04 | `grep -n -A2 'single test' AGENTS.md` | A fenced single-test command for the runner; `PASS` |
@@ -620,6 +630,10 @@ python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace
   --commit <sha> --commit <sha of the long-form file> \
   --verification-command "grep -n -E '<[a-z]+(_[a-z]+)+>' docs/COMMUNICATION_RULES.md; engine AGT-12" \
   --verification-result "section names the reader, reports and decisions; long form has no slot; AGT-12 PASS"
+# With no AGT-12 finding, the baseline item; the tool records its own command from baseline.json:
+python3 implement/tools/progress.py set-status baseline.comm-rules done --workspace <workspace> --phase <phase> \
+  --commit <sha> --commit <sha of the long-form file> \
+  --verification-result "section heading found; docs/COMMUNICATION_RULES.md present"
 # Only when the owner asked to leave the long-form file out:
 python3 implement/tools/progress.py pref set agents_md.comm_long_form no \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner

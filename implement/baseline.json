@@ -1,4 +1,61 @@
 {
   "schema_version": "0.1",
-  "practices": []
+  "practices": [
+    {
+      "key": "comm-rules",
+      "title": "A \"How to write for people\" section in AGENTS.md and the long-form communication rules file",
+      "playbook": "adapt-agents-md",
+      "step": "11",
+      "verify": "grep -n -i -E '^#+ .*(communicat|how to write|write for people|writing for people|reporting|talking to the user)|communicat[^ )]*\\.md' AGENTS.md",
+      "not_applicable_when": "The repository has no root instruction file and the owner declined to create AGENTS.md (agents_md.create=no)."
+    },
+    {
+      "key": "plain-language",
+      "title": "\"Plain language\" and \"Diagrams\" sections in the style guide, and the prose check that holds the docs to them",
+      "playbook": "establish-docs-contract",
+      "step": "3",
+      "verify": "grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md",
+      "not_applicable_when": "The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding)."
+    },
+    {
+      "key": "scratch-dir",
+      "title": "A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git",
+      "playbook": "establish-docs-contract",
+      "step": "7",
+      "verify": "git check-ignore -v artefacts/scratch.md && git ls-files artefacts",
+      "not_applicable_when": "The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored."
+    },
+    {
+      "key": "editorconfig",
+      "title": "An .editorconfig whose indent, line length and line ending follow the formatter's own settings",
+      "playbook": "configure-quality-tools",
+      "step": "7",
+      "verify": "grep -n -E '^[[:space:]]*(indent_style|indent_size|max_line_length|end_of_line)[[:space:]]*=' .editorconfig",
+      "not_applicable_when": "The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes."
+    },
+    {
+      "key": "docs-templates",
+      "title": "Page templates in docs/templates/: the ADR, architecture, how-to and reference templates that new pages start from",
+      "playbook": "establish-docs-contract",
+      "step": "11",
+      "verify": "ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md",
+      "not_applicable_when": "The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home."
+    },
+    {
+      "key": "mcp-json",
+      "title": "A committed project-level .mcp.json that registers codebase-memory-mcp, written whatever the user-level config says",
+      "playbook": "register-index",
+      "step": "2",
+      "verify": "git ls-files --error-unmatch .mcp.json && grep -n -E '\"mcpServers\"[[:space:]]*:' .mcp.json && grep -n -E '\"codebase-memory-mcp\"[[:space:]]*:' .mcp.json",
+      "not_applicable_when": "The owner chose document-only or none for index.registration (Inputs 2), or an existing .mcp.json is not a JSON object or holds an mcpServers that is not an object, so the entry cannot be added without rewriting the owner's file (Steps 2)."
+    },
+    {
+      "key": "glossary",
+      "title": "A glossary page seeded from the terms the instruction file defines, linked from its writing rules",
+      "playbook": "establish-docs-contract",
+      "step": "12",
+      "verify": "git ls-files ':(icase)*glossary*.md' | grep . && grep -n -i -E 'glossary[^ )]*\\.md' AGENTS.md",
+      "not_applicable_when": "The repository keeps its glossary as a section of another page, such as a Terms heading in README.md, which the run never moves, so a page would make a second glossary (Steps 12)."
+    }
+  ]
 }

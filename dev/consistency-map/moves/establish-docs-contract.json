@@ -50,7 +50,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-3",
-    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers.",
+    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers. Written for a confirmed DOC-05 finding or, with none, for the baseline item baseline.plain-language (implement/baseline.json), applied by default unless the owner opts out at triage. A missing section is appended at the end of an existing guide; no commit when both exist. Greenfield already writes both: sections 8 and 9 of its STYLE_GUIDE.md template.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 3,
@@ -166,7 +166,7 @@
     ],
     "id": "establish-docs-contract/row-8",
     "mode": "add",
-    "note": "One line naming docs/STYLE_GUIDE.md, docs/architecture/adrs/, the ADR policy page and docs/architecture/, in the section agents_md.pointer_section names (Inputs 5).",
+    "note": "One line naming docs/STYLE_GUIDE.md, docs/architecture/adrs/, the ADR policy page and docs/architecture/, in the section agents_md.pointer_section names (Inputs 5). It also names the glossary page of row 21 when the instruction file has no writing rules section yet.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 8,
@@ -186,19 +186,22 @@
   {
     "action": "write",
     "content": [
+      "file",
       "rule-line"
     ],
     "id": "establish-docs-contract/row-9",
-    "note": "Adds the scratch-directory ignore rule only when artefacts/ or artifacts/ exists and lacks it.",
+    "note": "For a confirmed DOC-03 finding or, with none, the baseline item baseline.scratch-dir (implement/baseline.json), applied by default unless the owner opts out at triage. With no scratch directory, creates an empty artefacts/.gitkeep and appends artefacts/* and !artefacts/.gitkeep at the end of .gitignore; the ! rule re-includes the .gitkeep, which DOC-03 and CON-03 allow as tracked. An existing artefacts/ or artifacts/ keeps its name and gets the two lines only when no rule covers it. No other line of .gitignore changes. Greenfield already ships the same: artefacts/.gitkeep and those lines in its .gitignore template.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 9,
       "step": "Step 7"
     },
     "to": [
-      ".gitignore"
+      ".gitignore",
+      "artefacts/.gitkeep"
     ],
     "touches": [
+      "CON-03",
       "DOC-03"
     ]
   },
@@ -340,7 +343,7 @@
       "file"
     ],
     "id": "establish-docs-contract/row-16",
-    "note": "Item 5, by default (docs.prose_check=template; not with skip): the template copy under the repository's own licence, named and placed as the repository names its scripts.",
+    "note": "Item 5, by default (docs.prose_check=template; not with skip), for a DOC-05 finding or the baseline item baseline.plain-language: the template copy under the repository's own licence, named and placed as the repository names its scripts.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 16,
@@ -416,6 +419,70 @@
     "touches": [
       "EXEC-08",
       "DOC-05"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "establish-docs-contract/row-20",
+    "intent": "Page templates that new pages start from, as the full style guide of row 2 says. The engine sets docs/templates/ aside as carried data, so no check reads them; that is intended for a template.",
+    "note": "For the baseline item baseline.docs-templates (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Copies only the files the target lacks, whole, never overwriting one that exists; a target that keeps its templates in another folder gets none. Greenfield already ships the same four files (moves/templates.json, greenfield/docs/templates/*).",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 20,
+      "step": "Step 11"
+    },
+    "to": [
+      "docs/templates/adr-template.md",
+      "docs/templates/architecture-doc-template.md",
+      "docs/templates/how-to-template.md",
+      "docs/templates/reference-template.md"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file",
+      "prose",
+      "table"
+    ],
+    "id": "establish-docs-contract/row-21",
+    "intent": "The one home of the target's terms, which rule 5 of the communication rules points at. DOC-05 reads it as prose like every page under docs/.",
+    "note": "For the baseline item baseline.glossary (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Written only when no glossary exists, seeded with the definitions AGENTS.md already gives, in its own words; an existing glossary is never rewritten, and AGENTS.md keeps its text. The same commit adds the page's row to docs/README.md (step 2). Greenfield already ships the same page as docs/architecture/glossary.md (moves/templates.json), named by its AGENTS.md rule 3.5.",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 21,
+      "step": "Step 12"
+    },
+    "to": [
+      "docs/glossary.md"
+    ],
+    "touches": [
+      "DOC-05",
+      "DOC-01"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "rule-line"
+    ],
+    "id": "establish-docs-contract/row-22",
+    "mode": "add",
+    "note": "For the baseline item baseline.glossary. One line appended at the end of the instruction file's writing rules section (the heading AGT-12 reads) that links the glossary page of row 21. With no such section yet, the line of row 8 names the page instead, and T7 (adapt-agents-md Step 11) gives it as glossary_links.",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 22,
+      "step": "Step 12"
+    },
+    "to": [
+      "AGENTS.md"
+    ],
+    "touches": [
+      "AGT-12",
+      "AGT-10"
     ]
   }
 ]

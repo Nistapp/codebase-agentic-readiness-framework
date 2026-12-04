@@ -223,10 +223,21 @@
     "check": "DOC-03",
     "home": {
       "path": "implement/playbooks/establish-docs-contract.md",
-      "quote": "If an `artefacts/` (or `artifacts/`) directory exists, confirm it is ignored and that `git ls-files artefacts` prints nothing.",
+      "quote": "Confirm the directory is ignored and that `git ls-files` on it prints nothing but its `.gitkeep`.",
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
     },
     "move": "establish-docs-contract/row-9",
+    "status": "kept"
+  },
+  {
+    "check": "CON-03",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Both checks allow the tracked `.gitkeep`, because a `!` rule re-includes it.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-9",
+    "note": "The appended lines ignore every new file in artefacts/ and re-include only the .gitkeep, which CON-03 allows as tracked; the greenfield .gitignore template carries the same lines.",
     "status": "kept"
   },
   {
@@ -244,7 +255,7 @@
     "check": "DOC-03",
     "home": {
       "path": "implement/playbooks/establish-docs-contract.md",
-      "quote": "No scratch directory, or nothing tracked and the rule matches",
+      "quote": "the rule matches, and nothing is tracked there but its `.gitkeep`",
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/verification"
     },
     "move": "establish-docs-contract/row-10",
@@ -478,5 +489,47 @@
     "move": "establish-docs-contract/row-19",
     "reason": "Not a real pair: DOC-05 reads the prose of the Markdown pages under docs/, never a CI workflow. The docs CI step cannot change the verdict.",
     "status": "accepted"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "The glossary follows the plain language rules of step 3, because `DOC-05` reads every page under `docs/`.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-21",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-01",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Add the page to `docs/README.md` in the same commit (step 2).",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-21",
+    "note": "DOC-01 passes on any Markdown file under docs/, so a new page can only keep it; the index row keeps docs/README.md linking every page, as the DOC-01 verification row asks.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-12",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Then append one line at the end of that section, in its own numbering.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-22",
+    "note": "The line only adds to the section AGT-12 reads; its heading and rules stay as written.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-10",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Keep the line a plain statement with no \"read ... first\", which `AGT-10` reads as a deferral.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-22",
+    "status": "kept"
   }
 ]
