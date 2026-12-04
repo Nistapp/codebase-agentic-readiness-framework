@@ -30,6 +30,9 @@ places in an existing repository takes that repository's licence
 │   │   ├── bug_report.md                  # Bug report template
 │   │   └── feature_request.md             # Feature request template
 │   ├── PULL_REQUEST_TEMPLATE.md           # PR template: the done-report headings and a checklist
+│   ├── rulesets/
+│   │   ├── dev-protection.json            # Ruleset for dev, written but not applied
+│   │   └── main-protection.json           # Ruleset for main, written but not applied
 │   └── workflows/
 │       ├── ci.yml                         # Lint + Test + Build + Audit
 │       ├── enforce-dev-base.yml           # Block non-dev PRs to main
@@ -370,6 +373,10 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
 - **`.github/workflows/enforce-dev-base.yml`**: Enforce Dev branch PR source for Main. (See [template](templates/github/workflows/enforce-dev-base.yml))
 - **`.github/workflows/release-and-sync.yml`**: Release Please, npm publish via OIDC provenance, automated back-merge to dev. (See [template](templates/github/workflows/release-and-sync.yml))
 - **`.github/dependabot.yml`**: Weekly automated dependency updates. (See [template](templates/github/dependabot.yml))
+- **`.github/rulesets/`**: The branch protection for `main` and `dev` as code, one JSON file per ruleset. The
+  scaffold writes the files but does not apply them; [`RELEASE_PROCESS.md`](templates/RELEASE_PROCESS.md#branch-protection-repository-rulesets)
+  gives the `gh api` commands to apply them. (See [main](templates/github/rulesets/main-protection.json) and
+  [dev](templates/github/rulesets/dev-protection.json))
 
 ### 4.2 Release Lifecycle
 - See the full guide in [**`RELEASE_PROCESS.md`**](templates/RELEASE_PROCESS.md).
@@ -485,7 +492,7 @@ name locally and in CI.
 | Committed secrets | secretlint (`.secretlintrc.json`) | pre-commit hook on staged files; `npm run secrets` + CI on the tree |
 | Conventional Commits | commitlint | `commit-msg` hook and the CI `commits` job |
 | Test coverage thresholds | Vitest `thresholds` | `npm run test:coverage` + CI |
-| Branch protection | `enforce-dev-base.yml` | CI (on PR to main) |
+| Branch protection | Rulesets in `.github/rulesets/` (once applied) + `enforce-dev-base.yml` | GitHub on each push and merge to `main` and `dev`; CI (on PR to main) |
 | Dependency freshness | Dependabot | Weekly PRs |
 | Version + changelog | Release Please | On merge to main |
 | npm publish integrity | `--provenance` (OIDC) | Release workflow |

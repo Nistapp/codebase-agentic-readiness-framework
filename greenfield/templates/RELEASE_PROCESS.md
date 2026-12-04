@@ -220,10 +220,18 @@ Release Please commits the version bump and changelog directly on `main`. Withou
 branch protection). Configure them with no bypass actors: direct pushes, force-pushes, and
 branch deletion are blocked for everyone, including maintainers.
 
-| Ruleset | Targets | Rules |
-|---|---|---|
-| `Protect main branch` | `refs/heads/main` | require PR, block deletion, block force-push, require status checks (`Check source branch`, `CI Gate`) |
-| `Protect dev branch` | `refs/heads/dev` | require PR, block deletion, block force-push, require status checks (`CI Gate`) |
+The rulesets are declared as code in `.github/rulesets/`, one JSON file per ruleset, so a change
+to them is reviewed like any other change. The scaffold writes these files but never applies
+them. A maintainer reviews each file and applies it once (see below).
+
+| Ruleset | File | Targets | Rules |
+|---|---|---|---|
+| `Protect main branch` | `.github/rulesets/main-protection.json` | `refs/heads/main` | require PR, block deletion, block force-push, require status checks (`Check source branch`, `CI Gate`) |
+| `Protect dev branch` | `.github/rulesets/dev-protection.json` | `refs/heads/dev` | require PR, block deletion, block force-push, require status checks (`CI Gate`) |
+
+Both rulesets require no approving review, so a sole maintainer can merge. Each allows a
+merge commit and a squash merge. Merge the promotion PR (`dev` → `main`) and the back-merge PR
+(`main` → `dev`) with a merge commit, so the two branches share their history.
 
 `CI Gate` is the single aggregate check emitted by `ci.yml`. It passes only when the `verify`
 and `audit` jobs each succeeded or were intentionally skipped (docs-only change, or no
@@ -238,16 +246,18 @@ Consequences:
 - Merges must pass CI: the `CI Gate` check, which aggregates `verify` (typecheck, format, lint,
   tests, build across the OS matrix) and the dependency `audit`.
 
-Example creation via `gh api`:
+Apply each file once with `gh api`, after you have pushed `main` and `dev`:
 
 ```bash
 gh api -X POST repos/<org>/<project>/rulesets \
-  --input protect-main.ruleset.json
+  --input .github/rulesets/main-protection.json
+gh api -X POST repos/<org>/<project>/rulesets \
+  --input .github/rulesets/dev-protection.json
 ```
 
-where `protect-main.ruleset.json` includes `target` `branch`, the `refs/heads/main` include
-pattern, and the desired `rules` (pull request, deletion, non-fast-forward, required status
-checks).
+To change a ruleset later, edit its file in a pull request first. After the merge, send the
+file again with `gh api -X PUT repos/<org>/<project>/rulesets/<ruleset-id>`. The
+`<ruleset-id>` comes from `gh api repos/<org>/<project>/rulesets`.
 
 ## Branch Hygiene & Automated Cleanup
 

@@ -477,6 +477,34 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/github/rulesets/dev-protection.json",
+    "intent": "The dev branch ruleset HYG-11, AGT-09 and TOOL-07 read as declared branch rules; written, never applied.",
+    "origin": {
+      "path": "greenfield/templates/github/rulesets/dev-protection.json"
+    },
+    "to": [
+      ".github/rulesets/dev-protection.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/github/rulesets/main-protection.json",
+    "intent": "The main branch ruleset HYG-11, AGT-09 and TOOL-07 read as declared branch rules; written, never applied.",
+    "origin": {
+      "path": "greenfield/templates/github/rulesets/main-protection.json"
+    },
+    "to": [
+      ".github/rulesets/main-protection.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/github/workflows/ci.yml",
     "intent": "The CI pipeline the CI checks, TOOL-04, TOOL-06, BASE-03 and EXEC-08 read.",
     "origin": {
