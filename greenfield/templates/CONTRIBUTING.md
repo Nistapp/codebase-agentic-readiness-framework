@@ -16,8 +16,8 @@ commits and pull requests. Other files link here.
 
 ## 2. The gate
 
-2.1 Run `npm run check` before every commit and pull request. It runs `format:check`, `typecheck`, `test` and
-`docs:prose:ratchet`.
+2.1 Run `npm run check` before every commit and pull request. It runs `format:check`, `typecheck`, `test`,
+`docs:prose:ratchet`, `docs:lint` (Markdown lint) and `docs:mermaid` (each Mermaid diagram renders).
 
 2.2 Run `npm run security` before a pull request. It fails on a high-severity advisory.
 

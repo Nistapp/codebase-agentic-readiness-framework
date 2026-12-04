@@ -15,6 +15,7 @@
 ## Step-by-Step Instructions
 
 ### Step 1: [Action Name]
+
 [Explanation]
 
 ```bash
@@ -23,6 +24,7 @@ npm run ...
 ```
 
 ### Step 2: [Action Name]
+
 [Explanation]
 
 ---

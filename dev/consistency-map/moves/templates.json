@@ -45,6 +45,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/.markdownlint-cli2.yaml",
+    "intent": "The Markdown lint rules and ignore list that the docs:lint script and the markdown job of the CI workflow read; no check reads it.",
+    "origin": {
+      "path": "greenfield/templates/.markdownlint-cli2.yaml"
+    },
+    "to": [
+      ".markdownlint-cli2.yaml"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/.nvmrc",
     "intent": "Pins the Node version for EXEC-01.",
     "origin": {
@@ -635,6 +649,34 @@
     },
     "to": [
       "scripts/docs-links.test.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-mermaid.mjs",
+    "intent": "The blocking render check of the Mermaid blocks in Markdown, with the pinned Mermaid CLI, that npm run check and the markdown job of the CI workflow run.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-mermaid.mjs"
+    },
+    "to": [
+      "scripts/docs-mermaid.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-mermaid.test.mjs",
+    "intent": "A test file on purpose, for TST-01 and TST-03.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-mermaid.test.mjs"
+    },
+    "to": [
+      "scripts/docs-mermaid.test.mjs"
     ]
   },
   {

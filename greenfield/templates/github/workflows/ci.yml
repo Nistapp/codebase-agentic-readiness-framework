@@ -28,6 +28,7 @@ jobs:
     outputs:
       docs-only: ${{ steps.filter.outputs.docs-only }}
       deps: ${{ steps.filter.outputs.deps }}
+      markdown: ${{ steps.filter.outputs.markdown }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +40,13 @@ jobs:
             docs-only:
               - '!(**/*.md|LICENSE|CHANGELOG.md)'
             deps:
+              - 'package.json'
+              - 'package-lock.json'
+            markdown:
+              - '**/*.md'
+              - '.markdownlint-cli2.yaml'
+              - 'scripts/docs-mermaid.mjs'
+              - 'scripts/docs-prose.mjs'
               - 'package.json'
               - 'package-lock.json'
 
@@ -71,7 +79,11 @@ jobs:
 
       # Every step below is a script name a developer or agent can run locally.
       # Never add a CI-only gate: an unreachable gate cannot be honoured.
+      # The check renders the Mermaid diagrams in a headless browser. GitHub's Ubuntu runners restrict user
+      # namespaces, so the browser starts without its sandbox (scripts/docs-mermaid.mjs reads the variable).
       - name: Check (format, lint, typecheck, tests)
+        env:
+          DOCS_MERMAID_NO_SANDBOX: "true"
         run: npm run check
 
       # secretlint scans every file that .gitignore does not exclude, with the rules in .secretlintrc.json.
@@ -158,6 +170,48 @@ jobs:
       - name: Check prose (ratchet)
         run: npm run docs:prose:ratchet
 
+  # The Markdown lint and the Mermaid render check of `npm run check`, as a job of their own. It runs when a
+  # Markdown file, the lint config, the render script or the tool pins change, docs-only changes too: the
+  # verify job skips those. paths-filter sets the markdown output to 'true' when a changed file matches.
+  markdown:
+    name: Markdown Lint and Mermaid
+    needs: changes
+    if: ${{ github.event_name != 'schedule' && needs.changes.outputs.markdown == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js <node-version>
+        uses: actions/setup-node@v4
+        with:
+          node-version: <node-version>
+          cache: "npm"
+
+      # The browser that the Mermaid CLI renders with, keyed by the lockfile that pins the CLI.
+      - name: Cache the Puppeteer browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Dependencies
+        run: npm ci
+
+      # The same check as `npm run docs:lint`: markdownlint-cli2 with the rules in .markdownlint-cli2.yaml.
+      # A violation fails the job.
+      - name: Lint Markdown
+        run: npm run docs:lint
+
+      # The same check as `npm run docs:mermaid`: each Mermaid block is rendered with the pinned Mermaid CLI.
+      # A block that does not render fails the job. The runner needs the browser started without its sandbox.
+      - name: Render Mermaid diagrams
+        run: npm run docs:mermaid -- --no-sandbox
+
   # Runs on every push and pull request, docs-only changes too: most misspellings are in prose.
   spell:
     name: Spelling
@@ -208,23 +262,25 @@ jobs:
 
   ci-gate:
     name: CI Gate
-    needs: [changes, verify, audit, docs, spell, commits]
+    needs: [changes, verify, audit, docs, markdown, spell, commits]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require verify, audit, docs, spell and commits to have succeeded or been intentionally skipped
+      - name: Require verify, audit, docs, markdown, spell and commits to have succeeded or been intentionally skipped
         # The results come in through env, never expanded into the script (zizmor: template-injection).
         env:
           verify: ${{ needs.verify.result }}
           audit: ${{ needs.audit.result }}
           docs: ${{ needs.docs.result }}
+          markdown: ${{ needs.markdown.result }}
           spell: ${{ needs.spell.result }}
           commits: ${{ needs.commits.result }}
         run: |
           echo "verify: $verify"
           echo "audit: $audit"
           echo "docs: $docs"
+          echo "markdown: $markdown"
           echo "spell: $spell"
           echo "commits: $commits"
           if [[ "$verify" != "success" && "$verify" != "skipped" ]]; then
@@ -237,6 +293,10 @@ jobs:
           fi
           if [[ "$docs" != "success" && "$docs" != "skipped" ]]; then
             echo "::error::docs links or prose did not pass"
+            exit 1
+          fi
+          if [[ "$markdown" != "success" && "$markdown" != "skipped" ]]; then
+            echo "::error::Markdown lint or Mermaid render did not pass"
             exit 1
           fi
           if [[ "$spell" != "success" && "$spell" != "skipped" ]]; then

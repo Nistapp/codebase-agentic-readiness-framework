@@ -26,6 +26,7 @@
 | **Agent Directives** | AI Coding Agents | Constraints, rules, mandatory steps | RFC 2119 (MUST, MUST NOT, REQUIRED) |
 
 Rules:
+
 - User-overview pages MUST NOT descend into implementation internals — link to the matching
   contributor page instead.
 - Contributor pages MUST ground every claim in a source file or symbol.

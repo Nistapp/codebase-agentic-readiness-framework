@@ -16,7 +16,7 @@ This project uses a GitFlow-inspired branching strategy combined with automated 
 - Stale branches are pruned automatically by the local janitor, `npm run git:clean`
   (see [Branch Hygiene & Automated Cleanup](#branch-hygiene--automated-cleanup)).
 
-### Branch Model at a Glance
+## Branch Model at a Glance
 
 ```mermaid
 flowchart LR

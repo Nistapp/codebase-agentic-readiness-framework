@@ -1,0 +1,20 @@
+# Markdown lint rules for markdownlint-cli2; its exact version is pinned in package.json.
+# `npm run docs:lint` lints every Markdown file that is not ignored below and fails on any violation.
+# `npm run check` and the markdown job of the CI workflow run it. Tune a rule here, and say why.
+config:
+  default: true
+  # .editorconfig sets no line length for Markdown, so prose is not wrapped at a fixed width.
+  MD013: false
+  # Both table delimiter styles (|---| and | --- |) are fine.
+  MD060: false
+  # <br/> inside table cells only.
+  MD033:
+    allowed_elements: ["br"]
+  # Templates repeat sub-headings under different parents.
+  MD024:
+    siblings_only: true
+# Skip every file that .gitignore keeps out of git: node_modules/, dist/, coverage/, artefacts/ and the rest.
+gitignore: true
+ignores:
+  # release-please writes the changelog from the commit subjects: fix its text in the commit, not here.
+  - "CHANGELOG.md"

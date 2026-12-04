@@ -72,6 +72,7 @@ MANDATORY_FILES = (
     ".env.example",
     ".nvmrc",
     ".secretlintrc.json",
+    ".markdownlint-cli2.yaml",
     "_typos.toml",
     "biome.json",
     "commitlint.config.js",
@@ -102,6 +103,7 @@ MANDATORY_FILES = (
     "src/core/index.test.ts",
     "scripts/docs-prose.mjs",
     "scripts/docs-links.mjs",
+    "scripts/docs-mermaid.mjs",
     "artefacts/.gitkeep",
     "specs/.gitkeep",
 )
@@ -448,12 +450,20 @@ def init_git(target: Path) -> None:
     print("  ✓ git initialised on branch 'dev' with the scaffold commit")
 
 
+# The package whose install script downloads the headless browser that the Mermaid render check (docs:mermaid,
+# part of npm run check) needs. It comes in through @mermaid-js/mermaid-cli.
+BROWSER_PACKAGE = "puppeteer"
+
+
 def install_deps(target: Path, *, ignore_scripts: bool) -> None:
     print("\n  npm install")
     cmd = ["npm", "install"]
     if ignore_scripts:
         cmd.append("--ignore-scripts")
     run(cmd, target)
+    if ignore_scripts:
+        # --ignore-scripts skips the browser download too; run that one install script alone.
+        run(["npm", "rebuild", BROWSER_PACKAGE], target)
 
 
 SECRET_HINTS = (".env", ".npmrc", "id_rsa", ".pem", ".key", "credentials")
@@ -487,7 +497,9 @@ def check_publish_payload(raw: str) -> None:
 
 def verify_toolchain(target: Path, name: str) -> int:
     """Prove the generated project works: gate, build, pack, name availability."""
-    print("\n  npm run check  (the gate: format:check → typecheck → test → docs:prose:ratchet)")
+    print(
+        "\n  npm run check  (the gate: format:check → typecheck → test → docs:prose:ratchet → docs:lint → docs:mermaid)"
+    )
     run(["npm", "run", "check"], target)
     print("\n  npm run build")
     run(["npm", "run", "build"], target)

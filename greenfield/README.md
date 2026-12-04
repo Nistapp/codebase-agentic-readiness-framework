@@ -21,6 +21,7 @@ places in an existing repository takes that repository's licence
 ├── .editorconfig                          # Cross-editor consistency
 ├── .env.example                           # Committed secrets template
 ├── .gitignore                             # Comprehensive exclusions
+├── .markdownlint-cli2.yaml                # Markdown lint rules (npm run docs:lint)
 ├── .nvmrc                                 # Node version pinning
 ├── .github/
 │   ├── CODEOWNERS                         # PR review assignment
@@ -71,6 +72,8 @@ places in an existing repository takes that repository's licence
 ├── scripts/
 │   ├── docs-links.mjs                     # Blocking relative-link check (npm run docs:links)
 │   ├── docs-links.test.mjs                # node --test tests for docs-links.mjs
+│   ├── docs-mermaid.mjs                   # Blocking Mermaid render check (npm run docs:mermaid)
+│   ├── docs-mermaid.test.mjs              # node --test tests for docs-mermaid.mjs
 │   ├── docs-prose.mjs                     # Prose check: advisory (npm run docs:prose), ratchet with a limit (npm run docs:prose:ratchet)
 │   ├── docs-prose.test.mjs                # node --test tests for docs-prose.mjs
 │   └── git-branch-janitor.mjs             # Delete local branches whose upstream is gone
@@ -142,7 +145,7 @@ git checkout -b dev          # dev is the working branch from day one
   "scripts": {
     // the seven verbs from §1.4, plus clean/build/build:full/dev, lint:workflows (actionlint and zizmor)
     // and secrets (secretlint over the tree)
-    "check": "npm run format:check && npm run typecheck && npm test && npm run docs:prose:ratchet",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run docs:prose:ratchet && npm run docs:lint && npm run docs:mermaid",
     "prepublishOnly": "npm run check && npm run build:full",
     "prepare": "husky"
   },
@@ -177,7 +180,7 @@ runner is a local choice: `package.json` scripts (shown here, and what the
 | `task lint` | `npm run lint` | `biome lint .` | Read-only lint. |
 | `task typecheck` | `npm run typecheck` | `tsc --noEmit` + `-p tsconfig.test.json` | Strict type-check of `src/` **and** `test/`. |
 | `task test` | `npm test` | `vitest run` | Full suite; 100% pass required. |
-| `task check` | `npm run check` | `format:check` → `typecheck` → `test` → `docs:prose:ratchet` | The single pre-PR / CI gate. |
+| `task check` | `npm run check` | `format:check` → `typecheck` → `test` → `docs:prose:ratchet` → `docs:lint` → `docs:mermaid` | The single pre-PR / CI gate. |
 | `task security` | `npm run security` | `npm audit --audit-level=high` | Dependency-CVE gate. |
 
 > [!IMPORTANT]
@@ -474,7 +477,10 @@ name locally and in CI.
 | Type safety (src) | `tsc --noEmit` | `npm run typecheck` + CI |
 | Type safety (test) | `tsc -p tsconfig.test.json` | `npm run typecheck` + CI |
 | Test suite | Vitest | `npm test` + CI |
-| **Full gate** | `format:check` → `typecheck` → `test` → `docs:prose:ratchet` | `npm run check` — pre-PR and CI, identical || Dependency vulnerabilities | `npm audit --audit-level=high` | `npm run security` + CI |
+| **Full gate** | `format:check` → `typecheck` → `test` → `docs:prose:ratchet` → `docs:lint` → `docs:mermaid` | `npm run check` — pre-PR and CI, identical |
+| Markdown lint | markdownlint-cli2 (`.markdownlint-cli2.yaml`) | `npm run docs:lint` + CI `markdown` job |
+| Mermaid diagrams render | Mermaid CLI (`scripts/docs-mermaid.mjs`) | `npm run docs:mermaid` + CI `markdown` job |
+| Dependency vulnerabilities | `npm audit --audit-level=high` | `npm run security` + CI |
 | Committed secrets | secretlint (`.secretlintrc.json`) | pre-commit hook on staged files; `npm run secrets` + CI on the tree |
 | Conventional Commits | commitlint | `commit-msg` hook and the CI `commits` job |
 | Test coverage thresholds | Vitest `thresholds` | `npm run test:coverage` + CI |
