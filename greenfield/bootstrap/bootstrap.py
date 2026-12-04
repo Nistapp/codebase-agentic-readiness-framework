@@ -40,6 +40,7 @@ DEFAULT_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 FILE_RENAMES = {
     "interfaces.ts": "src/core/interfaces.ts",
     "core-index.ts": "src/core/index.ts",
+    "core/index.test.ts": "src/core/index.test.ts",
     "cli/index.ts": "src/cli/index.ts",
 }
 DIR_RENAMES = {
@@ -98,6 +99,7 @@ MANDATORY_FILES = (
     "docs/templates/reference-template.md",
     "src/core/interfaces.ts",
     "src/core/index.ts",
+    "src/core/index.test.ts",
     "scripts/docs-prose.mjs",
     "scripts/docs-links.mjs",
     "artefacts/.gitkeep",
@@ -625,8 +627,8 @@ def main(argv: list[str]) -> int:
         print("       gh api -X PATCH repos/<owner>/<repo> -f default_branch=dev")
     else:
         print("    2. git init -b dev && git add -A && git commit -m 'chore: scaffold project'")
-    print("    3. npm run check   (green today; add your first real test, then remove")
-    print("       passWithNoTests in vitest.config.ts and uncomment the coverage thresholds)")
+    print("    3. npm run check   (green today; the seed test in src/core/index.test.ts meets the")
+    print("       coverage thresholds in vitest.config.ts: keep it, or replace it with your own tests)")
     print("    4. choose a license + add LICENSE, then enable npm Trusted Publishing")
     print("       for release-and-sync.yml (see RELEASE_PROCESS.md)\n")
     return 0

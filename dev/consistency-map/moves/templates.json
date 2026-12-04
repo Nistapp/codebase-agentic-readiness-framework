@@ -239,6 +239,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/core/index.test.ts",
+    "intent": "The seed test on purpose, for TST-01, TST-03 and TST-04: it covers the seed code so the BASE-04 coverage thresholds hold from the first commit.",
+    "origin": {
+      "path": "greenfield/templates/core/index.test.ts"
+    },
+    "to": [
+      "src/core/index.test.ts"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/docs/ADR_POLICY.md",
     "intent": "A docs page, read by DOC-01 and DOC-05 as prose.",
     "origin": {

@@ -93,26 +93,27 @@ cannot drift; a `--templates <path>` flag or `AGENTIC_BOOTSTRAP_TEMPLATES` point
 
 ---
 
-## D5. Generated skeleton ships with no tests; `check` is green at commit #1
+## D5. Generated skeleton ships one seed module and test pair; coverage thresholds are on at commit #1
 
-**Decision:** the generated project contains no test files. The generated `vitest.config.ts`
-sets `passWithNoTests: true`, and the generated CI does not run a coverage-threshold step
-until the first real test lands.
+**Decision:** the generated project contains one seed module and its test: `errorMessage` in
+`src/core/index.ts` and `src/core/index.test.ts`, which runs both of its branches. The generated
+`vitest.config.ts` sets the coverage thresholds (statements 80 / branches 75 / functions 80 / lines 80)
+and does not set `passWithNoTests`. The verify job of the generated CI runs `npm run test:coverage` as a
+blocking step.
 
 **Alternatives considered:**
 
-1. Generate one real module + test pair so thresholds are meaningful immediately.
-2. Ship no tests and leave the 80% coverage thresholds active, accepting a red coverage gate.
+1. Ship no tests and defer the gate with `passWithNoTests`. Rejected: the gate stays off until the owner acts.
+2. Ship no tests with the thresholds on. Rejected: an empty suite fails `npm run check` and CI at commit #1.
+3. A placeholder test such as `1 + 1 === 2`. Rejected: it covers no code, so it meets no threshold.
 
-**Reason:** `vitest run` exits non-zero when no test files match. An empty suite cannot meet the
-template's coverage thresholds (statements 80 / branches 75 / functions 80 / lines 80). A fresh
-scaffold would then fail `npm run check` and its own CI at commit #1. The greenfield promise forbids that.
-Placeholder tests asserting `1 + 1 === 2` are filler and would be deleted on the first real change.
-The honest resolution is an explicitly deferred coverage gate plus a marked `passWithNoTests`,
-removed with the first test.
+**Reason:** the full practice is the default, and a gate that passes zero tests is worse than one that fails.
+A small seed module with a test that covers it keeps `npm run check` and CI green at commit #1 with the
+coverage gate on. The owner keeps the pair or replaces it with their own code and tests.
 
-**Consequence for the templates:** this requires edits to the templates themselves
-(`vitest.config.ts`, `github/workflows/ci.yml`) — fixed in `greenfield/templates/`, not patched by this script (D4).
+**Consequence for the templates:** the seed pair and the gate live in the templates themselves
+(`core-index.ts`, `core/index.test.ts`, `vitest.config.ts`, `github/workflows/ci.yml`), not in this
+script (D4). `verify_tree` checks that `src/core/index.test.ts` exists.
 
 ---
 
@@ -192,7 +193,7 @@ paper over.
 |---|---|---|
 | 1 | `copy:agents` uses `rm -rf` / `cp -r` — breaks on Windows | Fix template: `shx` (as agentic-tdd does) or drop the script when unused |
 | 2 | No `package.json` template exists | Generator owns it; must be publish-shaped |
-| 3 | Zero tests ⇒ `vitest run` exits 1 and 80% thresholds unreachable ⇒ red gate at commit #1 | D5: `passWithNoTests` + deferred coverage step |
+| 3 | Zero tests ⇒ `vitest run` exits 1 and 80% thresholds unreachable ⇒ red gate at commit #1 | D5: one seed module and test pair; thresholds and the CI coverage step on from commit #1 |
 | 4 | Pin drift: recipe says `vitest@^4` (latest 5.0.1), `typescript@^7` (real: 7.0.2), `@types/node` latest tag 22.20.3 vs agentic-tdd's `^25` | Pin deliberately at implementation time; `engines`/`.nvmrc`/CI must agree |
 | 5 | Node target inconsistent: `.nvmrc` 24, this box 22.23.1, agentic-tdd CI 22 | One target in `engines` + `.nvmrc` + CI matrix |
 | 6 | `enforce-dev-base.yml` assumes remote `dev` exists and is not default | Print the explicit `gh` step; the script cannot know the remote |

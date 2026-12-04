@@ -95,9 +95,10 @@ jobs:
         continue-on-error: true
         run: pipx run zizmor --offline .github
 
-      # Coverage thresholds are enabled with the first real test (see vitest.config.ts).
-      # - name: Verify Coverage Thresholds
-      #   run: npm run test:coverage
+      # The thresholds in vitest.config.ts are on from the first commit; the seed test in
+      # src/core/index.test.ts meets them. A drop below a threshold fails the job.
+      - name: Verify Coverage Thresholds
+        run: npm run test:coverage
 
       - name: Verify Build
         run: npm run build:full
