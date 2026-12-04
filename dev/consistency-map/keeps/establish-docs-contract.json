@@ -74,10 +74,11 @@
     "check": "DOC-02",
     "home": {
       "path": "implement/playbooks/establish-docs-contract.md",
-      "quote": "Append the section at the end of the file, in the file's own heading style and numbering.",
+      "quote": "Append each section at the end of the file, in the file's own heading style and numbering.",
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
     },
     "move": "establish-docs-contract/row-4",
+    "note": "The row adds the form and plain-language headings DOC-02 reads and changes no owner line, so an existing guide moves from PARTIAL to PASS.",
     "status": "kept"
   },
   {
@@ -562,6 +563,59 @@
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
     },
     "move": "establish-docs-contract/row-22",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-01",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "an existing index's diff only adds lines, unless the owner accepted a rewrite (`file.docs.readme.md=rewrite`)",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/verification"
+    },
+    "move": "establish-docs-contract/row-23",
+    "note": "DOC-01 passes on any Markdown file under docs/; a rewritten index stays in place and still links every page.",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-02",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "A rewritten style guide keeps a heading that holds \"Form follows content\" and one that holds \"Plain language\",",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "A rewritten ADR policy page or template adds no status, date or approval field",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "note": "The ADR index stays at its path and the engine run after the rewrite stops it on a lower DOC-04; no record the owner wrote is rewritten.",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Read the page's own check (Inputs 8) and `DOC-05`, which reads every page under",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "status": "kept"
+  },
+  {
+    "check": "NAV-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the page stays as it was.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "note": "A rewritten overview stays under docs/architecture/, which NAV-04 reads.",
     "status": "kept"
   }
 ]

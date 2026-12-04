@@ -301,17 +301,25 @@ instruction file's writing rules link. A broken relative link fails a CI job tha
 and the merge gate needs that job. Scratch work stays out of version control. Structural traps (very large
 files, binaries) are listed, not moved.
 
+**A page that exists.** The docs pages this playbook writes follow the
+[rule for the files a playbook writes](../../implement/SKILL.md#files-a-playbook-writes), with one item per page
+(Inputs 8). They are the docs index, the style guide and the glossary. They are also the ADR index, the ADR
+template, the ADR policy page, the architecture overview and the four page templates. A missing page is created
+as the Steps say. An existing one is completed in place by default: it gets what it lacks and keeps every owner
+line. A fuller rewrite is made only when the owner accepts the whole diff (Steps 13). The lint config, the ignore
+file, the runner, the workflows and the prose check copy are config: they keep the rules of Steps 7 and 8.
+
 | Check | What the playbook does |
 |---|---|
-| [`DOC-01` docs/ exists](audit-master.md#doc-01-docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
-| [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text. By default the form rules are appended to its end as one section; the owner opts out with `no` (Inputs 8, Steps 9) |
+| [`DOC-01` docs/ exists](audit-master.md#doc-01-docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index, or completes an existing index in place with the rows it lacks (Inputs 8); never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
+| [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide is completed in place by default: a form section and a plain-language section are appended when it lacks one, so `DOC-02` reads `PASS`; the owner opts out with `none` (Inputs 8, Steps 9) |
 | [`DOC-03` artefacts/ exists and is ignored](audit-master.md#doc-03-artefacts-exists-and-is-ignored) | Creates `artefacts/` by default, as the greenfield scaffold does: a tracked `.gitkeep`, and its contents ignored by two lines appended to `.gitignore`. An existing scratch directory keeps its name and gets the ignore rule if it lacks one (Steps 7). Trigger: a confirmed finding, or the baseline item `baseline.scratch-dir`, applied by default (Preconditions) |
-| [`DOC-04` ADR directory and index](audit-master.md#doc-04-adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
+| [`DOC-04` ADR directory and index](audit-master.md#doc-04-adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review. An existing index, template or policy page is completed in place (Inputs 8) |
 | [`DOC-05` Docs are readable](audit-master.md#doc-05-docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or the baseline item `baseline.plain-language`, applied by default (Preconditions) |
 | [`NAV-01` Declared component boundaries](audit-master.md#nav-01-declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | [`NAV-02` Obvious entry points](audit-master.md#nav-02-obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | [`NAV-03` Structural red flags](audit-master.md#nav-03-structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
-| [`NAV-04` Architecture orientation artifact](audit-master.md#nav-04-architecture-orientation-artifact) | Writes `docs/architecture/overview.md` from the code index, with one validated Mermaid diagram |
+| [`NAV-04` Architecture orientation artifact](audit-master.md#nav-04-architecture-orientation-artifact) | Writes `docs/architecture/overview.md` from the code index, with one validated Mermaid diagram; an existing overview is completed in place (Inputs 8) |
 | [`NAV-05` Public-symbol documentation coverage](audit-master.md#nav-05-public-symbol-documentation-coverage) | Verification only: records the ratio; no code is edited |
 
 **What it never does:**
@@ -326,9 +334,13 @@ files, binaries) are listed, not moved.
   [`ADR_POLICY.md`](../../greenfield/templates/docs/ADR_POLICY.md#rules).
 - Do not move, resize, delete or untrack files for NAV-03.
 - Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
-- Do not overwrite or edit a page template the target already has, and do not create a second templates folder.
-- Do not rewrite, reorder or add to a glossary the target already has, and do not write a second one. Do not move a
-  definition out of the instruction file, and do not invent one.
+- Do not overwrite an existing docs page with a template. Complete it in place, or rewrite it only when the owner
+  accepted the whole diff (Steps 13). Do not rewrite one when no owner is present.
+- Do not delete a section of an existing docs page, or text whose meaning would be lost, without the owner's explicit
+  yes for that section.
+- Do not create a second templates folder.
+- Do not write a second glossary. Add to an existing one only the terms it lacks. Do not move a definition out of the
+  instruction file, and do not invent one.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
@@ -342,8 +354,9 @@ files, binaries) are listed, not moved.
   read from its licence file, or given by the owner. Never guess it, never offer a list of licences, and never
   leave the framework's licence line on the copy. Never remove or replace the copyright line.
 - Do not add a status, date or approval line to an ADR. The owner's merge is the acceptance.
-- Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section at
-  the end (the default, `docs.style_guide_update=yes`). With `no`, do not touch the file.
+- Do not rewrite, reorder or renumber the text of an existing style guide, unless the owner accepted the whole diff
+  (Steps 13). By default, append the sections it lacks at the end (`file.docs.style_guide.md=complete`). With
+  `none`, do not touch the file.
 - Do not move the setup command or the single-test command out of the root files `README.md`, `AGENTS.md` or
   `CONTRIBUTING.md`. `EXEC-03` non-interactive setup path and `TST-04` fast path documented read only `README.md`,
   `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`, never `docs/`. `TST-04` reads the single-test command, not the setup
