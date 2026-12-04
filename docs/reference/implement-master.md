@@ -364,9 +364,12 @@ what an agent may do with branches and releases, which harnesses read the file, 
 from the code. Every line is true against the repository, and the file stays within the 400-line budget.
 
 **The rule this playbook enforces: the playbook drafts, the owner edits.** `AGENTS.md` is the owner's voice. Each
-finding gets the smallest diff that closes it, proposed and reviewed one at a time. An existing file is never
-rewritten wholesale. When no instruction file exists, the playbook creates a bare skeleton first and fills it one
-section, one commit at a time ([details](../../implement/playbooks/adapt-agents-md.md#no-instruction-file-yet)).
+finding gets the smallest diff that closes it, proposed and reviewed one at a time. The root `AGENTS.md`, the
+conventions file and the long-form communication rules file follow the
+[rule for the files a playbook writes](../../implement/SKILL.md#files-a-playbook-writes) (Inputs 13). An existing file is
+completed in place by default. It is rewritten only when the owner accepts the whole diff (Step 17). When no
+instruction file exists, the playbook creates a bare skeleton first and fills it one section, one commit at a time
+([details](../../implement/playbooks/adapt-agents-md.md#no-instruction-file-yet)).
 
 | Check | What the playbook does |
 |---|---|
@@ -387,8 +390,12 @@ section, one commit at a time ([details](../../implement/playbooks/adapt-agents-
 
 **What it never does:**
 
-- Do not rewrite an existing `AGENTS.md` wholesale, reorder its sections, or reflow its lines. The opt-in
-  renumbering (Step 15) keeps this true: it changes only the number, marker or trailing `\` of a line.
+- Do not rewrite an existing `AGENTS.md` wholesale, reorder its sections, or reflow its lines, unless the owner
+  accepted that rewrite as one whole diff (Step 17). The opt-in renumbering (Step 15) keeps this true: it changes
+  only the number, marker or trailing `\` of a line.
+- Do not delete a section of the root `AGENTS.md`, the conventions file or the communication rules file, or text
+  whose meaning would be lost, without the owner's explicit yes for that section. Do not rewrite one of them when no
+  owner is present.
 - Do not renumber an existing file the owner did not opt in for, renumber two top-level sections in one commit, or
   go on after a changed verdict.
 - Do not copy the template's example text, a placeholder or a generic line into a created file, and do not create
