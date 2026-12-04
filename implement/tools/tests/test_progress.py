@@ -433,6 +433,17 @@ class ShowTests(TargetCase):
 class NextStepTests(TargetCase):
     """`show` says the stage and step of implement/SKILL.md a session goes on with: one rule per test."""
 
+    def setUp(self) -> None:
+        import _progress_transitions
+
+        super().setUp()
+        # These tests are about theme order, and the shipped baseline list changes with every FP3 leaf: read none.
+        empty = self.tmp / "empty-baseline.json"
+        empty.write_text(json.dumps({"schema_version": "0.1", "practices": []}), encoding="utf-8")
+        patch = mock.patch.object(_progress_transitions, "BASELINE_FILE", empty)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def next_of(self, change: Any = None, *, source: Path = LATER_STATE, mode: Sequence[str] = ()) -> dict[str, Any]:
         state = json.loads(source.read_text(encoding="utf-8"))
         if change is not None:

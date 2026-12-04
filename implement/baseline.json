@@ -1,4 +1,13 @@
 {
   "schema_version": "0.1",
-  "practices": []
+  "practices": [
+    {
+      "key": "comm-rules",
+      "title": "A \"How to write for people\" section in AGENTS.md and the long-form communication rules file",
+      "playbook": "adapt-agents-md",
+      "step": "11",
+      "verify": "grep -n -i -E '^#+ .*(communicat|how to write|write for people|writing for people|reporting|talking to the user)|communicat[^ )]*\\.md' AGENTS.md",
+      "not_applicable_when": "The repository has no root instruction file and the owner declined to create AGENTS.md (agents_md.create=no)."
+    }
+  ]
 }
