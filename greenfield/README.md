@@ -138,14 +138,15 @@ git checkout -b dev          # dev is the working branch from day one
   "files": ["dist"],                 // what npm publishes — nothing else leaves the repo
   "publishConfig": { "access": "public" },
   "scripts": {
-    // the seven verbs from §1.4, plus clean/build/build:full/dev and lint:workflows (actionlint and zizmor)
+    // the seven verbs from §1.4, plus clean/build/build:full/dev, lint:workflows (actionlint and zizmor)
+    // and secrets (secretlint over the tree)
     "check": "npm run format:check && npm run typecheck && npm test",
     "prepublishOnly": "npm run check && npm run build:full",
     "prepare": "husky"
   },
   "author": "<author>",
-  "devDependencies": { "typescript": "…", "vitest": "…", "@biomejs/biome": "…", "husky": "…", "lint-staged": "…", "@commitlint/*": "…", "shx": "…" },
-  "lint-staged": { "*.ts": ["biome check --fix --no-errors-on-unmatched", "biome format --write --no-errors-on-unmatched"] }
+  "devDependencies": { "typescript": "…", "vitest": "…", "@biomejs/biome": "…", "husky": "…", "lint-staged": "…", "@commitlint/*": "…", "secretlint": "…", "@secretlint/secretlint-rule-preset-recommend": "…", "shx": "…" },
+  "lint-staged": { "*": "secretlint", "*.ts": ["biome check --fix --no-errors-on-unmatched", "biome format --write --no-errors-on-unmatched"] }
 }
 ```
 
@@ -200,6 +201,9 @@ npm i -D @biomejs/biome
 
 # Git hooks + Conventional Commits
 npm i -D husky lint-staged @commitlint/cli @commitlint/config-conventional
+
+# Secret scanning (pre-commit hook and CI)
+npm i -D secretlint @secretlint/secretlint-rule-preset-recommend
 ```
 
 ### 1.6 `tsconfig.json` — Production
@@ -314,7 +318,7 @@ what consumers may rely on. Everything else stays internal.
 The hooks are provided as templates — copy them and let husky wire the hook path itself:
 
 - **`.husky/pre-commit`**: (See [template](templates/husky/pre-commit)) — refuses a commit on `main` or `dev`,
-  then `npx lint-staged`, mode `0755`
+  then `npx lint-staged` (secretlint on every staged file, Biome on staged TypeScript), mode `0755`
 - **`.husky/commit-msg`**: (See [template](templates/husky/commit-msg)) — `npx --no -- commitlint --edit "$1"`, mode `0755`
 - **`commitlint.config.js`**: (See [template](templates/commitlint.config.js))
 
@@ -351,7 +355,7 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
 ## Phase 4 — CI/CD & Release Management
 
 ### 4.1 Workflows
-- **`.github/workflows/ci.yml`**: `npm run check` → workflow lint → coverage thresholds → `npm run build:full` → `npm run security`, and on a pull request commitlint over its commits (the `.husky/commit-msg` rule, which a skipped hook cannot bypass). Every step is a script you can run locally. (See [template](templates/github/workflows/ci.yml))
+- **`.github/workflows/ci.yml`**: `npm run check` → `npm run secrets` → workflow lint → coverage thresholds → `npm run build:full` → `npm run security`. On a pull request, commitlint checks its commits (the `.husky/commit-msg` rule, which a skipped hook cannot bypass). Every step is a script you can run locally. (See [template](templates/github/workflows/ci.yml))
 - **Workflow lint**: the workflow files are linted locally and in CI by a linter that knows the CI provider.
   For GitHub Actions that is actionlint and zizmor together (`npm run lint:workflows`; install both once per
   machine). An agent that edits a workflow cannot run it locally, so the linters are its only check before a push.
@@ -470,6 +474,7 @@ name locally and in CI.
 | Test suite | Vitest | `npm test` + CI |
 | **Full gate** | `format:check` → `typecheck` → `test` | `npm run check` — pre-PR and CI, identical |
 | Dependency vulnerabilities | `npm audit --audit-level=high` | `npm run security` + CI |
+| Committed secrets | secretlint (`.secretlintrc.json`) | pre-commit hook on staged files; `npm run secrets` + CI on the tree |
 | Conventional Commits | commitlint | `commit-msg` hook and the CI `commits` job |
 | Test coverage thresholds | Vitest `thresholds` | `npm run test:coverage` + CI |
 | Branch protection | `enforce-dev-base.yml` | CI (on PR to main) |

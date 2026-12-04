@@ -25,6 +25,9 @@ commits and pull requests. Other files link here.
 
 2.4 Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only warns: it never fails.
 
+2.5 The `.husky/pre-commit` hook runs secretlint on each staged file. `npm run secrets` scans the whole tree, and
+CI runs it too. A hit stops the commit and fails CI.
+
 ---
 
 ## 3. Branches

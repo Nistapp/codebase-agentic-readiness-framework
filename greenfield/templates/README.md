@@ -28,6 +28,7 @@ npm run check        # THE gate: format:check → typecheck → test
 | `npm test` | Vitest suite. |
 | `npm run check` | The single pre-commit / pre-PR gate. |
 | `npm run security` | `npm audit --audit-level=high`. |
+| `npm run secrets` | secretlint over every file that `.gitignore` does not exclude. The pre-commit hook scans each staged file. |
 | `npm run build` / `build:full` | Compile to `dist/`. |
 
 CI runs the same script names — there is no CI-only gate.
