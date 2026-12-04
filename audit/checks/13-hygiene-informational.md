@@ -248,24 +248,38 @@ Pitfalls         An abandoned repository with no commits in two years reads `FAI
 Why it matters   Whoever cuts the next release should be following a written process, not reconstructing
                   it from whoever did it last time's memory.
 Severity         COSMETIC
-Engine           `HYG-08`. A text or Markdown document whose basename contains `release` is `PASS`. A CI
-                 workflow file named `release.yml` is **not** a document and does not count — the engine
-                 distinguishes a described process from an automated one. None found is `FAIL`.
+Engine           `HYG-08`. The engine reads every text or Markdown document whose basename contains
+                 `release`. It looks for the three items of a release-process page, outside fenced code:
+                 - the steps that cut a release: two or more numbered steps;
+                 - how the version is chosen: `semver`, Semantic Versioning or CalVer named, or the
+                   word version beside major, minor, patch, bump or Conventional Commits on one line;
+                 - who releases: a maintainer, a release manager, or the words "who releases".
+                 An item counts in any of the documents. All three is `PASS`, one or two `PARTIAL`,
+                 none `FAIL`. A CI workflow file named `release.yml` is **not** a document and does not
+                 count. The engine distinguishes a described process from an automated one. No
+                 document is `FAIL`.
 Method           automated
 Look for         Any repository-level document-suffixed file whose basename contains `release`, excluding
-                 CI workflow files.
-Rubric           PASS: at least one text/Markdown document whose name contains `release` exists.
-                 PARTIAL: not used by this check.
-                 FAIL: no such document exists (a `release.yml` CI workflow alone does not satisfy it).
+                 CI workflow files. In each one, look for the three items.
+Rubric           PASS: the release documents hold numbered release steps, a versioning rule and who
+                 releases.
+                 PARTIAL: they hold one or two of the items.
+                 FAIL: no such document exists, or the documents hold none of the items. A
+                 release-notes page that only lists versions fails. A `release.yml` CI workflow alone
+                 does not satisfy it.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the release document path found, for PASS.
-Absence proof    A FAIL states that no document (as opposed to a CI workflow file) whose name contains
-                 `release` exists at a repository-level location.
+                 UNKNOWN when: documents exist but none can be read as text (binary or oversized).
+Evidence to cite For PASS, the path and line of each item, which the summary quotes. For PARTIAL or FAIL,
+                 the lines of the items found and each document read.
+Absence proof    A FAIL for "no release document" states that no document (as opposed to a CI workflow
+                 file) whose name contains `release` exists at a repository-level location. A PARTIAL or
+                 a content FAIL names each missing item.
 Remediation      `add-repo-hygiene`
 Pitfalls         A repository automating its release entirely through `.github/workflows/release.yml`,
                  with no page describing the process in prose, is a correct `FAIL` — automation is not
                  documentation, and the two checks (this one and `HYG-09`) read different evidence.
+                 The greenfield `RELEASE_PROCESS.md` holds the three items. A page started from it
+                 keeps them unless a whole section that holds one is removed.
 
 ## HYG-09 — Dependency update automation configured
 

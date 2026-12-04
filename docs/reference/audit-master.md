@@ -826,7 +826,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 `COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
-- **Passes when:** at least one text/Markdown document whose name contains `release` exists.
+- **Passes when:** the release documents hold numbered release steps, a versioning rule and who releases.
 - **Why it matters:** Whoever cuts the next release should be following a written process, not reconstructing it from
   whoever did it last time's memory.
 

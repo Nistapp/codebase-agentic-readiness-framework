@@ -12,6 +12,7 @@ from __future__ import annotations
 ROWS: dict[str, dict[str, str]] = {
     "hyg-01-placeholder-readme": {"HYG-01": "FAIL", "HYG-10": "FAIL"},
     "hyg-06-placeholder-security": {"HYG-06": "FAIL"},
+    "hyg-08-release-notes-only": {"HYG-08": "FAIL"},
     "hyg-09-uncovered-ecosystem": {"HYG-09": "PARTIAL"},
     "hyg-09-target-branch-trap": {"HYG-09": "PARTIAL"},
     "hyg-10-no-license": {"HYG-01": "PASS", "HYG-10": "FAIL"},

@@ -134,12 +134,12 @@
     ]
   },
   {
-    "binding": "file",
+    "binding": "line",
     "check": "HYG-08",
-    "note": "The lower-case base name holds release and ends with a doc suffix, so a release.yml workflow never counts.",
+    "note": "The lower-case base name holds release and ends with a doc suffix, so a release.yml workflow never counts. Every such file is read, outside fenced code: (a) two or more numbered steps; (b) a line that names semver, Semantic Versioning or CalVer, or holds version beside major, minor, patch, bump or Conventional Commits; (c) a line that names a maintainer, a release manager or says who releases.",
     "source": "engine",
     "what": {
-      "kind": "exists"
+      "kind": "phrase"
     },
     "where": [
       {

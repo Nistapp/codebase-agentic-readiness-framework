@@ -35,9 +35,13 @@ of the file whose presence `HYG-05` reports, so with no such file it is ``UNKNOW
   the changelog's last commit date is compared with the `HEAD` commit date and is "recent" when it
   falls within :data:`RECENT_WINDOW`. When git cannot supply either date — no repository, git absent,
   or the changelog untracked — the verdict is ``UNKNOWN``, not ``FAIL`` and never ``date.today()``.
-* **HYG-08** — a text/markdown document whose filename contains "release" (a release process or
-  release-notes page), at the same places. CI workflow files named `release.yml` are not documents and do
-  not count.
+* **HYG-08** — the text/markdown documents whose filename contains "release", at the same places, read for the
+  three items of a release-process page (:data:`_RELEASE_ITEMS`), outside fenced code: (a) the steps that cut a
+  release, :data:`MIN_RELEASE_STEPS` or more numbered steps; (b) how the version is chosen, a named scheme
+  (:data:`_SCHEME_RE`) or the word version beside major, minor, patch, bump or Conventional Commits on one line;
+  (c) who releases (:data:`_RELEASER_RE`). All three is `PASS`, one or two `PARTIAL`, none `FAIL`, so a
+  release-notes page alone fails. CI workflow files named `release.yml` are not documents and do not count; no
+  document is `FAIL`; documents of which none can be read as text are ``UNKNOWN``.
 * **HYG-09** — Dependabot or Renovate configuration at any of its conventional locations, read for two defects
   that hold whatever update policy the owner chose. (1) **Coverage:** every ecosystem the stack names from a
   manifest, plus `github-actions` when GitHub CI is detected, has a Dependabot entry of an accepted
@@ -128,7 +132,15 @@ from audit.rules.checks.hyg.hyg_07 import (
     _commit_date as _commit_date,
     check_hyg07 as check_hyg07,
 )
-from audit.rules.checks.hyg.hyg_08 import _documents_containing as _documents_containing, check_hyg08 as check_hyg08
+from audit.rules.checks.hyg.hyg_08 import (
+    MIN_RELEASE_STEPS as MIN_RELEASE_STEPS,
+    _RELEASE_ITEMS as _RELEASE_ITEMS,
+    _RELEASER_RE as _RELEASER_RE,
+    _SCHEME_RE as _SCHEME_RE,
+    _documents_containing as _documents_containing,
+    _release_items as _release_items,
+    check_hyg08 as check_hyg08,
+)
 from audit.rules.checks.hyg.hyg_09 import (
     _DEPENDENCY_AUTOMATION as _DEPENDENCY_AUTOMATION,
     _RENOVATE_UNPARSED as _RENOVATE_UNPARSED,

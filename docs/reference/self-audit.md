@@ -19,7 +19,7 @@ score from falling.
 | Phase-1 score | **0.9192** |
 | Date | 2026-12-03 |
 | Engine | `python-agentic-audit` 0.4.2 |
-| Ruleset | `2026-12-04.2` (hash `32f3d3f01faa1771`) |
+| Ruleset | `2026-12-04.3` (hash `32f3d3f01faa1771`) |
 | Applicable checks | 76 (61 scoreable) |
 | Findings | 2: one DEGRADER, one COSMETIC |
 | Scope | the whole repository except `artefacts/` and `dist/`; the walk skips git-ignored folders such as the agent worktrees under `.claude/worktrees/`; no user-level configuration read |
@@ -72,7 +72,9 @@ moves no verdict here: "`IDX-01` codebase-memory-mcp registered" now passes only
 committed `.mcp.json` is one. Ruleset `2026-12-04.1` moves no verdict here either: "`DOC-02` docs/STYLE_GUIDE.md
 exists" now needs a plain-language section and a form section, and `docs/STYLE_GUIDE.md` has both (§ 3 and § 5).
 Ruleset `2026-12-04.2` moves no verdict here: "`HYG-06` SECURITY present" now fails a security policy that holds
-placeholder text, and `SECURITY.md` holds none. The tables change when the report is next regenerated (see
+placeholder text, and `SECURITY.md` holds none. Ruleset `2026-12-04.3` moves no verdict here: "`HYG-08` Release
+process documented" now needs numbered release steps, a versioning rule and who releases. `RELEASE_PROCESS.md`
+holds all three. The tables change when the report is next regenerated (see
 [Keep it true](#keep-it-true)).
 
 The score was 0.6762 on 2026-11-05, before the repository adopted the Phase 1 requirements it asks of others

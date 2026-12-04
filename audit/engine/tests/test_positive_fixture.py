@@ -114,6 +114,10 @@ class PositiveFixtureTests(unittest.TestCase):
         # it knows none, and the private vulnerability reporting channel needs no value.
         self.assertEqual(verdicts["HYG-06"], "PASS")
 
+        # `HYG-08` reads the release documents for numbered steps, a versioning rule and who releases (ruleset
+        # 2026-12-04.3). It is unscored, but the scaffold's `RELEASE_PROCESS.md` holds all three, so it must pass.
+        self.assertEqual(verdicts["HYG-08"], "PASS")
+
         blockers = [f for f in report["findings"] if f["check"] in scoreable and f["severity"] == "BLOCKER"]
         self.assertEqual(blockers, [], f"BLOCKER findings among scoreable checks: {blockers}")
 

@@ -230,7 +230,7 @@ pattern is *named* when it stands in a code span of the section. The audit also 
 | `HYG-05` | CONTRIBUTING present | A | Present | Implemented |
 | `HYG-06` | SECURITY present | A | Present, and free of placeholder text such as `TODO(owner)` or `<your-email>` | Implemented |
 | `HYG-07` | CHANGELOG present and recent | A | Present and dated recently | Implemented |
-| `HYG-08` | Release process documented | A | A release document exists | Implemented |
+| `HYG-08` | Release process documented | A | A release document exists and holds numbered release steps, a versioning rule and who releases | Implemented |
 | `HYG-09` | Dependency update automation configured | A | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |
 | `HYG-10` | License present | A | A license file exists | Implemented |
 | `HYG-11` | Branch protection declared as code | B | Protection declared by configuration-as-code where the provider allows (ruleset files, the Settings app, Terraform), plus a source-branch check for a two-branch model | Implemented |

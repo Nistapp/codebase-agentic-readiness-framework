@@ -16,6 +16,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import support  # noqa: E402
 from scope_support import MAKE  # noqa: E402
 
+#: A release-process page with the three items `HYG-08` reads: numbered steps, a versioning rule and who releases.
+RELEASE_PAGE = (
+    "# Release process\n\nThe maintainer cuts each release.\n\n"
+    "1. Merge the release pull request.\n2. Check the tag.\n\n"
+    "The version follows Semantic Versioning.\n"
+)
+
 
 class HygienePresenceTests(unittest.TestCase):
     """``HYG-02/03/05/06/08/09`` count a file at the root or under ``.github/``, ``.gitlab/`` or ``docs/``."""
@@ -66,7 +73,9 @@ class HygienePresenceTests(unittest.TestCase):
                 ".github/dependabot.yml": "version: 2\nupdates:\n  - package-ecosystem: github-actions\n",
                 "CONTRIBUTING.md": "x",
                 "docs/SECURITY.md": "x",
-                "docs/how-to/release-process.md": "x",
+                # HYG-08 reads the page for its three items since ruleset 2026-12-04.3; the place is what this test
+                # proves, so the page holds the three.
+                "docs/how-to/release-process.md": RELEASE_PAGE,
             }
         )
         for check in ("HYG-02", "HYG-03", "HYG-05", "HYG-06", "HYG-08", "HYG-09"):

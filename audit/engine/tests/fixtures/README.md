@@ -172,6 +172,7 @@ fixtures/
   con-03-artefacts-not-ignored/ artefacts/ present, no ignore rule      -> CON-03 FAIL
   hyg-01-placeholder-readme/ README is a TODO stub                      -> HYG-01 FAIL
   hyg-06-placeholder-security/ SECURITY.md still holds TODO(owner) for the mailbox and the response time -> HYG-06 FAIL
+  hyg-08-release-notes-only/ RELEASE_NOTES.md lists versions only: no steps, no versioning rule, no releaser -> HYG-08 FAIL
   hyg-09-uncovered-ecosystem/ package.json, a Dependabot file with only a pip entry -> HYG-09 PARTIAL
   hyg-09-target-branch-trap/ the npm entry sets target-branch and ignore -> HYG-09 PARTIAL
   hyg-10-no-license/         real README, no LICENSE at the root         -> HYG-10 FAIL
