@@ -137,6 +137,10 @@ Allowed next states, from each status (`progress.py set-status` refuses anything
 `set-status` to the status an item already has is not a transition: with `--note` (and any `--commit`) it appends
 the note and logs "note added"; without `--note` it is refused.
 
+The owner may decide to skip or defer an item already `in_progress`. Set it `blocked` (reason: the owner's decision),
+then `queued`, both with `--by owner`. Then record the owner's `skip` or `defer`. For a baseline item, the last step
+is `pref set baseline.<key> skip`.
+
 - A transition not in the diagram MUST NOT be recorded.
 - Every transition MUST record who made it (`owner` or `agent`), the date and, for `skipped`, `deferred`,
   `failed` and `blocked`, a reason.
@@ -166,11 +170,33 @@ own list, `baseline`, apart from `items`.
 - The Markdown view shows each baseline item in its theme's table, after the findings, marked as a baseline
   practice. A skipped one is also listed under "Skipped".
 
+### Work a baseline item
+
+Stage 3 of the [recipe](SKILL.md#stage-3-apply) works a `queued` baseline item in its playbook's theme, in the
+playbook's order, with the same loop as a finding. Stage 2 counts it as an item of that theme when it picks the next
+theme, and the change list names it.
+
+1. **A finding comes first.** When a confirmed finding covers the same practice, the finding drives the work, as for
+   any finding. Once the finding's commits are in, run the item's own command. When it shows the practice in place,
+   end the item `done` with the finding's commits. No practice is worked twice.
+2. **No finding.** Apply the item's playbook step (its `step` in `baseline.json`), also when no finding exists. Set
+   the item `in_progress` first. Run its own command to see whether the practice is in place already: this is the
+   re-verify. Then make the playbook's commits that serve this step, each tested and committed as for a finding.
+3. **It does not apply.** When the target matches the practice's `not_applicable_when`, stop and tell the owner. The
+   owner may skip it: `blocked` and `queued` with `--by owner`, then `pref set baseline.<key> skip`.
+4. **End it.** Run its own command again, then `set-status baseline.<key> done --commit <sha> --verification-result
+   "<what it showed>"`. The tool records the item's own command. A practice already in place ends `done` with that
+   result and no commit. Debt makes it `partial`, as for a finding.
+5. **Name it in the pull request.** Under "What changed", list each applied baseline item as a baseline practice,
+   apart from the findings. Give its verification command and result. A skipped one goes under "What was not done",
+   with the owner's reason.
+
 ## Skip, defer and preferences
 
 - **Skip.** Only the owner skips. A session MUST NOT skip a finding on its own judgment, and MUST NOT propose
   a skipped finding again in any stage or session. The close-out re-audit lists skipped findings as
-  owner-accepted, not as new gaps.
+  owner-accepted, not as new gaps. A skipped baseline item is final too, until the owner sets its `baseline.<key>`
+  to `apply`.
 - **Defer.** Only the owner defers. A deferred item goes back to `queued` when the owner says so; a session
   MAY remind the owner of deferred items at the start of a theme.
 - **Preferences.** Every owner choice (a tool, a style, a scope limit such as "no mass reformat") MUST be
@@ -188,6 +214,21 @@ own list, `baseline`, apart from `items`.
   close, separated by commas or white space. `dependencies.approved` names each dependency the owner approved.
   `gates.accepted` holds the path globs whose weakened-gate findings the owner chose. See
   [Keep every gate and approve every dependency](theme-checks.md#keep-every-gate-and-approve-every-dependency).
+
+### Keys asked at triage
+
+Stage 1 of the [recipe](SKILL.md#stage-1-triage) asks `ci.pr_by_agent`, then these keys, because most playbooks
+read them:
+
+- `ci.edits_authorised`: may build files and CI workflows change, and which.
+- `format.mass_reformat`: `no` forbids reformatting the tree.
+- `layout.command_runner`: one root runner, or one per component.
+- `tests.stack_dependent`: does `test` need a live local stack.
+- `agents_md.create` (`yes` or `no`), only when the finding of "`AGT-01` Instruction file present" says no
+  instruction file exists: earlier themes write to that file ([Stage 3, step 11](SKILL.md#stage-3-apply)).
+
+Every other key is listed, with its effect, in the Preconditions of the playbook that reads it, and is asked in that
+theme's Stage 2.
 
 ## Continue on error
 
