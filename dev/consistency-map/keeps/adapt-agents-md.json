@@ -718,7 +718,7 @@
     "check": "AGT-11",
     "home": {
       "path": "implement/playbooks/adapt-agents-md.md",
-      "quote": "For a multi-component repository, a component `AGENTS.md` is written only when the owner asks and the component has rules the root file cannot state; otherwise record AGT-02 as the owner's choice (component scoping is planned for a later framework version).",
+      "quote": "Copy no root rule into the file: the link carries them.",
       "section": "implement/playbooks/adapt-agents-md.md#playbook-adapt-agents-md/steps/generic"
     },
     "move": "adapt-agents-md/row-16",
