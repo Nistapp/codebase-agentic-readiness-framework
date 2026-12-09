@@ -4,8 +4,9 @@ This page tells the maintainer how to release this repository. It also tells eve
 from a work branch to a release.
 
 Releases are automated with release-please. The maintainer promotes `dev` to `main` and merges two pull requests that
-a bot opens. Nobody edits a version or the changelog by hand, and nobody pushes a tag. A session of an AI agent never
-pushes, opens a pull request, merges or starts a workflow ([`AGENTS.md`](AGENTS.md)).
+a bot opens. Nobody edits a version or the changelog by hand, and nobody pushes a tag. An AI agent session pushes,
+opens a pull request, merges, publishes or starts a release workflow only with explicit permission from the user or
+developer in that session ([`AGENTS.md`](AGENTS.md)).
 
 ## The rules
 
@@ -45,7 +46,7 @@ flowchart LR
 | Person | Does | Does not |
 | --- | --- | --- |
 | Contributor (a person) | Starts a work branch from `dev`, commits with Conventional Commits subjects, pushes the work branch, opens a pull request into `dev` | Commit on `dev` or `main`; open a pull request into `main`; edit `CHANGELOG.md` or a version |
-| AI agent session | Starts a work branch from `dev` and commits on it, when asked | Push, tag, open a pull request, merge, or change a ruleset unless the maintainer asks in that session |
+| AI agent session | Starts a work branch from `dev` and commits on it, when asked; pushes, opens a pull request, merges, publishes or starts a release workflow only with explicit permission from the user or developer in that session | Push, open a pull request, merge, publish, delete anything remote, or change a ruleset without explicit permission in that session; push a release tag or edit `CHANGELOG.md` by hand |
 | Maintainer | Merges pull requests into `dev`; promotes `dev` to `main`; merges the release pull request and the back-merge pull request | Push to `dev` or `main` directly (the rulesets refuse it); push a release tag |
 | release-please (a bot) | Opens and updates the release pull request; tags; creates the GitHub release; opens the back-merge pull request | Merge anything |
 

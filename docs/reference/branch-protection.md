@@ -254,8 +254,9 @@ before that.
 
 ## Who merges
 
-A session of an AI agent never pushes, tags or merges in this repository (the rule is in
-[`AGENTS.md`](../../AGENTS.md); [ADR 0003](../../implement/docs/architecture/adrs/0003-push-and-pr-policy.md) covers
-the target repositories). The maintainer pushes, opens the promotion pull request and merges; into `dev`, through
-the merge queue. release-please opens the release and back-merge pull requests and tags
+An AI agent session pushes, opens a pull request, merges, or publishes in this repository only with explicit
+permission from the user or developer in that session (the rule is in [`AGENTS.md`](../../AGENTS.md);
+[ADR 0003](../../implement/docs/architecture/adrs/0003-push-and-pr-policy.md) covers the target repositories).
+Otherwise the maintainer pushes, opens the promotion pull request and merges; into `dev`, through the merge queue.
+release-please opens the release and back-merge pull requests and tags
 ([`RELEASE_PROCESS.md`](../../RELEASE_PROCESS.md)).
