@@ -211,7 +211,8 @@ python3 build.py && ./dist/audit.pyz --list-checks                      # the si
 - **Commits (Conventional Commits):** `<type>(<scope>): <description>` with types `feat`, `fix`, `refactor`,
   `test`, `docs`, `chore`, `ci`, `perf`, `revert`.
 - **Agent commits:** `chore(ai): pass-[N] - <description>`.
-- **Commit only when asked**, or when the instructions for your session say to commit per item. Never push, run
+- **Commit only when asked**, or when the instructions for your session say to commit per item. Never push, open a
+  pull request, merge, or publish without explicit permission from the user or developer in this session; never run
   `git init`, update git config, force-push, or create empty commits.
 
 ---

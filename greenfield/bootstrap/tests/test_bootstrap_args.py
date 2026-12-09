@@ -190,6 +190,17 @@ class IdentityDefaultTests(unittest.TestCase):
         self.assertEqual(data["author"], "TODO: author")
         self.assertEqual(data["repository"]["url"], "git+https://github.com/TODO-owner/pkg.git")
 
+    def test_without_an_email_the_security_policy_names_no_address(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(bootstrap, "git_config", return_value=""):
+                code, out, err = run_main([str(Path(tmp) / "out"), "--name", "pkg", "--no-git"])
+            self.assertEqual(code, 0, err)
+            security = (Path(tmp) / "out" / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertNotIn("``", security)
+        self.assertNotIn("TODO", security)
+        self.assertIn("choose **Report a vulnerability**.", security)
+        self.assertIn("enable private vulnerability reporting", out)
+
     def test_git_config_values_fill_the_defaults(self) -> None:
         values = {"user.name": "Grace", "user.email": "grace@example.com"}
         with tempfile.TemporaryDirectory() as tmp:

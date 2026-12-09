@@ -16,7 +16,7 @@ from audit.rules.checks._common import _indent
 from audit.stack import Stack
 from audit.rules.checks.hyg._shared import _basename, _finding, _outcome, _present
 
-SPEC = declare("HYG-09", "Dependency update automation configured", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-09", "Dependency update automation configured", "A", Severity.COSMETIC)
 
 
 _DEPENDENCY_AUTOMATION = (

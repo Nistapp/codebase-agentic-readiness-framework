@@ -16,7 +16,7 @@ This project uses a GitFlow-inspired branching strategy combined with automated 
 - Stale branches are pruned automatically by the local janitor, `npm run git:clean`
   (see [Branch Hygiene & Automated Cleanup](#branch-hygiene--automated-cleanup)).
 
-### Branch Model at a Glance
+## Branch Model at a Glance
 
 ```mermaid
 flowchart LR
@@ -38,14 +38,14 @@ flowchart LR
 1. **Develop:** All features and fixes are PR'd into `dev`.
 2. **Stage for Release:** When ready, a maintainer opens a PR from `dev` to `main` and merges
    it after CI passes. (`main` accepts PRs only from `dev`.)
-3. **Release Please:** GitHub Actions automatically opens a "Release PR" against `main` with
-   the version bump (in `package.json`) and the updated `CHANGELOG.md`.
+3. **Release Please:** GitHub Actions automatically opens a "Release PR" against `main`. It
+   holds the version bump (in `package.json`) and the updated `CHANGELOG.md`.
 4. **Publish:** The maintainer reviews and merges the Release PR. The GitHub Release is
-   published automatically, and the `publish` job uploads the release to npm as a **staged**
-   version — a maintainer approves it on npmjs.com (passkey/2FA) before it goes live. See
+   published automatically. The `publish` job uploads the release to npm as a **staged**
+   version. A maintainer approves it on npmjs.com (passkey/2FA) before it goes live. See
    [npm Publishing](#npm-publishing).
-5. **⚠️ THE BACK-MERGE (DO NOT FORGET):** Because Release Please updated the version and
-   changelog directly on `main`, `main` is now exactly one commit ahead of `dev`.
+5. **⚠️ THE BACK-MERGE (DO NOT FORGET):** Release Please updated the version and changelog
+   directly on `main`. So `main` is now exactly one commit ahead of `dev`.
    **Merge the automated PR from `main` → `dev` immediately** to prevent conflicts. If this is
    skipped, the next release will result in severe Git merge conflicts on `package.json` and
    `CHANGELOG.md`.
@@ -153,9 +153,10 @@ flowchart TD
 One-time settings, applied via `gh api` (or the GitHub UI):
 
 ```bash
-# Use 'main' as the default branch.
+# Use 'dev' as the default branch: pull requests, Dependabot's among them, open against it.
+# Release Please pins 'main' itself (target-branch in release-and-sync.yml).
 gh api -X PATCH repos/<org>/<project> \
-  -f default_branch=main
+  -f default_branch=dev
 
 # Delete PR head branches automatically once merged.
 gh api -X PATCH repos/<org>/<project> \
@@ -169,9 +170,9 @@ never report on them. If your branch protection requires checks on the Release P
 back-merge PR, have `release-and-sync.yml` open them with a GitHub App installation token
 (`actions/create-github-app-token`) instead. One-time setup:
 
-1. Create a GitHub App in your org (webhook disabled) with repository permissions
-   **Contents: Read and write**, **Pull requests: Read and write**, and **Issues: Read and
-   write** (Release Please manages the `autorelease` labels).
+1. Create a GitHub App in your org, with the webhook disabled. Give it these repository
+   permissions: **Contents: Read and write**, **Pull requests: Read and write**, and **Issues:
+   Read and write**. Release Please needs Issues to manage the `autorelease` labels.
 2. Install it on `<project>` only.
 3. Store the App ID as repository variable `RELEASE_APP_ID` and a generated private key as
    repository secret `RELEASE_APP_PRIVATE_KEY`.
@@ -220,10 +221,18 @@ Release Please commits the version bump and changelog directly on `main`. Withou
 branch protection). Configure them with no bypass actors: direct pushes, force-pushes, and
 branch deletion are blocked for everyone, including maintainers.
 
-| Ruleset | Targets | Rules |
-|---|---|---|
-| `Protect main branch` | `refs/heads/main` | require PR, block deletion, block force-push, require status checks (`Check source branch`, `CI Gate`) |
-| `Protect dev branch` | `refs/heads/dev` | require PR, block deletion, block force-push, require status checks (`CI Gate`) |
+The rulesets are declared as code in `.github/rulesets/`, one JSON file per ruleset, so a change
+to them is reviewed like any other change. The scaffold writes these files but never applies
+them. A maintainer reviews each file and applies it once (see below).
+
+| Ruleset | File | Targets | Rules |
+|---|---|---|---|
+| `Protect main branch` | `.github/rulesets/main-protection.json` | `refs/heads/main` | require PR, block deletion, block force-push, require status checks (`Check source branch`, `CI Gate`) |
+| `Protect dev branch` | `.github/rulesets/dev-protection.json` | `refs/heads/dev` | require PR, block deletion, block force-push, require status checks (`CI Gate`) |
+
+Both rulesets require no approving review, so a sole maintainer can merge. Each allows a
+merge commit and a squash merge. Merge the promotion PR (`dev` → `main`) and the back-merge PR
+(`main` → `dev`) with a merge commit, so the two branches share their history.
 
 `CI Gate` is the single aggregate check emitted by `ci.yml`. It passes only when the `verify`
 and `audit` jobs each succeeded or were intentionally skipped (docs-only change, or no
@@ -238,16 +247,18 @@ Consequences:
 - Merges must pass CI: the `CI Gate` check, which aggregates `verify` (typecheck, format, lint,
   tests, build across the OS matrix) and the dependency `audit`.
 
-Example creation via `gh api`:
+Apply each file once with `gh api`, after you have pushed `main` and `dev`:
 
 ```bash
 gh api -X POST repos/<org>/<project>/rulesets \
-  --input protect-main.ruleset.json
+  --input .github/rulesets/main-protection.json
+gh api -X POST repos/<org>/<project>/rulesets \
+  --input .github/rulesets/dev-protection.json
 ```
 
-where `protect-main.ruleset.json` includes `target` `branch`, the `refs/heads/main` include
-pattern, and the desired `rules` (pull request, deletion, non-fast-forward, required status
-checks).
+To change a ruleset later, edit its file in a pull request first. After the merge, send the
+file again with `gh api -X PUT repos/<org>/<project>/rulesets/<ruleset-id>`. The
+`<ruleset-id>` comes from `gh api repos/<org>/<project>/rulesets`.
 
 ## Branch Hygiene & Automated Cleanup
 

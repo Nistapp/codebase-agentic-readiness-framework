@@ -12,16 +12,19 @@ what an agent may do with branches and releases, which harnesses read the file, 
 from the code. Every line is true against the repository, and the file stays within the 400-line budget.
 
 **The rule this playbook enforces: the playbook drafts, the owner edits.** `AGENTS.md` is the owner's voice. Each
-finding gets the smallest diff that closes it, proposed and reviewed one at a time. An existing file is never
-rewritten wholesale. When no instruction file exists, the playbook creates a bare skeleton first and fills it one
-section, one commit at a time ([details](#no-instruction-file-yet)).
+finding gets the smallest diff that closes it, proposed and reviewed one at a time. The root `AGENTS.md`, the
+conventions file and the long-form communication rules file follow the
+[rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) (Inputs 13). An existing file is
+completed in place by default. It is rewritten only when the owner accepts the whole diff (Step 17). When no
+instruction file exists, the playbook creates a bare skeleton first and fills it one section, one commit at a time
+([details](#no-instruction-file-yet)).
 
 ## Checks resolved
 
 | Check | Rubric | What this playbook does for it |
 |---|---|---|
 | AGT-01 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-01--instruction-file-present-canonical-and-non-trivial) | Verification: a canonical root `AGENTS.md`, correctly cased, no stub markers, no override file. Creates the file from the greenfield skeleton when none exists |
-| AGT-02 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-02--component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` only when the owner asks (component scoping is planned for a later framework version) |
+| AGT-02 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-02--component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` by default for each component whose stack, command surface or boundary differs from the root, built from facts; an existing component file completed in place; the state records each other component's choice (Step 10) |
 | AGT-03 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-03--documentation-contract-named) | One line each for `docs/`, `docs/STYLE_GUIDE.md` and the scratch directory |
 | AGT-04 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-04--definition-of-done-stated) | One definition-of-done sentence tying documentation triggers to the same change set |
 | AGT-05 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-05--seven-verbs-named) | The seven verbs named as whole tokens, in the runner's own spelling, annotated with inline comments |
@@ -30,7 +33,7 @@ section, one commit at a time ([details](#no-instruction-file-yet)).
 | AGT-09 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-09--branch-and-release-boundary-declared) | One release-boundary sentence built from the state and the repository |
 | AGT-10 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-10--instruction-indirection-resolved) | A "read X first" deferral becomes an ordinary link, with the must-always rules moved into `AGENTS.md` |
 | AGT-11 | [02-agent-governance.md](../../audit/checks/02-agent-governance.md#agt-11--instructions-are-specific-and-not-inferable) | Generic text moves to `docs/`; contradicted rules become target state with the exception count; stale lines corrected |
-| AGT-12 | [02-agent-governance-2.md](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) | A "How to write for people" section that names the six elements: the reader, a status or done report, what was not done, evidence labels, the decision request and the default. Trigger: a confirmed finding, or `extra.agt-12` (Preconditions) |
+| AGT-12 | [02-agent-governance-2.md](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) | A "How to write for people" section that names the six elements: the reader, a status or done report, what was not done, evidence labels, the decision request and the default. Trigger: a confirmed finding, or the baseline item `baseline.comm-rules`, applied by default (Preconditions) |
 | AGT-13 | [02-agent-governance-2.md](../../audit/checks/02-agent-governance-2.md#agt-13--coding-conventions-written) | Writes `CONVENTIONS.md` from the greenfield template when no conventions exist; at `PARTIAL`, suggests the missing items and adds the ones the owner accepts. Trigger: a confirmed finding |
 | EXEC-06 | [09-execution-determinism.md](../../audit/checks/09-execution-determinism.md#exec-06--documented-commands-resolve) | Every fenced command in `AGENTS.md` resolves; the one command a finding names is fixed inline |
 | TST-04 | [10-tests.md](../../audit/checks/10-tests.md#tst-04--fast-path-documented) | Verification only, when T5 wrote the fenced single-test line; written here when the item sits in T7 |
@@ -63,7 +66,7 @@ before the first diff.
 | `agents_md.deferral` | `inline` (default) or `harness-config`: how a deferral to a second rules file is resolved (Inputs 4) |
 | `agents_md.generic_text` | `move-to-docs` (default) or `delete`, per section if the owner chose per section (Inputs 5) |
 | `agents_md.contradicted_rules` | `target-state` (default) or `describe-code` (Inputs 5) |
-| `extra.agt-12` | The owner asked by name for the "How to write for people" section with no `AGT-12` finding; the change then has no finding for the re-audit to confirm, so say so in the pull request, under "What changed" |
+| `baseline.comm-rules` | `apply` (default, asked once in the triage baseline block): Step 11 writes the "How to write for people" section and the long-form file, also with no `AGT-12` finding. `skip` only when the owner opts out. With no finding, the item's own command in [`baseline.json`](../baseline.json) proves it ([Work a baseline item](../state.md#work-a-baseline-item)) |
 | `agents_md.reader` | The reader persona the owner confirmed for the AGT-12 section (Inputs 7) |
 | `agents_md.comm_long_form` | `yes` (default, never asked): write the long-form communication rules file. `no` only when the owner asks to leave it out (Inputs 7) |
 | `docs.language` | The language the docs are written in; `en` (default) or another (Inputs 7) |
@@ -75,11 +78,16 @@ before the first diff.
 | `agents_md.create` | `yes` or `no`: create `AGENTS.md` when no instruction file exists (Inputs 9). Asked in Stage 1, because earlier themes write to the file |
 | `agents_md.numbering` | `keep` (default for an existing file): its numbering stays. `nested` (a created file, or an existing one by opt-in): Steps 13 and 15 |
 | `agents_md.conventions` | `create` (default): write or complete the conventions. `skip`: leave them as they are (Inputs 11, Step 16) |
+| `agents_md.components` | `write` (default, never asked): Step 10 writes a component `AGENTS.md` for each component that differs from the root, and completes an existing one in place. `skip` only when the owner asks to leave component files out (Inputs 12) |
+| `file.<component>.agents.md` | The owner's answer for one component file: `create`, `complete` (default for an existing file), `rewrite` or `none` (Inputs 12, [state contract](../state.md#files-a-playbook-writes)) |
+| `file.agents.md` | The owner's answer for the root `AGENTS.md`: `complete` (default for an existing file) or `rewrite` (Inputs 13, Step 17). A missing file is `agents_md.create` (Inputs 9) |
+| `file.conventions.md` | The owner's answer for the conventions file: `create` (default when none exists), `complete` (default for an existing file), `rewrite` or `none` (Inputs 11 and 13). Another name gives another key: `CODE_STYLE.md` is `file.code_style.md` |
+| `file.docs.communication_rules.md` | The owner's answer for the long-form communication rules file: `create` (default when none exists), `complete` (default for an existing file) or `rewrite` (Inputs 7 and 13). Another name or folder gives another key |
 
 ## Inputs to ask
 
 No tool is installed by this playbook: the instruction file is plain Markdown and the checks are read by the audit
-engine. The questions are about text. Ask them per finding, before the diff for that finding.
+engine. The questions are about text. Ask them per finding or baseline item, before the diff for that item.
 
 1. **Order of the diffs.** Default order, smallest risk first: AGT-05 and EXEC-06 (commands), TST-04 (verify),
    AGT-03, AGT-04, AGT-06, AGT-09, AGT-08, AGT-10, AGT-11, AGT-12, AGT-13. The owner may reorder or skip any; a skip
@@ -131,30 +139,63 @@ engine. The questions are about text. Ask them per finding, before the diff for 
       the rules in that language, and the item is `partial` (see Continue on error), because the check reads
       English words.
 
-   The long-form communication rules file is written with no question (Steps 11). Leave it out only when the owner
-   asks for that. Record the request with `pref set agents_md.comm_long_form no`, the owner's words as `--reason`
-   and `--by owner` (State updates). The style guide then holds the full docs rules
-   ([`establish-docs-contract`](establish-docs-contract.md) Steps 3).
+   The long-form communication rules file is written by default (Steps 11). It is one item of the Inputs 13 batch:
+   `create` when the target has none, `complete in place` (the default) or `rewrite (diff attached)` when it has
+   one. Leave the file out only when the owner asks for that. Record the request with
+   `pref set agents_md.comm_long_form no`, the owner's words as `--reason` and `--by owner` (State updates). The
+   style guide then holds the full docs rules ([`establish-docs-contract`](establish-docs-contract.md) Steps 3).
 8. **Owner-only values.** None is needed for this playbook. If a step seems to need one (a reviewer name, a
    contact), ask in the order `SKILL.md` Stage 2, step 6 gives (supply it, draft one for review, or skip).
 9. **No instruction file yet** (`agents_md.create`). Asked in [Stage 1](../SKILL.md#stage-1-triage), step 5,
    when no instruction file of any kind exists and AGT-01 is a confirmed finding. One question: create `AGENTS.md`
    from the skeleton? a. yes (default); b. no: earlier themes write to `CONTRIBUTING.md`, and the owner skips the
    AGT-01 item. If a vendor file such as `CLAUDE.md` carries real rules, do not create a second file: handle it as
-   Inputs 3 says.
+   Inputs 3 says. This question is the root file's `create` item (Inputs 13). An existing root file gets the
+   `complete in place` or `rewrite (diff attached)` item instead.
 10. **Renumbering an existing file** (`agents_md.numbering`). Ask only when the file exists and the owner raises
     numbering or asks for nested style. One question: a. `keep` (default): the file's numbering stays; b. `nested`:
     Step 15 renumbers it, one top-level section per commit, with an audit before and after each commit. Never renumber
     a file the owner did not opt in for.
 11. **Coding conventions (AGT-13)** (`agents_md.conventions`). Ask when `AGT-13` is a confirmed finding. One question,
-    with the options that fit the verdict:
-    1. No conventions yet (`FAIL`). a. Write `CONVENTIONS.md` from the greenfield template, one section at a time
-       (default); b. skip: record the item `skipped`.
-    2. Conventions exist at `PARTIAL`. a. List the missing items as suggestions and add each one the owner accepts
-       (default); b. leave the conventions as they are: the item is `partial`, with debt.
+    with the options that fit the verdict. It is the conventions file's item of the Inputs 13 batch:
+    1. No conventions yet (`FAIL`). a. `create`: write `CONVENTIONS.md` from the greenfield template, one section at a
+       time (default); b. skip: record the item `skipped`.
+    2. Conventions exist at `PARTIAL`. a. `complete in place` (default): list the missing items as suggestions.
+       Add each one the owner accepts. b. `rewrite (diff attached)`: the file in the template's five sections, as
+       one whole diff (Step 17). c. Leave the conventions as they are: the item is `partial`, with debt.
 
     The owner confirms every section before it is committed. A stub word (`TBD`, `TODO`) in the conventions goes to the
-    owner as a question, never as a guess.
+    owner as a question, never as a guess. With no owner present, only `create` and `complete in place` run.
+12. **Component instruction files (AGT-02)** (`agents_md.components`). The key is not asked. The default is `write`.
+    Step 10 writes a component `AGENTS.md` for each component whose stack, command surface or boundary differs from
+    the root. Each component file follows the
+    [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). So each one is its own item in the
+    batch of Inputs 1, with the facts behind it:
+    - `create`: the component differs and has no `AGENTS.md` (Step 10, sub-step 5);
+    - `complete in place`, the default for an existing file: add the facts it lacks, keep every owner line
+      (sub-step 6);
+    - `rewrite (diff attached)`: a fuller rewrite of an existing file, shown as one whole diff (sub-step 6).
+
+    Record each answer with `pref set file.<component>.agents.md <value>` (State updates). Give the owner's words as
+    `--reason`, and `--by owner`. With no owner present, only `create` and `complete in place` run. The owner can opt
+    out of all component files, or of one. Record an opt-out of all with `pref set agents_md.components skip`, the
+    owner's words and `--by owner`. An opt-out of one component is the value `none` for its file, with the owner's
+    words in the item's note.
+13. **The root file, the conventions and the communication rules** (`file.<path>`). Each of these files follows the
+    [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). Ask one item for each one the theme
+    writes, in the batch of Inputs 1, before its first diff:
+
+    | File | `create` (missing) | `complete in place` (existing, the default) | `rewrite (diff attached)` (existing) |
+    |---|---|---|---|
+    | Root `AGENTS.md` | The skeleton (Inputs 9) | The finding diffs of Steps 2 to 11 and 16 | The file in the six sections of the greenfield template (Step 17) |
+    | The conventions file | `CONVENTIONS.md` from the template (Inputs 11, Step 16 a) | The missing items the owner accepts (Step 16 c) | The file in the template's five sections (Step 17) |
+    | The communication rules file | The rendered file (Steps 11) | The rules it lacks, word for word from the rendered file (Steps 11) | The rendered file in place of the old one (Step 17) |
+
+    Attach the whole diff of a rewrite to its item. Record each answer with `pref set file.<path> <value>`, the
+    owner's words as `--reason` and `--by owner`. The key comes from the file's path, as the
+    [state contract](../state.md#files-a-playbook-writes) says: `file.agents.md`, `file.conventions.md` and
+    `file.docs.communication_rules.md` by default. With no owner present, only `create` and `complete in place` run,
+    and no answer is recorded. Note the rewrite you would offer on the item.
 
 ## Steps
 
@@ -251,21 +292,60 @@ engine. The questions are about text. Ask them per finding, before the diff for 
 
    Recount the rule lines after the moves and record the ratio in the state note.
 10. **Instruction file and components (AGT-01, AGT-02).** Verify: root `AGENTS.md`, exact case, no stub marker, no
-    override file beside it. For a multi-component repository, a component `AGENTS.md` is written only when the owner
-    asks and the component has rules the root file cannot state; otherwise record AGT-02 as the owner's choice
-    (component scoping is planned for a later framework version). Name a component file `AGENTS.md`, never a vendor
-    name such as `CLAUDE.md`. "`AGT-08` No competing instruction files, and the reach matrix is stated" counts only
-    vendor-named files as competitors.
-11. **Communication rules (AGT-12).** Add a section headed "How to write for people". Match the file's heading
-    level and style, and keep a heading word the
-    [`AGT-12` check](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) reads
+    override file beside it. In a multi-component repository, each component that differs from the root gets its own
+    `AGENTS.md` by default (Inputs 12). A component that does not differ gets no new file, and the state records that
+    choice. An existing component file is completed in place (sub-step 6). Name a component file `AGENTS.md`, never
+    a vendor name such as `CLAUDE.md`. "`AGT-08` No competing instruction files, and the reach matrix is stated"
+    counts only vendor-named files as competitors.
+    1. **Facts.** Run the facts tool on the worktree, and write its file into the workspace, never into the target:
+       `python3 audit/tools/facts.py <worktree> --out <workspace>/<label>-facts.json --repo-label <label>`.
+       Pass the `--exclude` paths the audit used. Its `components.declared` list holds each component's `name`,
+       `path` and `manifest`. "`AGT-02` Component coverage by instruction files" reads the same list.
+    2. **Trigger.** A component differs from the root when one of these facts holds. Test each component in turn:
+       - stack: its `manifest` has another file name than the root's build manifest (`api/pyproject.toml` beside
+         a root `package.json`);
+       - command surface: `layout.command_runner` is `per-app`, or its manifest defines a verb that the root command
+         block does not run, or spells a verb another way;
+       - boundary: a boundary rule of Step 4 names a path inside the component.
+    3. **Content.** The file holds four facts and nothing else. A fact the repository does not show stays out:
+       - a link line to the root file: "The root [`AGENTS.md`](../AGENTS.md) applies here too.";
+       - the component's commands, in a fenced block, as its own manifest spells them, annotated as in Step 2;
+       - its fast test path: the single-test command run from the component folder, in the forms of Step 3;
+       - its boundary: each rule of Step 4 that names a path inside the component, one line each (Step 14).
+
+       Each fenced command resolves from the component folder. Copy no root rule into the file: the link carries
+       them. Add no overview, persona or generic line to fill it.
+    4. **No difference.** A component where no trigger fact holds gets no new file. Record it in the `AGT-02` item's
+       note with the facts compared. Example: "`web`: same manifest as the root, root runner, no boundary of its
+       own". With `agents_md.components=skip`, write no component file and record the owner's opt-out.
+    5. **Missing file.** For each component that differs and has no `AGENTS.md`, create the file. Its content is the
+       four facts of sub-step 3, taken from the facts of sub-step 1. The item is `create`.
+    6. **Existing file.** A component that already has an `AGENTS.md` keeps it, whether it differs or not. Check the
+       file against the four facts of sub-step 3 and the facts of sub-step 1. Then follow the
+       [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes), point 2. By default, complete
+       the file in place: add each fact it lacks, in the style of the file. Keep every owner line, also a line
+       beyond the four facts. A stale command, or a root rule copied into the file, needs the rewrite that rule
+       allows. That rewrite is one whole diff, made only when the owner accepts it. A section deleted with the
+       owner's yes keeps its text in the `AGT-02` item's note. With no owner present, the file is only completed
+       (Inputs 12).
+
+    The greenfield scaffold is one component, so it gets no component file. "`AGT-02` Component coverage by instruction
+    files" passes on it, because it has no declared component beyond the root.
+11. **Communication rules (AGT-12).** This step runs for a confirmed `AGT-12` finding. With no finding, it runs for
+    the baseline item `baseline.comm-rules`. That item is `apply` unless the owner opts out at triage
+    ([Work a baseline item](../state.md#work-a-baseline-item)). Ask Inputs 7 before its diff, as for a finding.
+    Add a section headed "How to write for people". Match the file's heading level and style. Keep a heading word
+    that the [`AGT-12` check](../../audit/checks/02-agent-governance-2.md#agt-12--communication-rules-stated) reads
     (`communication`, `how to write`, `writing for people`, `reporting`, `talking to the user`). Place it after the
     section `agents_md.pointer_section` names; without that preference, place it before the prohibitions section.
     Start from the template in the greenfield
-    [`AGENTS.md` § 5](../../greenfield/templates/AGENTS.md#5-how-to-write-for-people). It holds a scope line (5.1,
-    with the link to the long form and the trigger line) and six numbered rules (5.2 to 5.7). The trigger line is:
-    "Read the communication rules before you write a report, a plan, a pull request description or a docs page."
-    Name the long-form file in it when the owner kept the file. The rules are:
+    [`AGENTS.md` § 5](../../greenfield/templates/AGENTS.md#5-how-to-write-for-people). It holds a scope line (5.1)
+    with the link to the long form and the trigger line. It also holds six numbered rules (5.2 to 5.7). Name the
+    long-form file in the trigger line when the owner kept the file. The trigger line is:
+
+    > Read the communication rules before you write a report, a plan, a pull request description or a docs page.
+
+    The rules are:
     - the reader: the persona the owner confirmed (Inputs 7);
     - bottom line first;
     - plain language: short sentences (at most 25 words; 20 in a step), active voice, one term per meaning;
@@ -315,8 +395,15 @@ engine. The questions are about text. Ask them per finding, before the diff for 
        `../AGENTS.md` and `STYLE_GUIDE.md` from `docs/`, and the glossary link you gave.
     4. Link the file from the section (rule 5.1 of the template). Then run the engine's AGT-12.
 
-    A target that already has a communication rules file keeps its text. It gets only the rules it lacks, each taken
-    word for word from the rendered file. With `docs.plain_language_home=style_guide`, the same commit swaps the
+    The baseline item's own command reads `AGENTS.md` the way the AGT-12 check does. It passes on a section heading
+    that AGT-12 reads. It also passes on a linked or code-spanned file whose name holds `communicat`, in any folder.
+    So it passes when the owner left the long-form file out (`agents_md.comm_long_form=no`). The Verification row
+    "AGT-12 long form" checks the file itself.
+
+    A target that already has a communication rules file keeps its text by default
+    (`file.docs.communication_rules.md`, Inputs 13). It is completed in place: it gets only the rules it lacks, each
+    taken word for word from the rendered file. The rendered file replaces it only when the owner accepts that
+    rewrite as one whole diff (Step 17). With `docs.plain_language_home=style_guide`, the same commit swaps the
     style guide's "Plain language" and "Diagrams" sections for the link lines of
     [`establish-docs-contract`](establish-docs-contract.md) Steps 3. It also sets that preference to `communication`.
 12. **Budget.** Count the lines. Over 400: link instead of inlining (move a long section to `docs/` with a link) and
@@ -399,10 +486,11 @@ engine. The questions are about text. Ask them per finding, before the diff for 
 
       The owner confirms each section before its commit. A rule with no evidence stays out, and the item is `partial`
       with that rule counted as debt (see Continue on error).
-    - **c. Conventions at `PARTIAL`.** List the missing items as suggestions, each with the evidence behind it. Add only
-      the items the owner accepts. Never invent the missing rule. A stub word (`TBD`, `TODO`) goes to the owner as a
-      question: "this line says `TBD`; what is the rule?" Remove the word only when the owner answers or says to drop
-      the line.
+    - **c. Conventions at `PARTIAL`.** Complete the file in place, the default (`file.conventions.md=complete`).
+      List the missing items as suggestions, each with the evidence behind it. Add only the items the owner accepts,
+      and keep every owner line. A rewrite of the file is Step 17. Never invent the missing rule. A stub word
+      (`TBD`, `TODO`) goes to the owner as a question: "this line says `TBD`; what is the rule?" Remove the word only
+      when the owner answers or says to drop the line.
     - **d. Where it stays.** A conventions section in `AGENTS.md` or `CONTRIBUTING.md` stays where it is, unless the
       owner asks to move it. Complete it in place.
     - **Git rules.** Branch and commit rules belong in `CONTRIBUTING.md`, the home of branches, commits and pull
@@ -410,6 +498,26 @@ engine. The questions are about text. Ask them per finding, before the diff for 
       conventions file is a separate diff, made only when the owner asks.
 
     Then run the engine's `AGT-13`. Run `AGT-08` too: it must not count the new file as a vendor instruction file.
+17. **Opt-in rewrite of an existing file.** The files are the root `AGENTS.md`, the conventions file and the
+    communication rules file. Run this step for one of them only when the owner answered its item
+    `rewrite (diff attached)` (Inputs 13). It follows the
+    [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes), point 2. With no owner present, it
+    does not run.
+    1. **Draft.** Write the rewrite in the workspace, never in the target. The root file takes the six sections of
+       the greenfield [`AGENTS.md`](../../greenfield/templates/AGENTS.md) template. Number them as Step 13 says. The
+       conventions file takes the five sections of the greenfield
+       [`CONVENTIONS.md`](../../greenfield/templates/CONVENTIONS.md) template. The communication rules file is the
+       file rendered in Steps 11, unreworded. Every owner rule keeps its meaning. The root file's prohibitions
+       section stays as it is. So do the two traps of Step 14 and the root-only sections of Step 12.
+    2. **Show the whole diff.** Attach `git diff --no-index <file> <draft>` to the file's item. List each section,
+       and each text whose meaning would be lost, that the draft deletes. Each one needs the owner's explicit yes for
+       that section. With no yes, it stays in the draft.
+    3. **Commit and audit.** Run the engine on a clean tree, as in Step 15, sub-step 1. Copy the accepted draft into
+       the worktree and commit it alone, before the finding diffs of the file. Each finding diff then stays revertible
+       alone. Run the engine again and compare the two reports with `compare_reports.py`, as in Step 15, sub-step 3.
+       A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.
+    4. **Keep the deleted text.** Copy the text of each deleted section into the note of the item the file serves
+       (State updates).
 
 ### No instruction file yet
 
@@ -498,15 +606,18 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | 13 | Generic text moved to a `docs/` page (one per section) | `AGT-11` | hand |
 | 14 | Contradicted rule as target state (one per rule) | `AGT-11` | hand |
 | 15 | Stale lines corrected | `AGT-11` | hand |
-| 16 | Component `AGENTS.md` (only when the owner asks) | `AGT-02` | hand |
+| 16 | Component `AGENTS.md` built from facts (one per component file: created when a component that differs has none, completed in place when it exists, rewritten only when the owner accepts the whole diff; none with `agents_md.components=skip`) | `AGT-02` | hand |
 | 17 | "How to write for people" section | `AGT-12` | hand |
-| 18 | Long-form communication rules file, rendered and copied, and its link (unless the owner opted out with `agents_md.comm_long_form=no`) | `AGT-12` | hand |
+| 18 | Long-form communication rules file, rendered and copied, and its link (unless the owner opted out with `agents_md.comm_long_form=no`); an existing file completed in place with the rules it lacks, word for word from the rendered file | `AGT-12` | hand |
 | 19 | Long section moved to `docs/` (only when over the 400-line budget) | - | hand |
 | 20 | One top-level section renumbered in nested style (only with `agents_md.numbering=nested` on an existing file; one per section) | - | hand |
 | 21 | `CONVENTIONS.md` written from the template, one section per commit (only when no conventions exist) | `AGT-13` | hand |
 | 22 | Link line to the conventions in `AGENTS.md` (only when the file is new) | `AGT-13` | hand |
-| 23 | Missing conventions items the owner accepted (only at `PARTIAL`; one per item) | `AGT-13` | hand |
+| 23 | Missing conventions items the owner accepted, completed in place (only at `PARTIAL`; one per item) | `AGT-13` | hand |
 | 24 | Stub word settled with the owner's answer (one per word) | `AGT-13` | hand |
+| 25 | Root `AGENTS.md` rewritten as one whole diff (only when the owner accepted it, `file.agents.md=rewrite`; before the finding diffs) | `AGT-01` | hand |
+| 26 | Conventions file rewritten in the template's five sections as one whole diff (only when the owner accepted it, `file.conventions.md=rewrite`) | `AGT-13` | hand |
+| 27 | Communication rules file replaced by the rendered file as one whole diff (only when the owner accepted it, `file.docs.communication_rules.md=rewrite`) | `AGT-12` | hand |
 
 ## Continue on error
 
@@ -547,7 +658,7 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | Check | Command or file | Expected |
 |---|---|---|
 | AGT-01 | `ls AGENTS.md` and the engine's AGT-01 | Present, exact case; `PASS` |
-| AGT-02 | The engine's AGT-02 | `PASS`, or the owner's recorded choice |
+| AGT-02 | The engine's AGT-02; the facts file's `components.declared`; `ls <component>/AGENTS.md`; `git diff <base> -- <component>/AGENTS.md` for a file that existed | Each component that differs has its file, with the root link, its commands, its fast test path and its boundary only; each other component is named in the item's note with the facts compared. An existing file's diff only adds lines, unless the owner accepted a rewrite (`file.<component>.agents.md=rewrite`); a deleted section's text is in the item's note. `PASS`, or the owner's recorded choice |
 | AGT-03 | `grep -n 'docs/\|STYLE_GUIDE.md\|artefacts/' AGENTS.md` | Three lines, one fact each; `PASS` |
 | AGT-04 | `grep -n -i 'same change set' AGENTS.md` | One sentence naming the triggers; `PASS` |
 | AGT-05 | The fenced command block; the engine's AGT-05 and CMD-01 | All seven named and resolved; `PASS` |
@@ -557,8 +668,9 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 | AGT-10 | `grep -n -i 'read .* first' AGENTS.md` | No unconfigured deferral; `PASS` |
 | AGT-11 | The rule-line tally in the state note | At least 80% specific, every specific line verified; else `partial` with the count |
 | AGT-12 | `grep -n -i -A6 'write for' AGENTS.md`; the engine's AGT-12 | The section names the confirmed persona and the other five elements (a status or done report, what was not done, evidence labels, the decision request, the default); `PASS` (`partial` for a non-English docs language) |
-| AGT-12 long form | `ls docs/*ommunicat*`; `grep -n -E '<[a-z]+(_[a-z]+)+>' <the file>`; the engine's AGT-12 | The file exists and the section links it, unless the owner opted out; the `grep` prints nothing (no slot left); the six elements pass: `PASS` |
-| AGT-13 | The engine's AGT-13; `grep -n -i 'TBD\|TODO' CONVENTIONS.md` | Naming, layering, errors and logging, testing and the config link are covered, with no stub word; `PASS`, or `partial` with the missing items named |
+| AGT-12 long form | `grep -n -i -E 'communicat[^ )]*\.md' AGENTS.md`; `grep -n -E '<[a-z]+(_[a-z]+)+>' <the file>`; the engine's AGT-12; `git diff <base> -- <the file>` for a file that existed | The file exists and the section links it, unless the owner opted out; the slot `grep` prints nothing (no slot left); the six elements pass: `PASS`. An existing file's diff only adds rules, word for word from the rendered file, unless the owner accepted a rewrite (`file.docs.communication_rules.md=rewrite`); a deleted section's text is in the item's note |
+| AGT-13 | The engine's AGT-13; `grep -n -i 'TBD\|TODO' CONVENTIONS.md`; `git diff <base> -- CONVENTIONS.md` for a file that existed | Naming, layering, errors and logging, testing and the config link are covered, with no stub word; `PASS`, or `partial` with the missing items named. An existing file's diff only adds lines, apart from a settled stub word, unless the owner accepted a rewrite (`file.conventions.md=rewrite`); a deleted section's text is in the item's note |
+| Root file kept | `git diff <base> -- AGENTS.md` for a file that existed | Each owner line is still in the file or on a page it links to, unless a reviewed finding diff changed it (Steps 8, 9 and 15) or the owner accepted a rewrite (`file.agents.md=rewrite`); a deleted section's text is in the item's note |
 | EXEC-06 | The engine's EXEC-06 | Every fenced command resolves; `PASS` |
 | TST-04 | `grep -n -A2 'single test' AGENTS.md` | A fenced single-test command for the runner; `PASS` |
 | Budget | `wc -l AGENTS.md` | 400 or fewer, or the overage recorded as debt |
@@ -568,15 +680,22 @@ finding the owner skips makes no commit, and the owner's order (Inputs 1) replac
 
 `git revert` the commits, newest first: one per finding, each revertible alone. Some commits move a rule or a
 text block: a reconciled vendor file, the deferral, generic text, a long section. The revert returns the text to its
-old place. This playbook touches only `AGENTS.md`, the new `docs/` page, the long-form communication rules
-file and `CONVENTIONS.md` (new, or completed in place). It also touches a vendor pointer file or the second rules
-file, but only where the owner agreed. A renumbering commit (Step 15) reverts alone and restores that section's old
-numbering. A conventions commit (Step 16) reverts alone too.
+old place. This playbook touches only `AGENTS.md`, each component `AGENTS.md` (new, or completed in place), the
+new `docs/` page, the long-form communication rules file and `CONVENTIONS.md` (each new, completed in place, or
+rewritten with the owner's yes). It also
+touches a vendor pointer file or the second rules file, but only where the owner agreed. A renumbering commit
+(Step 15) reverts alone and restores that section's old numbering. A conventions commit (Step 16) reverts alone too.
+A rewrite commit (Step 17) comes before the finding diffs of its file, so revert those first; the revert restores
+the file as the owner wrote it.
 
 ## Do-not-do
 
-- Do not rewrite an existing `AGENTS.md` wholesale, reorder its sections, or reflow its lines. The opt-in
-  renumbering (Step 15) keeps this true: it changes only the number, marker or trailing `\` of a line.
+- Do not rewrite an existing `AGENTS.md` wholesale, reorder its sections, or reflow its lines, unless the owner
+  accepted that rewrite as one whole diff (Step 17). The opt-in renumbering (Step 15) keeps this true: it changes
+  only the number, marker or trailing `\` of a line.
+- Do not delete a section of the root `AGENTS.md`, the conventions file or the communication rules file, or text
+  whose meaning would be lost, without the owner's explicit yes for that section. Do not rewrite one of them when no
+  owner is present.
 - Do not renumber an existing file the owner did not opt in for, renumber two top-level sections in one commit, or
   go on after a changed verdict.
 - Do not copy the template's example text, a placeholder or a generic line into a created file, and do not create
@@ -620,6 +739,10 @@ python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace
   --commit <sha> --commit <sha of the long-form file> \
   --verification-command "grep -n -E '<[a-z]+(_[a-z]+)+>' docs/COMMUNICATION_RULES.md; engine AGT-12" \
   --verification-result "section names the reader, reports and decisions; long form has no slot; AGT-12 PASS"
+# With no AGT-12 finding, the baseline item; the tool records its own command from baseline.json:
+python3 implement/tools/progress.py set-status baseline.comm-rules done --workspace <workspace> --phase <phase> \
+  --commit <sha> --commit <sha of the long-form file> \
+  --verification-result "section heading found; docs/COMMUNICATION_RULES.md present"
 # Only when the owner asked to leave the long-form file out:
 python3 implement/tools/progress.py pref set agents_md.comm_long_form no \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
@@ -629,6 +752,31 @@ python3 implement/tools/progress.py pref set agents_md.conventions create \
   --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py set-status F-nnn partial --workspace <workspace> --phase <phase> \
   --commit <sha> --debt "what=conventions items missing (testing),count=1" --note "owner declined the testing item"
+# Component files (Step 10): one item and one commit per component file. The owner's answer for each file:
+python3 implement/tools/progress.py pref set file.api.agents.md create \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set file.worker.agents.md complete \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# The note names each component that does not differ, and keeps the text of a section the owner let go:
+python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
+  --commit <sha of api/AGENTS.md> --commit <sha of worker/AGENTS.md> \
+  --verification-command "ls api/AGENTS.md worker/AGENTS.md; git diff <base> -- worker/AGENTS.md; engine AGT-02" \
+  --verification-result "api differs (pyproject.toml beside package.json): file written; worker: lines added only" \
+  --note "web: same manifest as the root, root runner, no boundary of its own; no file"
+# Only when the owner asked to leave component files out:
+python3 implement/tools/progress.py pref set agents_md.components skip \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# The root file, the conventions and the communication rules (Inputs 13): one answer per file the theme writes:
+python3 implement/tools/progress.py pref set file.agents.md complete \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set file.conventions.md rewrite \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# A section the owner let go in a rewrite (Step 17) keeps its text in the note:
+python3 implement/tools/progress.py set-status F-nnn done --workspace <workspace> --phase <phase> \
+  --commit <sha of the rewrite> --commit <sha> \
+  --verification-command "git diff <base> -- CONVENTIONS.md; engine AGT-13" \
+  --verification-result "rewrite accepted as one diff; AGT-13 PASS" \
+  --note "owner let go the section 'Old naming': <its text>"
 ```
 
 T7 is one theme with two playbooks: run this one and [`add-deny-rules`](add-deny-rules.md) on the same branch, and

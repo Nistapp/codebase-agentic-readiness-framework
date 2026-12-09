@@ -7,6 +7,7 @@
     ],
     "id": "establish-docs-contract/row-1",
     "intent": "The docs index DOC-01 wants; it is also the parent-folder fallback DOC-04 reads as an ADR index.",
+    "note": "An existing index follows the shared rule for the files a playbook writes (implement/SKILL.md): completed in place by default with a row for each page it does not list, every owner line kept; one Inputs 8 item recorded as file.docs.readme.md with --by owner; a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 1,
@@ -50,7 +51,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-3",
-    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers.",
+    "note": "Adds the Plain language and Diagrams sections: link lines to an existing communication rules file, or the full rules with the before example between prose-check markers. Written for a confirmed DOC-05 finding or, with none, for the baseline item baseline.plain-language (implement/baseline.json), applied by default unless the owner opts out at triage. A missing section is appended at the end of an existing guide; no commit when both exist. Greenfield already writes both: sections 8 and 9 of its STYLE_GUIDE.md template.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 3,
@@ -70,7 +71,7 @@
       "heading"
     ],
     "id": "establish-docs-contract/row-4",
-    "note": "Appends one form-rules section at the end of an existing guide, with docs.style_guide_update=yes only.",
+    "note": "By default (file.docs.style_guide.md=complete, the shared rule for the files a playbook writes in implement/SKILL.md; not with none): completes an existing guide in place. It appends a section headed Form follows content and, when step 3 added none, a section headed Plain language (link lines to the communication rules file, or the full rules), each only when missing, so DOC-02 reads PASS. It never rewrites, renumbers or moves the owner's text; a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 4,
@@ -93,7 +94,7 @@
     ],
     "id": "establish-docs-contract/row-5",
     "intent": "DOC-04 reads numbered records and the index in docs/architecture/adrs/; the policy page is named by the instruction-file line.",
-    "note": "The policy page may be docs/adr-policy.md where the docs use lower-case names.",
+    "note": "The policy page may be docs/adr-policy.md where the docs use lower-case names. An existing index, template or policy page is completed in place with the rows, sections or rules it lacks, every owner line kept (implement/SKILL.md, files a playbook writes); a record the owner wrote is never changed; a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 5,
@@ -120,7 +121,7 @@
     ],
     "id": "establish-docs-contract/row-6",
     "intent": "NAV-04 reads any file under docs/architecture/; the page also lists the components and the entry points the NAV-02 rubric asks for.",
-    "note": "docs/architecture/README.md is added only when the folder holds more than one page.",
+    "note": "docs/architecture/README.md is added only when the folder holds more than one page. An existing overview is completed in place with the components, entry points, data stores, flow or diagram it lacks (implement/SKILL.md, files a playbook writes); a rewrite is row 23.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 6,
@@ -166,7 +167,7 @@
     ],
     "id": "establish-docs-contract/row-8",
     "mode": "add",
-    "note": "One line naming docs/STYLE_GUIDE.md, docs/architecture/adrs/, the ADR policy page and docs/architecture/, in the section agents_md.pointer_section names (Inputs 5).",
+    "note": "One line naming docs/STYLE_GUIDE.md, docs/architecture/adrs/, the ADR policy page and docs/architecture/, in the section agents_md.pointer_section names (Inputs 5). It also names the glossary page of row 21 when the instruction file has no writing rules section yet.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 8,
@@ -186,19 +187,22 @@
   {
     "action": "write",
     "content": [
+      "file",
       "rule-line"
     ],
     "id": "establish-docs-contract/row-9",
-    "note": "Adds the scratch-directory ignore rule only when artefacts/ or artifacts/ exists and lacks it.",
+    "note": "For a confirmed DOC-03 finding or, with none, the baseline item baseline.scratch-dir (implement/baseline.json), applied by default unless the owner opts out at triage. With no scratch directory, creates an empty artefacts/.gitkeep and appends artefacts/* and !artefacts/.gitkeep at the end of .gitignore; the ! rule re-includes the .gitkeep, which DOC-03 and CON-03 allow as tracked. An existing artefacts/ or artifacts/ keeps its name and gets the two lines only when no rule covers it. No other line of .gitignore changes. Greenfield already ships the same: artefacts/.gitkeep and those lines in its .gitignore template.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 9,
       "step": "Step 7"
     },
     "to": [
-      ".gitignore"
+      ".gitignore",
+      "artefacts/.gitkeep"
     ],
     "touches": [
+      "CON-03",
       "DOC-03"
     ]
   },
@@ -295,40 +299,51 @@
     ]
   },
   {
-    "action": "create",
+    "action": "write",
     "content": [
       "file",
       "key"
     ],
     "id": "establish-docs-contract/row-14",
-    "intent": "A separate path-filtered docs job; any workflow file is read by the CI checks and EXEC-08.",
-    "note": "Item 3: markdownlint-cli2 and mmdc, both pinned exactly.",
+    "note": "Item 3: a separate path-filtered docs job running markdownlint-cli2 and mmdc, both pinned exactly. By default (docs.ci_gate=yes; not with no or with no gate job) the job goes in the workflow file of the merge-gate job and joins its needs list and result check; the gate job is never renamed. Otherwise it goes in its own file, .github/workflows/docs.yml.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 14,
       "step": "Step 8"
     },
     "to": [
-      ".github/workflows/docs.yml"
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
     ],
     "touches": [
-      "EXEC-08"
+      "EXEC-08",
+      "CI-04",
+      "HYG-11"
     ]
   },
   {
     "action": "write",
     "content": [
-      "key"
+      "key",
+      "fenced-command"
     ],
     "id": "establish-docs-contract/row-15",
-    "note": "Item 4: a report-only lychee step on relative links, only when the owner chose lychee.",
+    "note": "Item 4, by default (docs.link_check=relative; not with skip): a docs-links runner command that checks relative links and their anchors offline, and a blocking docs-links job with no path filter, so it runs on every pull request, in the workflow file of the docs job of row 14 and in the merge gate's needs. External links are never checked.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 15,
       "step": "Step 8"
     },
     "to": [
-      ".github/workflows/docs.yml"
+      "package.json",
+      "Makefile",
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "EXEC-08",
+      "CMD-04",
+      "CI-04"
     ]
   },
   {
@@ -337,7 +352,7 @@
       "file"
     ],
     "id": "establish-docs-contract/row-16",
-    "note": "Item 5: the template copy under the repository's own licence, named and placed as the repository names its scripts.",
+    "note": "Item 5, by default (docs.prose_check=template; not with skip), for a DOC-05 finding or the baseline item baseline.plain-language: the template copy under the repository's own licence, named and placed as the repository names its scripts.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 16,
@@ -377,7 +392,7 @@
       "fenced-command"
     ],
     "id": "establish-docs-contract/row-18",
-    "note": "Item 5: a docs-prose runner command with --max-issues 0 on clean pages and --max-issues <baseline> on all of docs/.",
+    "note": "Item 5, by default as row 16: a docs-prose runner command with --max-issues 0 on clean pages and --max-issues <baseline> on all of docs/.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 18,
@@ -400,18 +415,119 @@
       "key"
     ],
     "id": "establish-docs-contract/row-19",
-    "note": "Item 5: both prose runs in the docs job with --format github.",
+    "note": "Item 5, by default as row 16: both prose runs in the docs job with --format github, in the workflow file that holds that job.",
     "origin": {
       "path": "implement/playbooks/establish-docs-contract.md",
       "row": 19,
       "step": "Step 8"
     },
     "to": [
-      ".github/workflows/docs.yml"
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
     ],
     "touches": [
       "EXEC-08",
       "DOC-05"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "establish-docs-contract/row-20",
+    "intent": "Page templates that new pages start from, as the full style guide of row 2 says. The engine sets docs/templates/ aside as carried data, so no check reads them; that is intended for a template.",
+    "note": "For the baseline item baseline.docs-templates (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Copies the files the target lacks, whole, and completes an existing one in place with the sections of its greenfield file it lacks, never overwriting it (implement/SKILL.md, files a playbook writes; a rewrite is row 23); a target that keeps its templates in another folder gets none. Greenfield already ships the same four files (moves/templates.json, greenfield/docs/templates/*).",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 20,
+      "step": "Step 11"
+    },
+    "to": [
+      "docs/templates/adr-template.md",
+      "docs/templates/architecture-doc-template.md",
+      "docs/templates/how-to-template.md",
+      "docs/templates/reference-template.md"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file",
+      "prose",
+      "table"
+    ],
+    "id": "establish-docs-contract/row-21",
+    "intent": "The one home of the target's terms, which rule 5 of the communication rules points at. DOC-05 reads it as prose like every page under docs/.",
+    "note": "For the baseline item baseline.glossary (implement/baseline.json), applied by default unless the owner opts out at triage; no check asks for it. Written when no glossary exists, seeded with the definitions AGENTS.md already gives, in its own words; an existing glossary is completed in place with the terms it lacks, every owner line kept (implement/SKILL.md, files a playbook writes), and rewritten only by row 23; AGENTS.md keeps its text. The same commit adds the page's row to docs/README.md (step 2). Greenfield already ships the same page as docs/architecture/glossary.md (moves/templates.json), named by its AGENTS.md rule 3.5.",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 21,
+      "step": "Step 12"
+    },
+    "to": [
+      "docs/glossary.md"
+    ],
+    "touches": [
+      "DOC-05",
+      "DOC-01"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "rule-line"
+    ],
+    "id": "establish-docs-contract/row-22",
+    "mode": "add",
+    "note": "For the baseline item baseline.glossary. One line appended at the end of the instruction file's writing rules section (the heading AGT-12 reads) that links the glossary page of row 21. With no such section yet, the line of row 8 names the page instead, and T7 (adapt-agents-md Step 11) gives it as glossary_links.",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 22,
+      "step": "Step 12"
+    },
+    "to": [
+      "AGENTS.md"
+    ],
+    "touches": [
+      "AGT-12",
+      "AGT-10"
+    ]
+  },
+  {
+    "action": "rewrite",
+    "content": [
+      "heading",
+      "prose",
+      "table",
+      "file"
+    ],
+    "id": "establish-docs-contract/row-23",
+    "note": "Only when the owner accepted the whole diff (file.<path>=rewrite), never with no owner present: the shared rule for the files a playbook writes (implement/SKILL.md). One commit per page, before its completion commits. The draft starts from the page's template or form and keeps every owner fact: rules, limits, terms, decisions, links and paths. A deleted section needs the owner's yes for that section and keeps its text in the item's note. An engine run before and after stops the rewrite on a regressed or removed verdict. A rewritten style guide keeps its Form follows content and Plain language headings. Greenfield is not touched: a scaffold has no existing page to rewrite.",
+    "origin": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "row": 23,
+      "step": "Step 13"
+    },
+    "to": [
+      "docs/README.md",
+      "docs/STYLE_GUIDE.md",
+      "docs/ADR_POLICY.md",
+      "docs/architecture/adrs/README.md",
+      "docs/architecture/adrs/0000-template.md",
+      "docs/architecture/overview.md",
+      "docs/templates/adr-template.md",
+      "docs/templates/architecture-doc-template.md",
+      "docs/templates/how-to-template.md",
+      "docs/templates/reference-template.md",
+      "docs/glossary.md"
+    ],
+    "touches": [
+      "DOC-01",
+      "DOC-02",
+      "DOC-04",
+      "DOC-05",
+      "NAV-04"
     ]
   }
 ]

@@ -26,8 +26,8 @@ probe), [`11-navigation.md`](../../../audit/checks/11-navigation.md) (`NAV`, inc
 `NAV-05`, informational and unscored),
 [`12-security-hygiene.md`](../../../audit/checks/12-security-hygiene.md) (`SEC`, with a header note that
 no finding may quote a secret value) and
-[`13-hygiene-informational.md`](../../../audit/checks/13-hygiene-informational.md) (`HYG`, eleven
-checks, all informational and unscored). The catalogue itself,
+[`13-repository-hygiene.md`](../../../audit/checks/13-repository-hygiene.md) (`HYG`, twelve
+checks, all scored at severity COSMETIC since ruleset `2026-12-04.6`). The catalogue itself,
 [`catalogue.json`](../../../audit/catalogue.json), exists and is tested.
 
 ---

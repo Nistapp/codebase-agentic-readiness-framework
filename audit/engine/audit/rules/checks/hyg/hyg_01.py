@@ -13,7 +13,7 @@ from audit.rules.spec import declare
 from audit.rules.checks._common import root_readme
 from audit.rules.checks.hyg._shared import _finding, _outcome
 
-SPEC = declare("HYG-01", "README present and non-placeholder", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-01", "README present and non-placeholder", "A", Severity.COSMETIC)
 
 
 #: A README below this many characters of trimmed text is present but not documentation.

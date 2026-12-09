@@ -8,7 +8,8 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 import validate_report
-from _progress_state import _finding_order
+from _progress_state import _finding_order, item_name
+from _progress_transitions import unanswered_baseline as unanswered
 from _progress_themes import CHECK_THEME, THEME_IDS, THEME_PREDECESSORS
 
 
@@ -65,13 +66,16 @@ def next_theme(state: dict[str, Any], crossing: Mapping[str, str]) -> str | None
     It is the first `not_started` theme, in the order of THEMES, that has `queued` items its own playbooks work, and
     whose every earlier theme in the diagram is `merged`, or is `not_started` with nothing left for its own playbooks
     (no item `queued` or `in_progress`). A theme shown as `branch_open` or `pr_open` holds back the themes after it.
-    Items worked by another theme's playbook (`crossing`) count for neither test.
+    Items worked by another theme's playbook (`crossing`) count for neither test. A baseline item counts in the theme of
+    its playbook, which it records.
     """
     status = {theme["id"]: theme["status"] for theme in state["themes"]}
     own: dict[str, list[str]] = {theme: [] for theme in THEME_IDS}
     for item in state["items"]:
         if item["check"] not in crossing:
             own[item["theme"]].append(item["status"])
+    for item in state.get("baseline", []):
+        own[item["theme"]].append(item["status"])
 
     def satisfied(theme: str) -> bool:
         return status[theme] == "merged" or (
@@ -94,9 +98,14 @@ def next_step(state: dict[str, Any]) -> dict[str, Any]:
     `queued` items of its own goes on (Stage 3, step 4); a theme shown as `branch_open` or `pr_open` is checked for its
     merge first (Stage 2, step 1); a theme :func:`next_theme` picks is planned (Stage 2, step 2); otherwise the run closes
     out (Stage 5). `theme` is the theme the step works on, and `check_first` lists the themes Stage 2, step 1 checks.
+
+    A baseline item (implement ADR 0009) is a work item of its playbook's theme, named `baseline.<key>`, after the
+    findings. A triaged state with no theme started whose baseline list holds a practice the owner has not answered goes
+    back to Stage 1 for the baseline block; a resumed run that has every answer never asks again.
     """
     crossing = cross_theme_checks()
     items = state["items"]
+    extras = sorted(state.get("baseline", []), key=item_name)
     themes = sorted(state["themes"], key=lambda entry: entry["id"])
     check_first = [theme["id"] for theme in themes if theme["status"] in OPEN_THEME]
     picked = next_theme(state, crossing)
@@ -107,13 +116,14 @@ def next_step(state: dict[str, Any]) -> dict[str, Any]:
     working = sorted(
         (item for item in items if item["status"] == "in_progress"), key=lambda i: _finding_order(i["finding"])
     )
+    working += [item for item in extras if item["status"] == "in_progress"]
     if working:
         item = working[0]
-        home = crossing.get(item["check"], item["theme"])
+        home = crossing.get(item.get("check", ""), item["theme"])
         return step(
             3,
             4,
-            f"Stage 3, step 4: resume {item['finding']} ({home}) on its theme's branch; read the branch's git log "
+            f"Stage 3, step 4: resume {item_name(item)} ({home}) on its theme's branch; read the branch's git log "
             "first, so nothing is committed twice.",
             home,
         )
@@ -125,10 +135,20 @@ def next_step(state: dict[str, Any]) -> dict[str, Any]:
             f"Stage 1, step 1: triage; no theme has started and the {TRIAGE_KEY} preference is not recorded.",
             None,
         )
+    unasked = unanswered(state)
+    if unasked and all(theme["status"] == "not_started" for theme in themes):
+        return step(
+            1,
+            1,
+            f"Stage 1, step 1: triage the baseline block; no theme has started and no answer is recorded for "
+            f"{', '.join(unasked)}.",
+            None,
+        )
     for theme in themes:
         mine = [item for item in items if item["theme"] == theme["id"] and item["check"] not in crossing] + [
             item for item in items if crossing.get(item["check"]) == theme["id"]
         ]
+        mine += [item for item in extras if item["theme"] == theme["id"]]
         if theme["status"] == "branch_open" and any(item["status"] == "queued" for item in mine):
             return step(
                 3, 4, f"Stage 3, step 4: go on with the next queued item of {theme['id']} on its branch.", theme["id"]
@@ -140,6 +160,7 @@ def next_step(state: dict[str, Any]) -> dict[str, Any]:
     if picked:
         return step(2, 2, f"Stage 2, step 2: plan {picked}, the next theme.", picked)
     left = sorted((item["finding"] for item in items if item["status"] == "queued"), key=_finding_order)
+    left += [item_name(item) for item in extras if item["status"] == "queued"]
     if left:
         return step(
             5,

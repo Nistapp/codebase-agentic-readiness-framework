@@ -18,7 +18,7 @@ folder.
 | `tool-choice.md` | What a step does when a tool it needs is missing, or older than the repository's pin |
 | `theme-checks.md` | The integration-branch check, the history check, the lost-pass check and the gates check that Stages 3 and 4 run, and when to stack a theme on an unmerged one |
 | `tools/` | `progress.py`, `check_drift.py`, `compare_reports.py`, `check_regressions.py`, `check_gates.py`, `render_template.py`, and their tests in `tools/tests/` |
-| `docs/architecture/adrs/` | Decisions for this folder (ADR 0003, ADR 0004, ADR 0005, ADR 0006, ADR 0007 and ADR 0008) |
+| `docs/architecture/adrs/` | Decisions for this folder (ADR 0003, ADR 0004, ADR 0005, ADR 0006, ADR 0007, ADR 0008 and ADR 0009) |
 
 ## Rules
 
@@ -35,6 +35,9 @@ folder.
 - Every tool follows the tool contract in [`audit/tools/README.md`](../audit/tools/README.md).
 - No tool writes inside a target. `progress.py` keeps the state in the workspace, the folder of the audit report,
   outside the target. See [ADR 0004](docs/architecture/adrs/0004-implement-state-lives-in-the-audit-workspace.md).
+- The recipe acts on the confirmed findings and on the baseline list. Each baseline item names its own verification
+  command, and the owner opts out per item at triage. See
+  [ADR 0009](docs/architecture/adrs/0009-baseline-practices.md).
 - The recipe stops at a local branch by default. It pushes and opens a pull request only when the owner opted in.
   It never merges, force-pushes or pushes tags. See [ADR 0003](docs/architecture/adrs/0003-push-and-pr-policy.md).
 - Read [`playbooks/README.md`](playbooks/README.md) before you add or change a playbook. Keep the anatomy it fixes,

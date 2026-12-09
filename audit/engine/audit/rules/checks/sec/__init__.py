@@ -5,7 +5,7 @@
 
 Anchor: `docs/framework/phased-approach.md` § Key Deliverables.
 
-Implemented here: `SEC-01` … `SEC-03`.
+Implemented here: `SEC-01` … `SEC-04`.
 
 What each check reads and what makes it `UNKNOWN` rather than `FAIL`:
 
@@ -34,6 +34,12 @@ What each check reads and what makes it `UNKNOWN` rather than `FAIL`:
   `FAIL`. The covered labels are stated in `detail`. A tracked file an ignore rule also matches whose name is
   one of the non-dotenv shapes (``server.key`` force-added past ``*.key``) is a `FAIL` with its own finding;
   when git cannot report the tracked set, that half is skipped and the coverage half stands alone.
+* **SEC-04** — a known secret scanner (gitleaks, trufflehog, detect-secrets, secretlint and others) runs from a
+  local hook (the root hook-manager files, ``.husky/*``, ``.githooks/*``) or from a CI file: named on one line, run
+  through lint-staged whose config names it, or run through a runner target the line calls (an npm script, a make
+  target followed through the Makefile). Either place is `PASS`. A scanner config or a runner target that runs a
+  scanner no hook or CI line calls is `PARTIAL`. With no scanner seen, a GitHub job that calls a reusable workflow
+  of another repository is `UNKNOWN`, since that workflow may scan; otherwise `FAIL`.
 
 Deliberate limits, recorded rather than hidden. Ignore matching is the documented subset in
 ``audit.ignore`` (ADR-0009), so a shape is only credited when one of the probes actually matches. Content
@@ -44,7 +50,7 @@ the walk, so SEC-02 scans it.
 
 from __future__ import annotations
 
-from audit.rules.checks.sec import sec_01, sec_02, sec_03
+from audit.rules.checks.sec import sec_01, sec_02, sec_03, sec_04
 from audit.rules.checks.sec._shared import (
     _ENV_TEMPLATE_BASENAMES as _ENV_TEMPLATE_BASENAMES,
     _MAX_SECRET_FILES as _MAX_SECRET_FILES,
@@ -100,6 +106,7 @@ from audit.rules.checks.sec.sec_03 import (
     check_sec03 as check_sec03,
     _committed_key_material as _committed_key_material,
 )
+from audit.rules.checks.sec.sec_04 import check_sec04 as check_sec04
 from audit.rules.spec import CheckSpec
 
 #: The SEC checks, in catalogue order. The registry assembles every family's SPECS into the catalogue.
@@ -107,10 +114,12 @@ SPECS: tuple[CheckSpec, ...] = (
     sec_01.SPEC,
     sec_02.SPEC,
     sec_03.SPEC,
+    sec_04.SPEC,
 )
 
 IMPLEMENTATIONS = {
     "SEC-01": check_sec01,
     "SEC-02": check_sec02,
     "SEC-03": check_sec03,
+    "SEC-04": check_sec04,
 }

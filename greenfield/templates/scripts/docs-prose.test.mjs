@@ -7,7 +7,17 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { checkText, collectMarkdownFiles, needsDiagram, summary } from './docs-prose.mjs';
+import {
+  checkText,
+  collectMarkdownFiles,
+  needsDiagram,
+  NOTICE,
+  parseArgs,
+  summary,
+  verdict,
+  WARNING,
+  WARNING_LIMIT,
+} from './docs-prose.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./docs-prose.mjs', import.meta.url));
 
@@ -164,6 +174,11 @@ describe('command line', () => {
     fs.writeFileSync(path.join(dir, 'good.md'), 'Run the tests.\n');
     fs.mkdirSync(path.join(dir, 'node_modules', 'pkg'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'node_modules', 'pkg', 'skip.md'), 'Simply skipped.\n');
+    // Git ignores these, so CI never sees them: a local run must not count them either.
+    for (const ignored of ['artefacts', '.agentic-tdd', 'dist-test']) {
+      fs.mkdirSync(path.join(dir, ignored));
+      fs.writeFileSync(path.join(dir, ignored, 'notes.md'), 'Simply scratch.\n');
+    }
     fs.mkdirSync(path.join(dir, 'docs'));
     fs.writeFileSync(path.join(dir, 'docs', 'a.md'), 'Run the tests.\n');
   });
@@ -195,10 +210,10 @@ describe('command line', () => {
     ]);
   });
 
-  it('reads every Markdown file except node_modules when given none', () => {
+  it('reads every Markdown file except the skipped folders when given none', () => {
     const result = run([]);
     assert.equal(result.status, 0);
-    assert.doesNotMatch(result.stdout, /node_modules/);
+    assert.doesNotMatch(result.stdout, /node_modules|artefacts|agentic-tdd|dist-test/);
     assert.match(result.stdout, /^Summary: 2 issues in 3 files /m);
     assert.deepEqual(collectMarkdownFiles(dir), ['bad.md', 'docs/a.md', 'good.md']);
   });
@@ -214,5 +229,108 @@ describe('command line', () => {
     const result = run(['--nope', 'good.md']);
     assert.equal(result.status, 0);
     assert.match(result.stdout, /^Summary: 0 issues in 1 file /m);
+  });
+
+  it('exits 1 when more issues are shown than --max-issues allows', () => {
+    const over = run(['--max-issues', '1', 'bad.md']);
+    assert.equal(over.status, 1);
+    assert.match(over.stderr, /2 issues, more than the limit of 1\./);
+    assert.equal(run(['--max-issues=2', 'bad.md']).status, 0);
+    assert.equal(run(['--max-issues', '0', 'good.md']).status, 0);
+  });
+
+  it('counts only the issues it shows against the limit', () => {
+    const result = run(['--min-severity', 'warning', '--max-issues', '1', 'bad.md']);
+    assert.equal(result.status, 0);
+  });
+
+  it('exits 2 on a bad --max-issues value', () => {
+    for (const args of [['--max-issues', 'many'], ['--max-issues=-1'], ['--max-issues']]) {
+      const result = run([...args, 'good.md']);
+      assert.equal(result.status, 2, args.join(' '));
+      assert.match(result.stderr, /--max-issues needs a whole number/);
+      assert.equal(result.stdout, '');
+    }
+  });
+
+  it('counts a file it cannot read against the limit', () => {
+    assert.equal(run(['--max-issues', '0', 'missing.md']).status, 1);
+  });
+});
+
+describe('ratchet', () => {
+  /** @type {string} */
+  let dir;
+
+  before(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-prose-ratchet-'));
+    const warnings = Array.from({ length: WARNING_LIMIT }, () => 'Simply do it.').join('\n\n');
+    fs.writeFileSync(path.join(dir, 'at-limit.md'), `${warnings}\n\n${sentence(30)}\n`);
+    fs.writeFileSync(path.join(dir, 'one-more.md'), 'You can just run it.\n');
+    fs.writeFileSync(path.join(dir, 'clean.md'), 'Run the tests.\n');
+    fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), 'Basically just a release.\n');
+    fs.mkdirSync(path.join(dir, 'docs'));
+    fs.writeFileSync(path.join(dir, 'docs', 'CHANGELOG.md'), 'Read me.\n');
+  });
+
+  after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const run = (args) =>
+    spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+
+  it('counts warnings only, against WARNING_LIMIT', () => {
+    const options = parseArgs(['--ratchet', 'a.md']);
+    assert.deepEqual(options.files, ['a.md']);
+    assert.equal(options.minSeverity, WARNING);
+    assert.equal(options.maxIssues, WARNING_LIMIT);
+    assert.equal(options.ratchet, true);
+  });
+
+  it('overrides --min-severity and --max-issues', () => {
+    const options = parseArgs(['--min-severity', NOTICE, '--max-issues', '99', '--ratchet']);
+    assert.equal(options.minSeverity, WARNING);
+    assert.equal(options.maxIssues, WARNING_LIMIT);
+  });
+
+  it('is advisory without a limit', () => {
+    const options = parseArgs(['a.md']);
+    assert.equal(options.maxIssues, null);
+    assert.equal(options.ratchet, false);
+    assert.equal(verdict(1000, null), 0);
+  });
+
+  it('passes at the limit and hides notices', () => {
+    const result = run(['--ratchet', 'at-limit.md']);
+    assert.equal(result.status, 0);
+    assert.doesNotMatch(result.stdout, /notice:/);
+    assert.equal(result.stderr, '');
+  });
+
+  it('fails when the count rises above the limit', () => {
+    const result = run(['--ratchet', 'at-limit.md', 'one-more.md']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /more than the limit of \d+\.\n.*never raise the limit/);
+  });
+
+  it('passes below the limit and asks to lower it', () => {
+    const result = run(['--ratchet', 'clean.md']);
+    assert.equal(result.status, 0);
+    const hint = /lower WARNING_LIMIT in scripts\/docs-prose\.mjs to 0\./;
+    // At a limit of 0 there is nothing left to lower.
+    assert.match(result.stderr, WARNING_LIMIT > 0 ? hint : /^$/);
+    assert.equal(verdict(1, 1, true), 0);
+    assert.equal(verdict(0, 1, true), 0);
+  });
+
+  it('skips the root changelog when given no file, and reads it when named', () => {
+    assert.deepEqual(collectMarkdownFiles(dir), [
+      'at-limit.md',
+      'clean.md',
+      'docs/CHANGELOG.md',
+      'one-more.md',
+    ]);
+    assert.equal(run(['--max-issues', '0', 'CHANGELOG.md']).status, 1);
   });
 });

@@ -39,9 +39,9 @@ class CatalogueContractTests(unittest.TestCase):
     def test_catalogue_size_matches_the_documented_counts(self):
         from audit.rules.registry import informational, scoreable
 
-        self.assertEqual(len(REGISTRY), 76, "catalogue drifted from the documented 76 rows")
-        self.assertEqual(len(scoreable()), 61, "scoreable count drifted from the documented 61")
-        self.assertEqual(len(informational()), 15, "informational count drifted from 15")
+        self.assertEqual(len(REGISTRY), 77, "catalogue drifted from the documented 77 rows")
+        self.assertEqual(len(scoreable()), 74, "scoreable count drifted from the documented 74")
+        self.assertEqual(len(informational()), 3, "informational count drifted from 3")
 
     def test_every_spec_has_a_tier(self):
         for spec in REGISTRY:

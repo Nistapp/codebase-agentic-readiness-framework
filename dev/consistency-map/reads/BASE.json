@@ -748,7 +748,7 @@
   {
     "binding": "line",
     "check": "BASE-04",
-    "note": "Config: fail_under = N or --cov-fail-under N in six root files, coverageThreshold or --cov-fail-under in a package.json at any depth, a threshold key in a runner config at any depth (whole-line // comments dropped), a jacocoTestCoverageVerification task with a minimum in a Gradle build at any depth, or a jacoco-maven-plugin check goal with a <minimum> in a pom.xml at any depth. Prose (PARTIAL): coverage within 40 characters of threshold, minimum, fail, floor or at least, or within 20 of a percentage, on one line of the four root documents. With no detected ecosystem, a project manifest at any depth still makes the check apply.",
+    "note": "Config: fail_under = N or --cov-fail-under N in six root files, coverageThreshold or --cov-fail-under in a package.json at any depth, a threshold key in a runner config at any depth, a jacocoTestCoverageVerification task with a minimum in a Gradle build at any depth, or a jacoco-maven-plugin check goal with a <minimum> in a pom.xml at any depth. Comment lines are dropped first. A threshold passes only when its value holds a number other than zero; only zeros is FAIL, no number at all is PARTIAL. Prose (PARTIAL): coverage within 40 characters of threshold, minimum, fail, floor or at least, or within 20 of a percentage, on one line of the four root documents. With no detected ecosystem, a project manifest at any depth still makes the check apply.",
     "source": "engine",
     "what": {
       "kind": "phrase"

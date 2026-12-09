@@ -6,7 +6,7 @@ Check IDs and severities are those of the [check catalogue](../audit/catalogue.j
 
 ## Checks to requirements
 
-78 checks: 76 of the audit engine and 2 that only an agent runs. 63 scored checks trace to at least one requirement. Of the other 15, informational or an emitter, `HYG-13` traces to one requirement and the rest trace to none.
+79 checks: 77 of the audit engine and 2 that only an agent runs. 76 are scored, and 65 of them trace to at least one requirement. The other 11 scored checks are the hygiene checks `HYG-01` to `HYG-11`, scored since ruleset `2026-12-04.6`: they are team practice, and no requirement asks for them. The last 3 checks, informational or an emitter, trace to none.
 
 | Check | Title | Severity | Scored | Requirements |
 |---|---|---|---|---|
@@ -76,22 +76,23 @@ Check IDs and severities are those of the [check catalogue](../audit/catalogue.j
 | `SEC-01` | .env untracked and ignored | BLOCKER | yes | [REQ-SH-054](readiness-requirements.md#req-sh-054--no-tracked-environment-file) |
 | `SEC-02` | No key-shaped strings in tracked files | BLOCKER | yes | [REQ-SH-055](readiness-requirements.md#req-sh-055--no-credential-shaped-strings) |
 | `SEC-03` | Ignore patterns cover secret shapes | DEGRADER | yes | [REQ-SH-056](readiness-requirements.md#req-sh-056--ignore-rules-cover-secret-shapes) |
-| `HYG-01` | README present and non-placeholder | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-02` | CODEOWNERS present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-03` | Pull-request template present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-04` | Issue templates present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-05` | CONTRIBUTING present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-06` | SECURITY present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-07` | CHANGELOG present and recent | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-08` | Release process documented | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-09` | Dependency update automation configured | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-10` | License present | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-11` | Branch protection declared as code | COSMETIC | no (informational) | none: informational, reported and never scored |
-| `HYG-13` | Contributing rules written | COSMETIC | no (informational) | [REQ-SH-063](readiness-requirements.md#req-sh-063--contributing-rules-written) |
+| `SEC-04` | Secret scanner wired in a hook or CI | DEGRADER | yes | [REQ-SH-064](readiness-requirements.md#req-sh-064--secret-scanner-runs-in-a-hook-or-ci) |
+| `HYG-01` | README present and non-placeholder | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-02` | CODEOWNERS present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-03` | Pull-request template present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-04` | Issue templates present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-05` | CONTRIBUTING present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-06` | SECURITY present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-07` | CHANGELOG present and recent | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-08` | Release process documented | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-09` | Dependency update automation configured | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-10` | License present | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-11` | Branch protection declared as code | COSMETIC | yes | none: team hygiene, which no requirement asks for |
+| `HYG-13` | Contributing rules written | COSMETIC | yes | [REQ-SH-063](readiness-requirements.md#req-sh-063--contributing-rules-written) |
 
 ## Requirements without a check
 
-5 of the 63 requirements have no check. All five are attested, and they are the engine's unattested list: the report shows them as unattested and they earn no credit.
+5 of the 64 requirements have no check. All five are attested, and they are the engine's unattested list: the report shows them as unattested and they earn no credit.
 
 | Requirement | Title | Verification | Why |
 |---|---|---|---|
@@ -103,7 +104,7 @@ Check IDs and severities are those of the [check catalogue](../audit/catalogue.j
 
 ## Derived requirements
 
-20 of the 63 requirements go beyond what the framework documents say. They follow from the Phase 1 objective, "Make the repository executable, discoverable, and safe for agent interaction", or they come from the audit engine's rule packs. Each is still tied to the nearest framework heading. These are the requirements to review first.
+21 of the 64 requirements go beyond what the framework documents say. They follow from the Phase 1 objective, "Make the repository executable, discoverable, and safe for agent interaction", or they come from the audit engine's rule packs. Each is still tied to the nearest framework heading. These are the requirements to review first.
 
 | Requirement | Title | What the framework does not say |
 |---|---|---|
@@ -127,6 +128,7 @@ Check IDs and severities are those of the [check catalogue](../audit/catalogue.j
 | [REQ-SH-054](readiness-requirements.md#req-sh-054--no-tracked-environment-file) | No tracked environment file | The greenfield file tree shows a committed `.env.example`; the framework has no rule that a `.env` file stays untracked. |
 | [REQ-SH-055](readiness-requirements.md#req-sh-055--no-credential-shaped-strings) | No credential-shaped strings | The framework asks for basic security scanning, not specifically for a scan for credential-shaped strings. |
 | [REQ-SH-056](readiness-requirements.md#req-sh-056--ignore-rules-cover-secret-shapes) | Ignore rules cover secret shapes | Follows from 'safe for agent interaction'; the framework names no rule on ignore patterns for secrets. |
+| [REQ-SH-064](readiness-requirements.md#req-sh-064--secret-scanner-runs-in-a-hook-or-ci) | Secret scanner runs in a hook or CI | The framework asks for basic security scanning, not for a secret scanner that a hook or CI runs. |
 
 ## Runners the engine reads
 

@@ -389,5 +389,155 @@
       "CI-03",
       "TOOL-04"
     ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "configure-quality-tools/row-19",
+    "note": "For the baseline item baseline.editorconfig (implement/baseline.json), applied by default unless the owner opts out at triage. Writes .editorconfig from the formatter's own settings only when the file is missing; an existing one is never changed. No check reads the file: TOOL-01 credits formatter configs by name, and the engine's scan only classifies .editorconfig as a config, which no check greps for anything this file holds. The greenfield .editorconfig template follows biome.json the same way.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 19,
+      "step": "Step 7"
+    },
+    "to": [
+      ".editorconfig"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "configure-quality-tools/row-20",
+    "note": "Step 8, by default (spell.check=typos): pins typos exactly in the manifest that holds the other dev tools, with its lockfile change. None when the CI action tag is the pin or the repository already runs a spell checker.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 20,
+      "step": "Step 8"
+    },
+    "to": [
+      "pyproject.toml",
+      "uv.lock",
+      "package.json",
+      "package-lock.json"
+    ],
+    "touches": [
+      "EXEC-02"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "configure-quality-tools/row-21",
+    "note": "Step 8: the typos config with the excluded data paths and a word list of project terms, each with its reason. No check reads a spell checker's config. The greenfield _typos.toml is the starting point.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 21,
+      "step": "Step 8"
+    },
+    "to": [
+      "_typos.toml"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "configure-quality-tools/row-22",
+    "note": "Step 8: a read-only spell command, on changed files only while misspellings are debt, and a separate spell:fix write command. Neither writes a version.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 22,
+      "step": "Step 8"
+    },
+    "to": [
+      "package.json",
+      "Makefile"
+    ],
+    "touches": [
+      "CMD-04",
+      "EXEC-08"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "configure-quality-tools/row-23",
+    "note": "Step 8: a blocking spelling step in a job the merge gate needs, on every pull request; with debt, a report-only full run outside needs with its count and review date beside it.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 23,
+      "step": "Step 8"
+    },
+    "to": [
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "CI-02",
+      "CI-03",
+      "CI-04"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "prose",
+      "code-span"
+    ],
+    "id": "configure-quality-tools/row-24",
+    "mode": "add",
+    "note": "Step 9: an existing style document gains a line naming each tool config that enforces its rules, in the form of the greenfield CONVENTIONS.md opening. It is completed in place, every owner line kept, by the shared rule for the files a playbook writes (implement/SKILL.md), recorded as file.<path>; its rewrite is the owning playbook's. Greenfield is not touched: its CONVENTIONS.md template already names the configs.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 24,
+      "step": "Step 9"
+    },
+    "to": [
+      "CONVENTIONS.md",
+      "CONTRIBUTING.md",
+      "docs/STYLE_GUIDE.md"
+    ],
+    "touches": [
+      "AGT-08",
+      "AGT-13",
+      "DOC-02",
+      "DOC-05"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "prose"
+    ],
+    "id": "configure-quality-tools/row-25",
+    "note": "Inputs 3 and Step 9: a value of the style document set to the formatter's, only on the owner's explicit yes for that line, its old text in the item's note.",
+    "origin": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "row": 25,
+      "step": "Step 9"
+    },
+    "to": [
+      "CONVENTIONS.md",
+      "CONTRIBUTING.md",
+      "docs/STYLE_GUIDE.md"
+    ],
+    "touches": [
+      "AGT-08",
+      "AGT-13",
+      "BASE-03",
+      "BASE-04",
+      "DOC-02",
+      "DOC-05",
+      "HYG-13"
+    ]
   }
 ]

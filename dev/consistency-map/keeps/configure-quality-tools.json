@@ -414,5 +414,159 @@
     },
     "move": "configure-quality-tools/row-18",
     "status": "kept"
+  },
+  {
+    "check": "EXEC-02",
+    "home": {
+      "path": "implement/SKILL.md",
+      "quote": "One exception keeps the tree working: a lockfile goes in the same commit as the manifest change that regenerates it.",
+      "section": "implement/SKILL.md#implement/stage-3-apply/what-one-commit-holds"
+    },
+    "move": "configure-quality-tools/row-20",
+    "status": "kept"
+  },
+  {
+    "check": "CMD-04",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Add a separate write command, `spell:fix` or `spell-fix`, with `--write-changes`.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-22",
+    "note": "The spell command only reads; the fix form is its own write command, so CMD-04 finds no writer in a read-only verb.",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Never write a version in the runner file: \"`EXEC-08` Tool versions visible to dependency automation\" reads it.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-22",
+    "status": "kept"
+  },
+  {
+    "check": "CI-02",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Call `spell` on one `run:` line, with the pinned tool set up as the other jobs set up theirs.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-23",
+    "note": "spell is no verb, so CI-02 does not map it; the step runs a local command, which keeps parity.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-03",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Call `spell` on one `run:` line, with the pinned tool set up as the other jobs set up theirs.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-23",
+    "note": "The step calls the local spell command, so CI-03 finds a local runner entry. An action step has no run: line, which CI-03 does not read.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Run the check in CI as a blocking step in a job the merge gate's `needs` lists, with no `continue-on-error`.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-23",
+    "note": "The spelling step blocks inside a gated job; the report-only full run with debt stays outside needs with its count and review date beside it, which the CI-04 rubric's report-only clause accepts.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-08",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "A vendor file whose lines only point to `AGENTS.md` is not a style document: add nothing to it.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-24",
+    "note": "A pointer file stays a pointer, so AGT-08 finds no new competitor.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-13",
+    "move": "configure-quality-tools/row-24",
+    "reason": "The move can only remove findings or add credit: it only adds lines that name tool configs to an existing conventions source, and AGT-13 counts a formatter or linter config name as one of its five items.",
+    "status": "accepted"
+  },
+  {
+    "check": "DOC-02",
+    "move": "configure-quality-tools/row-24",
+    "reason": "The move can only remove findings or add credit: it only adds lines to docs/STYLE_GUIDE.md, and DOC-02 looks for phrases in the guide's headings and link fragments, which an added line cannot take away.",
+    "status": "accepted"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "Write each added line as one short sentence, so \"`DOC-05` Docs are readable\" finds no long one.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-24",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-08",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "A vendor file whose lines only point to `AGENTS.md` is not a style document: add nothing to it.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-25",
+    "note": "The value change lands in a style document only, never in a pointer file.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-13",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "The commit changes that value and no other word of the line.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-25",
+    "note": "A formatting value is none of AGT-13's five items, and the rest of the line stays.",
+    "status": "kept"
+  },
+  {
+    "check": "BASE-03",
+    "move": "configure-quality-tools/row-25",
+    "reason": "Not a real pair: the move changes one formatting value (indent, width or line ending) on a line the owner said yes to. BASE-03 reads a ratchet phrase, where compare, comparison or regression stands near baseline; a formatting value is no such phrase.",
+    "status": "accepted"
+  },
+  {
+    "check": "BASE-04",
+    "move": "configure-quality-tools/row-25",
+    "reason": "Not a real pair: the move changes one formatting value on a line the owner said yes to. BASE-04 reads coverage near threshold, minimum, fail, floor or a percentage; a formatting value is no such phrase.",
+    "status": "accepted"
+  },
+  {
+    "check": "DOC-02",
+    "move": "configure-quality-tools/row-25",
+    "reason": "Not a real pair: the move changes one formatting value on a prose line. DOC-02 reads the guide's headings and link fragments, and the move touches neither.",
+    "status": "accepted"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/playbooks/configure-quality-tools.md",
+      "quote": "The commit changes that value and no other word of the line.",
+      "section": "implement/playbooks/configure-quality-tools.md#playbook-configure-quality-tools/steps"
+    },
+    "move": "configure-quality-tools/row-25",
+    "note": "One value for another keeps the sentence's length.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-13",
+    "move": "configure-quality-tools/row-25",
+    "reason": "Not a real pair: the move changes one formatting value on a line the owner said yes to. HYG-13 reads a setup link, the gate with a CI word, and words for branches, commits and pull requests; a formatting value is none of them.",
+    "status": "accepted"
   }
 ]

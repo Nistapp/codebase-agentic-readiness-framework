@@ -16,14 +16,23 @@ commits and pull requests. Other files link here.
 
 ## 2. The gate
 
-2.1 Run `npm run check` before every commit and pull request. It runs `format:check`, `typecheck` and `test`.
+2.1 Run `npm run check` before every commit and pull request. It runs `format:check`, `typecheck`, `test`,
+`docs:prose:ratchet`, `docs:lint` (Markdown lint) and `docs:mermaid` (each Mermaid diagram renders).
 
 2.2 Run `npm run security` before a pull request. It fails on a high-severity advisory.
 
 2.3 CI runs the same script names, so a local pass means a CI pass. The full command list is in
 [`AGENTS.md`](AGENTS.md) §1.
 
-2.4 Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only warns: it never fails.
+2.4 Run `npm run docs:prose` on the Markdown you change, and fix its warnings. It only advises. The ratchet
+`npm run docs:prose:ratchet` runs in `npm run check` and in CI: it fails when the count of prose warnings rises
+above `WARNING_LIMIT` in `scripts/docs-prose.mjs`. That limit only goes down.
+
+2.5 The `.husky/pre-commit` hook runs secretlint on each staged file. `npm run secrets` scans the whole tree, and
+CI runs it too. A hit stops the commit and fails CI.
+
+2.6 Run `npm run docs:links` on a change to Markdown. It checks relative links and their anchors, offline, and
+fails on a broken one. CI runs it in the `docs` job, and the `CI Gate` check needs that job.
 
 ---
 

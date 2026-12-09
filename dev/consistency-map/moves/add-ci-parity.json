@@ -164,7 +164,7 @@
     ],
     "id": "add-ci-parity/row-8",
     "intent": "The branch-protection record page; a path that holds branch-protection is read by HYG-11 as a document of the declared rules.",
-    "note": "The playbook leaves the name free (docs/ or the CI doc); only a name with branch-protection counts for HYG-11.",
+    "note": "The playbook leaves the name free (docs/ or the CI doc); only a name with branch-protection counts for HYG-11. An existing page is completed in place, every owner line kept, by the shared rule for the files a playbook writes (implement/SKILL.md); the record is complete-only, so no rewrite is offered.",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 8,
@@ -185,7 +185,7 @@
       "key"
     ],
     "id": "add-ci-parity/row-9",
-    "note": "The pin goes where the repository pins its other dev tools (Inputs 6), with the lockfile.",
+    "note": "The pins go where the repository pins its other dev tools (Inputs 6), with the lockfile. For GitHub, actionlint and zizmor by default (ci.workflow_linter=actionlint+zizmor; one only on the owner's opt-out).",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 9,
@@ -234,6 +234,7 @@
       "key"
     ],
     "id": "add-ci-parity/row-11",
+    "note": "For GitHub the local command runs actionlint and zizmor by default (ci.workflow_linter=actionlint+zizmor); zizmor runs with --offline.",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 11,
@@ -259,6 +260,7 @@
       "key"
     ],
     "id": "add-ci-parity/row-12",
+    "note": "For GitHub both actionlint and zizmor run in CI as blocking steps by default (ci.workflow_linter=actionlint+zizmor).",
     "origin": {
       "path": "implement/playbooks/add-ci-parity.md",
       "row": 12,
@@ -272,6 +274,55 @@
       "CI-03",
       "EXEC-08",
       "CI-05"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-ci-parity/row-13",
+    "note": "A runner target named secrets that runs the secrets theme's scanner (scanner.secrets) at its one pin over the full tree; for gitleaks, go tool gitleaks dir . --redact --no-banner, which reads the root .gitleaksignore. Writes no version. Only when no local command runs the scanner; not with scanner.secrets=none.",
+    "origin": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "row": 13,
+      "step": "Step 8"
+    },
+    "to": [
+      "Makefile",
+      "package.json",
+      "Taskfile.yml"
+    ],
+    "touches": [
+      "CI-02",
+      "EXEC-08",
+      "SEC-02",
+      "SEC-04"
+    ]
+  },
+  {
+    "action": "write",
+    "content": [
+      "key"
+    ],
+    "id": "add-ci-parity/row-14",
+    "note": "One run: line that calls the secrets target, blocking, in a job the merge gate's needs lists; the toolchain is set up from the tool module (go-version-file), with no version literal. Not with scanner.secrets=none.",
+    "origin": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "row": 14,
+      "step": "Step 8"
+    },
+    "to": [
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ],
+    "touches": [
+      "CI-02",
+      "CI-03",
+      "CI-04",
+      "EXEC-08",
+      "SEC-02",
+      "SEC-04"
     ]
   }
 ]

@@ -33,6 +33,13 @@ manifest that dependency automation reads.
   before the CI theme ([`add-ci-parity`](add-ci-parity.md)), which copies these pins into workflows.
 - The integration branch builds today. Take a baseline first (step 1): a lockfile is only safe if it changes no
   resolved version.
+- **The prose files it writes.** The lockfile line goes in the instruction file (Gradle section), a documented
+  prerequisite gets the pinned version (Step 6), and a false claim about the lockfiles or the pin is corrected
+  (Step 7). Each file follows the [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). This
+  playbook adds lines to files other playbooks own, so it
+  [completes them in place](README.md#lines-in-a-file-another-playbook-owns) by default and offers no rewrite
+  (Inputs 8). The pin files, the lockfiles, the manifests and the workflows are not prose: they keep the rules of
+  the Steps.
 
 ## Inputs to ask
 
@@ -94,6 +101,19 @@ manifest that dependency automation reads.
    A tool-installer action's `version` input (`setup-uv`, `pnpm/action-setup`) moves to the file the action reads
    (`version-file:` pointing at the manifest, or `packageManager` in `package.json`). Record the choice as the
    preference `deps.tool_manifest`.
+8. **The docs this theme writes to** (`file.<path>`). One item per prose file in the batch, as the
+   [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `complete in place`, the default: add the lockfile line next to the build verbs (Gradle). Keep every owner
+     line.
+   - A line this theme must change: a documented prerequisite that names another version (Step 6), or a false
+     claim about the lockfiles or the pin (Step 7). Show the line before and after in the item. The owner's
+     choice of the version (Inputs 2) is the yes for a prerequisite line; a claim needs its own yes. The old text
+     goes in the item's note.
+
+   No `create`: this theme adds no doc. A rewrite of the whole file is its owning playbook's item
+   ([table](README.md#lines-in-a-file-another-playbook-owns)). Record each answer with
+   `pref set file.<path> <value>`, the owner's words as `--reason` and `--by owner`. With no owner present,
+   `complete in place` runs, no owner line changes and no answer is recorded.
 
 ## Steps
 
@@ -114,14 +134,16 @@ manifest that dependency automation reads.
    `FROM` lines, compose images, documented prerequisites. Make each agree with the pin, or read it from the pin
    (`node-version-file: .nvmrc`, `java-version-file`). Edit workflow files only when `ci.edits_authorised` allows;
    otherwise list the mismatches as debt and stop short of the edit. The CI theme
-   ([`add-ci-parity`](add-ci-parity.md)) repeats this check.
+   ([`add-ci-parity`](add-ci-parity.md)) repeats this check. In a prose doc, change only the version on the
+   prerequisite line. Keep its old text in the item's note (Inputs 8).
 7. **Keep claims true.** A comment or document that says "versions are locked" must be true after this change or
    be corrected: `dependabot.yml` headers and `AGENTS.md` lines are typical. A claim that is stale for a reason
    other than this playbook is recorded and left to the `AGENTS.md` theme, **except** a false claim about the
    lockfiles or the pin this playbook just made true or checked (for example "component X has no tracked
    lockfile" when it has one): correct that line in its own small commit once the owner agrees, and look the
    line up by text, not by the finding's line number (earlier themes move lines). Keep a path and its rule word
-   on one line, as "`AGT-06` Architectural boundaries declared" reads them.
+   on one line, as "`AGT-06` Architectural boundaries declared" reads them. Keep the old line's text in the
+   item's note (Inputs 8).
 8. **Tell the scanner theme.** If a scanner reads the lockfile (OSV-Scanner reads `gradle.lockfile` and
    `package-lock.json`), note in the item that the lockfile now exists, so `configure-quality-tools` can unblock
    its `security` verb.
@@ -159,7 +181,7 @@ Profile: [`stacks/java.md`](../../audit/stacks/java.md#execution-determinism).
   records what resolves *after* those rules, so the before and after reports must match exactly. A mismatch means
   a rule moved.
 - Every dependency bump from now on regenerates the lockfile (`--write-locks`, or `--update-locks <group:name>`).
-  Say so in the instruction file next to the build verbs.
+  Say so in the instruction file next to the build verbs, as a line added in place (Inputs 8).
 - The engine reads only whether a `gradle.lockfile` exists and is tracked. It does not read `dependencyLocking`,
   and it cannot compare the lock with `build.gradle`. So "`EXEC-02` Lockfile committed and consistent" reads
   `FAIL` for an unlocked Gradle build, which has no lockfile. A tracked root `gradle.lockfile` reads `PARTIAL`
@@ -245,11 +267,11 @@ Steps 1, 5, 8 and 9 make no commit.
 | 1 | Toolchain pin: `.nvmrc` and `engines.node`, or the Gradle toolchain block | `EXEC-01` | config |
 | 2 | Package-manager pin, `packageManager` (Node only) | `EXEC-08` | config |
 | 3 | Lockfile from the tool's own command, with the `dependencyLocking` block on Gradle (only when none is tracked, or by owner choice) | `EXEC-02` | bulk |
-| 4 | Instruction-file line: a dependency bump regenerates the lockfile (Gradle only) | `EXEC-02` | hand |
+| 4 | Instruction-file line: a dependency bump regenerates the lockfile, added in place, every owner line kept (Gradle only) | `EXEC-02` | hand |
 | 5 | Stack start-up script installs with `npm ci` (only when it runs a bare install) | `EXEC-02` | hand |
-| 6 | `Dockerfile*`, compose images and documented prerequisites match the pin | `EXEC-01` | hand |
+| 6 | `Dockerfile*`, compose images and documented prerequisites match the pin; in a doc only the version on the line, its old text in the item's note | `EXEC-01` | hand |
 | 7 | CI workflows read the pin (only with `ci.edits_authorised`) | `EXEC-01` | wiring |
-| 8 | A false claim about the lockfiles or the pin, corrected (only once the owner agrees) | - | hand |
+| 8 | A false claim about the lockfiles or the pin, corrected, its old text in the item's note (only once the owner agrees) | - | hand |
 | 9 | Tool versions in a manifest, with its lockfile, at the same versions | `EXEC-08` | bulk |
 | 10 | Each command reads the tool from the manifest (workflows only with `ci.edits_authorised`) | `EXEC-08` | wiring |
 | 11 | `dependabot.yml` or Renovate entry for the tool manifest (only when missing) | `EXEC-08` | config |
@@ -275,8 +297,8 @@ Steps 1, 5, 8 and 9 make no commit.
 
 | Check | Command or file | Expected |
 |---|---|---|
-| EXEC-01 | Read the pin file per ecosystem; `grep` the version in every workflow and `Dockerfile*` | One pin per ecosystem and component; every other place names the same version |
-| EXEC-02 | Gradle: `./gradlew dependencies` compared to the step 1 report, read `gradle.lockfile`. Node: `npm ci` per component, then `git status --porcelain` | Gradle: identical resolved versions, lockfile tracked. Node: `npm ci` succeeds and leaves the tree clean |
+| EXEC-01 | Read the pin file per ecosystem; `grep` the version in every workflow and `Dockerfile*`; `git diff <base> -- <each doc>` | One pin per ecosystem and component; every other place names the same version. A doc's diff changes only the version on a prerequisite line, with its old text in the item's note |
+| EXEC-02 | Gradle: `./gradlew dependencies` compared to the step 1 report, read `gradle.lockfile`. Node: `npm ci` per component, then `git status --porcelain`. `git diff <base> -- AGENTS.md` | Gradle: identical resolved versions, lockfile tracked. Node: `npm ci` succeeds and leaves the tree clean. The instruction file's diff only adds the lockfile line, and a corrected claim changes only its line, with the owner's yes |
 | EXEC-03 | Read the instruction file | One non-interactive setup command per component (owned by `define-command-surface`) |
 | EXEC-08 | Launcher run; `grep` each cited line | No literal tool version in a command, workflow or hook; each tool is in a manifest with a lockfile; `PASS` |
 
@@ -306,6 +328,7 @@ dependency version changed, so no runtime change needs undoing.
   exact action ([Hard rules](../SKILL.md#hard-rules)).
 - Do not install a version manager the owner did not approve.
 - Do not upgrade a tool while moving its version into a manifest.
+- Do not rewrite a doc, or change an owner line in it beyond the version or the false claim the owner agreed to.
 
 ## State updates
 
@@ -323,7 +346,10 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --note "<lockfile>: composer install, then git status --porcelain: clean"
 python3 implement/tools/progress.py pref set tools.node_major <value> --reason "<owner's words>" \
   --by owner --workspace <workspace> --phase <phase>
+# One answer per doc this theme writes to (Inputs 8):
+python3 implement/tools/progress.py pref set file.agents.md complete --reason "<owner's words>" \
+  --by owner --workspace <workspace> --phase <phase>
 ```
 
 Owner choices to record as preferences: runtime major, pin mechanism, Gradle lock width, accepted
-per-component lockfiles.
+per-component lockfiles, and the answer for each doc this theme writes to.

@@ -67,6 +67,14 @@ record. You choose, and approve the change list. Nothing changes before that.
 For a value only you have (a code owner, a security contact, a review date), the agent asks you to supply it,
 offers to draft one for your review, or records your skip so it does not ask again.
 
+For each file a theme writes, the agent asks you once, in the same brief
+([files a playbook writes](../../implement/SKILL.md#files-a-playbook-writes)). It creates a missing file from the
+template and your repository's facts. By default it completes an existing file in place: it adds what is missing and
+keeps every line of yours. It may also offer a fuller rewrite, shown as one whole diff, and makes it only when you
+accept. You accept, edit or refuse each item, or guide it in your own words. The agent never deletes a section, or
+text whose meaning would be lost, without your yes for that section. It keeps that text in the state. When no owner
+answers, it creates and completes files, but makes no rewrite.
+
 When a step needs a tool your repository lacks, such as a Markdown linter for a README, the agent stops and asks.
 It offers two to four options and a recommendation, plus "none". It asks whether to run the tool once or add it to
 the repository. Discuss as long as you like; it installs nothing until you name one. "Install whatever you need"
@@ -84,8 +92,8 @@ for people" section; the agent drafts the reader persona and you confirm it. The
 communication rules as a file under `docs/`. A tool fills that file with your repository's values, and the agent
 copies it without rewording it. Tell the agent if you do not want the file. The docs theme (T6) adds "Plain
 language" and "Diagrams" sections to your style guide. It records the prose debt of your existing pages and never
-rewrites them, unless you name pages for a rewrite. It can also copy a prose check with a ratchet. The copy takes
-your repository's own licence; by default the theme adds no tool.
+rewrites them, unless you name pages for a rewrite. By default it also copies a prose check with a ratchet. The copy
+takes your repository's own licence. Tell the agent `skip` if you do not want the check.
 
 ### Step 4: Review the theme branch and merge it yourself
 

@@ -7,7 +7,7 @@
       "code-span"
     ],
     "id": "add-deny-rules/row-1",
-    "note": "Adds a rule per concern to the prohibitions section, or a new Do not section when none exists.",
+    "note": "Adds a rule per concern to the prohibitions section, or a new Do not section when none exists. The section is completed in place, every owner line kept, by the shared rule for the files a playbook writes (implement/SKILL.md); an existing rule gains a path span only with the owner's yes for that line, and the rewrite of the file is adapt-agents-md's.",
     "origin": {
       "path": "implement/playbooks/add-deny-rules.md",
       "row": 1,

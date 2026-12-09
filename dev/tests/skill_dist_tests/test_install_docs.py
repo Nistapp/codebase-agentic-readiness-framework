@@ -5,9 +5,9 @@
 
 Every install command in the two pages (a line of a code block or an inline code span that starts with an
 installer) names the repository, the plugin and the marketplace that `distribution` in `dev/skill-bundles.json`
-holds. No install command names the source repository or another repository of the same owner. Both pages say
-that the commands work from the first release that publishes the distribution repository, and the install page
-tells the reader not to install from the source repository.
+holds. No install command names the source repository or another repository of the same owner. Both pages point at the
+live distribution repository without pre-launch caveats, and the install page tells the reader not to install from the
+source repository.
 
 The test reads the commands, not the prose around them, so a reworded sentence does not break it.
 """
@@ -121,13 +121,16 @@ class InstallCommandsTest(unittest.TestCase):
 
 
 class InstallPagesTest(unittest.TestCase):
-    """Both pages hold the status line; the install page warns against the source repository."""
+    """Both pages name the live distribution repository; the install page warns against the source repository."""
 
-    def test_both_pages_say_when_the_commands_work(self) -> None:
-        status = f"work from the first release that publishes `{_distribution()['repository']}`"
+    def test_both_pages_point_at_the_live_distribution_repository(self) -> None:
+        repo = _distribution()["repository"]
+        stale = f"work from the first release that publishes `{repo}`"
         for page in PAGES:
+            flat = _flat(page.read_text(encoding="utf-8"))
             with self.subTest(page=page.name):
-                self.assertIn(status, _flat(page.read_text(encoding="utf-8")))
+                self.assertIn(repo, flat)
+                self.assertNotIn(stale, flat)
 
     def test_the_install_page_warns_against_the_source_repository(self) -> None:
         headings = [line for line in INSTALL_PAGE.read_text(encoding="utf-8").splitlines() if line.startswith("#")]

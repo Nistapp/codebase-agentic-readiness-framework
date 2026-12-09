@@ -7,7 +7,8 @@
 
 The repository has a formatter, a linter, a type checker in its strictest practical mode and a dependency
 scan, each configured in a committed file and reachable through its verb, adopted so that today's code keeps
-`check` green and existing debt is counted, recorded and cannot grow.
+`check` green and existing debt is counted, recorded and cannot grow. By default a spelling check runs too, locally
+and as a blocking CI step, so a new misspelling fails the merge.
 
 ## Checks resolved
 
@@ -22,6 +23,17 @@ The verb names, `check`'s composition and the split of write verbs belong to
 [`define-command-surface`](define-command-surface.md). Run both in the same theme branch. TOOL-05 and TOOL-06
 (hooks, commit convention) are T4's, not this playbook's.
 
+This playbook also writes `.editorconfig` from the formatter's own settings (Steps 7). No check reads that file; the
+baseline item `baseline.editorconfig` asks for it. It also adds the spelling check (Inputs 5, Steps 8). No check
+reads that either.
+
+**Config files keep their own rule; the style document is completed in place.** The tool configs, `.editorconfig`
+and `_typos.toml` are config files, so they keep the rules of Steps 2, 7 and 8. The one prose file this playbook
+writes is an existing style document (`CONVENTIONS.md`, `CONTRIBUTING.md` or a style guide). It follows the
+[rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). The playbook adds lines to a file
+another playbook owns, so it [completes it in place](README.md#lines-in-a-file-another-playbook-owns) and offers no
+rewrite (Inputs 6, Steps 9).
+
 ## Preconditions
 
 - The shared procedure in `SKILL.md` applies: [Stage 3](../SKILL.md#stage-3-apply) (state read first, drift first,
@@ -29,13 +41,21 @@ The verb names, `check`'s composition and the split of write verbs belong to
 - Preferences this playbook reads, when present: `format.mass_reformat` (`no` forbids reformatting the tree:
   check-only or ratchet), any `format.*`, `lint.*` or `scanner.*` choice already made, `ci.edits_authorised`
   (build-file and CI edits), and any rule that dependency versions stay locked. A step that conflicts stops
-  and asks ([state contract](../state.md#skip-defer-and-preferences)).
+  and asks ([state contract](../state.md#skip-defer-and-preferences)). It also reads `spell.check` (`typos` or
+  `skip`; default `typos`; Inputs 5).
 - **`security` needs what its scanner reads.** A lockfile-based scanner (OSV-Scanner, `npm audit`) needs a
   tracked lockfile. When it is missing and T2 (`pin-execution-environment`) adds it, the TOOL-04 item is
   `blocked` with reason "needs T2 lockfile", and the `security` verb lands in T2's pull request together with
   the lockfile. Do not pull dependency locking forward into T1 and do not add a placeholder verb.
 - The build host meets each tool's own requirement (for example Spotless needs a JDK 17+ host and Gradle 8.1+).
   Check before offering the tool.
+- The `.editorconfig` step (Steps 7) has no finding to run on. It runs for the baseline item
+  `baseline.editorconfig`, after the formatter is settled. The item is `apply`, asked once in the triage baseline
+  block; `skip` only when the owner opts out. Its own command in [`baseline.json`](../baseline.json) shows the
+  editor settings. The change has no finding for the re-audit to confirm, so say so in the pull request, under
+  "What changed".
+- The spelling step (Steps 8) has no finding to run on either. It runs whenever this playbook runs, after the
+  four tools. Its commits have no finding for the re-audit to confirm; say so in the pull request too.
 
 ## Inputs to ask
 
@@ -49,11 +69,37 @@ The verb names, `check`'s composition and the split of write verbs belong to
    earlier step is offered first. A blanket go-ahead picks no tool; see
    [When a needed tool is missing](../tool-choice.md#when-a-needed-tool-is-missing).
 3. **Style.** When a style document fixes indentation, line endings or width, the formatter MUST honour it.
-   Changing the style document instead is the owner's alternative, never the default.
+   Changing the style document instead is the owner's alternative, never the default. It changes an owner line,
+   so it is made only with the owner's explicit yes for that line. Show the diff of the line, and keep its old text
+   in the item's note (Inputs 6).
 4. **Adoption mode** for a tool that fails on today's code: ratchet (changed files only) inside `check`, plus a
    report-only full run in CI; or, with the owner's agreement only, the strict full run inside `check`.
    A mass reformat or mass auto-fix is never the default; if the owner wants one, it is its own pull request
    with a `.git-blame-ignore-revs` entry.
+5. **Spelling check** (`spell.check`). Ask one
+   [decision request](../../audit/prompts/talking-to-the-user.md#decision-requests). May a spelling check run
+   locally and block the merge in CI? Detect first. A spell checker the repository already runs stays, at its
+   version. Look for a cspell, codespell or typos config, or a `spell` command. Show the misspellings it finds
+   today.
+   - a. **Check (default).** Record `spell.check=typos`, or the name of the checker the repository has. The check
+     starts from a measured baseline. Today's misspellings are counted as debt, and one fails the check only
+     when a change touches its file (Steps 8).
+   - b. **Skip.** Only when the owner asks for it. Record `spell.check=skip`, with the owner's words as the reason.
+     Add no check.
+
+   Record the answer with `pref set spell.check`.
+6. **The style document** (`file.<path>`, such as `file.conventions.md`). Ask only when a style document exists.
+   It is one item in the batch, as the [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes)
+   says:
+   - `complete in place`, the default: add a line that names each tool config enforcing the document's rules, when
+     it lacks one (Steps 9). Keep every owner line, and copy no tool setting into the document.
+   - A value changed to the formatter's (Inputs 3): only with the owner's explicit yes for that line.
+
+   No `create`: a missing style document is written by `adapt-agents-md` (`CONVENTIONS.md`) or
+   `establish-docs-contract` (the style guide). A rewrite of the whole document is the owning playbook's item
+   ([table](README.md#lines-in-a-file-another-playbook-owns)). Record the answer with `pref set file.<path> <value>`,
+   the owner's words as `--reason` and `--by owner`. A refused item is `none`: the document stays as it is. With no
+   owner present, `complete in place` runs, no value changes and no answer is recorded.
 
 ### Tool currency
 
@@ -78,8 +124,10 @@ offering a tool; drop one with no stable release in the last 12 months
 | ESLint | 10.13.0 | 2026-10-16 | 204 M weekly; `.eslintrc*` removed in 10; bulk suppressions file since 9.24 |
 | Biome | 2.6.4 | 2026-10-28 | 25 M weekly; formatter and linter in one |
 | TypeScript | 7.0.2 | 2026-07-08 | 402 M weekly; a repository keeps its own major |
+| typos | 1.51.1 | 2026-10-06 | Spelling in prose and code identifiers, few false positives; a binary on PyPI (`typos`) and the `crate-ci/typos` action; no baseline file |
 
-Dropped: `audit-ci` (7.1.0, last release 2024-07-03, older than 12 months).
+Dropped: `audit-ci` (7.1.0, last release 2024-07-03, older than 12 months). The typos row comes from this
+repository's own pin (`dev/tools/pyproject.toml`), read on 2026-12-03.
 
 ## Steps
 
@@ -118,6 +166,73 @@ Dropped: `audit-ci` (7.1.0, last release 2024-07-03, older than 12 months).
    A scan that is red on day one gets a report-only job outside the merge gate's `needs`, named report-only. A
    comment beside the step holds its count and review date, as CI-04 accepts. On GitHub Actions use
    `continue-on-error: true`; on GitLab CI use `allow_failure: true`. Dependabot and Renovate never count as the scan.
+7. **Editor settings (baseline item `baseline.editorconfig`).** Set the item `in_progress` and run its own command
+   first. When the root `.editorconfig` exists, end the item `done` with no commit. Never overwrite, reorder or
+   extend an existing `.editorconfig`; name a value that disagrees with the formatter to the owner.
+   1. Read the formatter's own settings from the config that step 3 kept or added. Take the indent style, indent
+      size, line length and line ending. A key the config does not set takes the tool's documented default.
+      Examples: Biome `indentStyle`, `indentWidth`, `lineWidth`, `lineEnding`; Prettier `useTabs`, `tabWidth`,
+      `printWidth`, `endOfLine`; palantir-java-format 4 spaces and 120 columns.
+   2. Write the root `.editorconfig`: `root = true`, then one `[*]` section. It holds `charset = utf-8`,
+      `end_of_line`, `indent_style`, `indent_size`, `max_line_length`, `insert_final_newline = true` and
+      `trim_trailing_whitespace = true`. Add a comment that names the formatter config the values follow.
+   3. Write every value, defaults included. A formatter that also reads `.editorconfig` (Prettier does) then
+      formats exactly as before. When components use different formatters, give each its own section by file
+      glob, such as `[*.java]`.
+   4. Add a section only where a file type needs other values: `[Makefile]` with `indent_style = tab`, and `[*.md]`
+      with `trim_trailing_whitespace = false`. Add `max_line_length = off` to `[*.md]` when the formatter skips
+      Markdown.
+   5. A style document that fixes a value wins over a default (Inputs 3). When it disagrees with the formatter
+      config, stop and ask the owner; change neither.
+   6. Run `format:check` again. It must give the same result as before the commit.
+
+   The greenfield [`.editorconfig`](../../greenfield/templates/.editorconfig) template follows its `biome.json` the
+   same way. With no formatter config, and none added in this run, the item does not apply.
+8. **Spelling check (default: `spell.check=typos`, Inputs 5).** It runs after the four tools. With
+   `spell.check=skip`, add nothing.
+   1. Keep a spell checker the repository already runs, with its config and its version. Otherwise pin typos
+      exactly, in the manifest that holds the other dev tools, such as a Python tools group (`typos==<version>`).
+      With no such manifest, the action tag of item 6 is the pin. Never write a version in the runner file:
+      "`EXEC-08` Tool versions visible to dependency automation" reads it.
+   2. Write the config, `_typos.toml` at the root. Its `[files] extend-exclude` lists data that is not prose:
+      lockfiles, a generated changelog, fixtures and vendored text. Its `[default.extend-words]` holds only a
+      project term or a code token, each with a comment that says why. Start from the greenfield
+      [`_typos.toml`](../../greenfield/templates/_typos.toml).
+   3. Add a `spell` command that only reads. Add a separate write command, `spell:fix` or `spell-fix`, with
+      `--write-changes`. "`CMD-04` Write verbs separated from read-only verbs" reads that split.
+   4. Run `spell` once on the untouched tree and count the misspellings. That count is the baseline. Show each
+      one to the owner.
+   5. With a count of 0, `spell` checks the whole tree. With some, the owner may fix them in a commit of their
+      own, with `spell:fix` and a reviewed diff. What stays is debt. With debt, `spell` checks only the files a
+      change adds or edits. It passes their list to typos with `--file-list -`. The list comes from the script of
+      row 3 or from `git diff --name-only --diff-filter=ACMR origin/<branch>...HEAD`. Record the count and a
+      review date: `--debt "what=misspellings,count=N"`.
+   6. Run the check in CI as a blocking step in a job the merge gate's `needs` lists, with no
+      `continue-on-error`. Call `spell` on one `run:` line, with the pinned tool set up as the other jobs set up
+      theirs. Where no manifest holds the pin, the step uses the `crate-ci/typos` action at an exact tag, with
+      the same config. That is a third-party action: name it to the owner first. Run the job on every pull
+      request, docs-only ones too, because most misspellings are in prose.
+   7. With debt, also run the full check in CI as a report-only step, as step 2 says. It stays outside the gate's
+      `needs`, and its name says report-only. A comment beside it holds the count and the review date.
+
+   The greenfield scaffold does the same. It has `_typos.toml`, the `spell` and `spell:fix` scripts, and a
+   `spell` job that the CI Gate needs. That job runs the action at an exact tag.
+9. **Style document (default: `complete in place`, Inputs 6).** It runs after the tools are settled, only when a
+   style document exists. With `file.<path>=none`, add nothing.
+   1. Read the document. Find each rule a tool config now enforces: formatting, lint rules, the type-check mode,
+      the editor settings, spelling.
+   2. The document may not yet say which config enforces them. Then add one line for each config. Use the form of
+      the greenfield [`CONVENTIONS.md`](../../greenfield/templates/CONVENTIONS.md) opening: the config's path, as
+      a link, and what it sets. Put the lines where the document's own sections put tooling, or at its top.
+   3. Keep every owner line, the rules a tool now enforces included. Moving such a rule out of the document is a
+      rewrite: the owning playbook offers it.
+   4. Write each added line as one short sentence, so "`DOC-05` Docs are readable" finds no long one. A config
+      name in the conventions file also counts for "`AGT-13` Coding conventions written". A vendor file whose
+      lines only point to `AGENTS.md` is not a style document: add nothing to it. A line there competes with
+      `AGENTS.md`, and "`AGT-08` No competing instruction files, and the reach matrix is stated" reads it.
+   5. The owner may change a value to the formatter's (Inputs 3). That change is its own commit. Make it only on
+      the owner's yes for that line, and put its old text in the item's note. The commit changes that value and no
+      other word of the line.
 
 ### Java (Gradle)
 
@@ -189,7 +304,10 @@ Profile: [`stacks/typescript-node.md`](../../audit/stacks/typescript-node.md#too
 ## Commits
 
 The rows follow step 2, one tool at a time: formatter, linter, type checker, scan. A tool the repository already
-has skips its dependency row, and its config row when the config stays as it is.
+has skips its dependency row, and its config row when the config stays as it is. Row 19, the `.editorconfig` of
+step 7, comes after the four tools, because it reads the formatter config of the rows before it. Rows 20 to 23,
+the spelling check of step 8, come after it; a spell checker the repository already runs skips rows 20 and 21. Rows
+24 and 25, the style document of step 9, come last.
 
 | # | Commit | Checks | Kind |
 |---|---|---|---|
@@ -211,6 +329,13 @@ has skips its dependency row, and its config row when the config stays as it is.
 | 16 | Scanner dependency, pinned exact (only for a scanner that is not built in) | `TOOL-04` | bulk |
 | 17 | `security` runs the scan with its threshold | `TOOL-04` | wiring |
 | 18 | CI job runs `security`, report-only when the scan is red today | `TOOL-04` | wiring |
+| 19 | `.editorconfig` with the formatter's indent, line length and line ending (default: `baseline.editorconfig`; none when the file exists) | - | config |
+| 20 | Spell checker pin, exact, in the dev-tools manifest, with its lockfile change (default: `spell.check=typos`; none when the pin is the CI action tag) | - | bulk |
+| 21 | `_typos.toml`: the excluded data paths and the word list of project terms (same condition as 20) | - | config |
+| 22 | `spell` runs the spell checker read-only, on changed files only with debt, and a separate `spell:fix` writes (not with `spell.check=skip`) | - | wiring |
+| 23 | Spelling CI step: blocking, in the merge gate's `needs`; with debt, a report-only full run with its count and review date beside it (not with `spell.check=skip`) | - | wiring |
+| 24 | Style document: a line naming each tool config that enforces its rules, added in place, every owner line kept (default: `file.<path>=complete`; only when a style document exists and lacks the lines) | - | hand |
+| 25 | A style document value set to the formatter's (only on the owner's yes for that line, Inputs 3; its old text in the item's note) | - | hand |
 
 On Gradle a plugin is one line in `build.gradle`, with no lockfile. So the plugin and its config are one
 `config` commit (rows 1 and 2, rows 6 and 7). PMD's exclude list lands in that same commit, because applying `pmd` adds
@@ -224,6 +349,7 @@ On Gradle a plugin is one line in `build.gradle`, with no lockfile. So the plugi
 | Lint violations | Violations of the adopted ruleset, full run | Ratchet (changed files, or the exclude or suppressions file); full run report-only in CI |
 | Type errors under strict | Errors of the strict run | Strict on for clean folders or files; the rest listed, the list only shrinks |
 | Known vulnerabilities | Findings at or above the threshold | `security` fails on new ones; existing ones listed with an owner review date, not suppressed silently |
+| Misspellings | Hits of the full `spell` run on the untouched tree | `spell` checks changed files in the blocking CI step; full run report-only in CI; no word added to the list to hide one |
 
 Record each count on its item (`--debt what=...,count=N[,baseline=FILE]`), with the review date in `--note`, and
 set the item `partial`. T5 (`add-baselines-and-ratchet`) hardens the ratchets and tracks the counts down.
@@ -236,6 +362,9 @@ set the item `partial`. T5 (`add-baselines-and-ratchet`) hardens the ratchets an
 | TOOL-02 | The config file; run `lint` | Config present, `lint` resolves, read-only (`git status` clean), exits 0 under the ratchet |
 | TOOL-03 | The type-check config; run `typecheck` | Strict flag on where the codebase allows; `typecheck` exits 0. JVM: compile passes; the engine's `UNKNOWN` is expected |
 | TOOL-04 | Run `security`; read the CI workflow | Runs the scanner with its threshold and exits as the scanner says; a CI job runs the same verb; a `blocked` item names the theme it waits for |
+| Editor settings | The item's own command in [`baseline.json`](../baseline.json); read the formatter config; run `format:check` | The `[*]` section's indent style, indent size, line length and line ending equal the formatter's; `format:check` gives the same result as before. An existing `.editorconfig` is unchanged (`git diff` shows no line of it) |
+| Spelling | Run `spell`; add a misspelling on a scratch branch and run it again; read the CI step and the merge gate's `needs` | Default, `spell.check=typos`: exit 0 on the branch, non-zero with the scratch misspelling. The step has no `continue-on-error`, and its job is in the gate's `needs`. The version is written in a manifest or the action tag only. Each word-list entry is a project term with its reason. With `skip`: no check, and the owner's reason in the preference |
+| Style document | `git diff <base> -- <the style document>` | Default, `complete`: only added lines, each naming a tool config that exists, and no tool setting copied in. A changed value only where the owner said yes for that line, with its old text in the item's note. With `none`: no diff |
 
 [Stage 4](../SKILL.md#stage-4-close-the-theme), step 1 re-runs the engine; explain each remaining TOOL non-`PASS` with
 the evidence above.
@@ -245,7 +374,9 @@ the evidence above.
 Revert the commits newest first, one tool at a time: scan, type checker, linter, formatter. Within a tool that is
 the CI step, the verb wiring, the debt list or suppressions file, the ratchet script, the config, then the
 dependency. To drop one tool alone, revert only its rows; keep the changed-files script (row 3) while the other
-ratchet still calls it. Nothing outside those files changes.
+ratchet still calls it. Row 19, the `.editorconfig`, reverts alone. The spelling check reverts newest first: the
+CI step (row 23), the `spell` command (row 22), the config (row 21), then the pin (row 20). Rows 24 and 25, the
+style document's lines, each revert alone. Nothing outside those files changes.
 
 ## Do-not-do
 
@@ -255,6 +386,12 @@ ratchet still calls it. Nothing outside those files changes.
 - No tool the owner did not approve, and no version range: pin exact versions.
 - No secrets scanner inside `security`; no placeholder `security` verb.
 - Do not put a failing strict check inside `check` without the owner's recorded agreement.
+- Do not overwrite, reorder or extend an existing `.editorconfig`, and do not write one value that differs from
+  the formatter's.
+- Do not add a misspelling to the spell checker's word list to get green. Do not run `spell:fix` on the whole
+  tree without the owner's yes.
+- Do not rewrite the style document, delete an owner line in it, or change one of its values without the owner's
+  explicit yes for that line. Do not copy a tool's settings into it.
 
 ## State updates
 
@@ -269,4 +406,12 @@ python3 implement/tools/progress.py set-status F-nnn partial --workspace <worksp
   --verification-command "./gradlew lint" --verification-result "exit 0 under the exclude list"
 python3 implement/tools/progress.py set-status F-nnn blocked --workspace <workspace> --phase <phase> \
   --reason "needs T2 lockfile"
+python3 implement/tools/progress.py pref set spell.check <typos|skip> --reason "<owner's words>" --by owner \
+  --workspace <workspace> --phase <phase>
+# The baseline item of step 7; the tool records its own command from baseline.json:
+python3 implement/tools/progress.py set-status baseline.editorconfig done --workspace <workspace> --phase <phase> \
+  --commit <sha> --verification-result "indent, line length and line ending match <formatter config>"
+# The answer for the style document (Inputs 6):
+python3 implement/tools/progress.py pref set file.conventions.md complete --workspace <workspace> --phase <phase> \
+  --reason "<the owner's words>" --by owner
 ```

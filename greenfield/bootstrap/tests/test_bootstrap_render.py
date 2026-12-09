@@ -176,6 +176,31 @@ class SubstitutionTests(unittest.TestCase):
         self.assertEqual(subs["<author>"], "Ada Lovelace")
         self.assertEqual(subs["<your-email>"], "")
 
+    def test_without_an_email_the_security_policy_drops_the_email_line(self) -> None:
+        # An empty "Email **``**" would read as a placeholder to the audit's HYG-06; the scaffold never picks an
+        # address for the owner, so it names only the private vulnerability reporting channel.
+        raw = (TEMPLATES / "SECURITY.md").read_text(encoding="utf-8")
+        subs = bootstrap.build_substitutions(namespace(email=""))
+        rendered = bootstrap.apply_substitutions(bootstrap.drop_empty_optional_lines(raw, subs), subs, False)
+        self.assertNotIn("email", rendered.lower())
+        self.assertNotIn("``", rendered)
+        self.assertIn("choose **Report a vulnerability**.", rendered)
+        self.assertEqual(len(rendered.splitlines()), len(raw.splitlines()) - 1)
+
+    def test_with_an_email_the_security_policy_keeps_the_email_line(self) -> None:
+        raw = (TEMPLATES / "SECURITY.md").read_text(encoding="utf-8")
+        subs = bootstrap.build_substitutions(namespace(email="ada@acme.dev"))
+        self.assertEqual(bootstrap.drop_empty_optional_lines(raw, subs), raw)
+        rendered = bootstrap.apply_substitutions(raw, subs, False)
+        self.assertIn("You can also email **`ada@acme.dev`**.", rendered)
+        self.assertIn("choose **Report a vulnerability**.", rendered)
+
+    def test_only_lines_of_an_empty_optional_token_are_dropped(self) -> None:
+        text = "keep\nmail <your-email>\nkeep <project>\n"
+        subs = {"<your-email>": "", "<project>": ""}
+        self.assertEqual(bootstrap.drop_empty_optional_lines(text, subs), "keep\nkeep <project>\n")
+        self.assertEqual(bootstrap.drop_empty_optional_lines(text, {}), text)
+
     def test_the_longest_token_is_replaced_first(self) -> None:
         subs = {"<project>": "SHORT", "<project-name>": "LONG"}
         self.assertEqual(bootstrap.apply_substitutions("<project-name> <project>", subs, False), "LONG SHORT")

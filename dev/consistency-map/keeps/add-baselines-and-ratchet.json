@@ -313,5 +313,48 @@
     "move": "add-baselines-and-ratchet/row-17",
     "note": "SEC-02 suppresses a hit only on a line number the root .secrets.baseline or .gitleaksignore lists (_secret_allowlist.py), so the regenerated allowlist decides whether the shifted hits stay accepted.",
     "status": "kept"
+  },
+  {
+    "check": "CMD-04",
+    "home": {
+      "path": "implement/playbooks/add-baselines-and-ratchet.md",
+      "quote": "It exits non-zero when a count went up, never on a finding alone, and it writes nothing.",
+      "section": "implement/playbooks/add-baselines-and-ratchet.md#playbook-add-baselines-and-ratchet/steps"
+    },
+    "move": "add-baselines-and-ratchet/row-18",
+    "note": "The scan-count compare command is a read-only verb: it never rewrites the counts file.",
+    "status": "kept"
+  },
+  {
+    "check": "BASE-03",
+    "home": {
+      "path": "implement/playbooks/add-baselines-and-ratchet.md",
+      "quote": "A second call of the same script compares only them, behind a local command beside the scan verb, such as `security:compare`.",
+      "section": "implement/playbooks/add-baselines-and-ratchet.md#playbook-add-baselines-and-ratchet/steps"
+    },
+    "move": "add-baselines-and-ratchet/row-18",
+    "status": "kept"
+  },
+  {
+    "check": "BASE-03",
+    "home": {
+      "path": "implement/playbooks/add-baselines-and-ratchet.md",
+      "quote": "Name the counts file in the step or its comment.",
+      "section": "implement/playbooks/add-baselines-and-ratchet.md#playbook-add-baselines-and-ratchet/steps"
+    },
+    "move": "add-baselines-and-ratchet/row-19",
+    "note": "BASE-03 reads the counts file named in a CI workflow.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/add-baselines-and-ratchet.md",
+      "quote": "Put it in a job that the merge gate's `needs` lists, never in the report-only scan's job, which stays outside `needs`.",
+      "section": "implement/playbooks/add-baselines-and-ratchet.md#playbook-add-baselines-and-ratchet/steps"
+    },
+    "move": "add-baselines-and-ratchet/row-19",
+    "note": "The CI-04 rubric accepts a report-only step only when its job is outside the merge gate's needs; the blocking compare sits in a gating job.",
+    "status": "kept"
   }
 ]

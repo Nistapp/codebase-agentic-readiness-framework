@@ -33,7 +33,7 @@ flowchart TD
 Two parts do different work.
 
 - **The engine counts.** The engine is a program with fixed rules. It reads the repository's files, calls no
-  model and uses no network. It decides 76 of the 78 checks from the files alone
+  model and uses no network. It decides 77 of the 79 checks from the files alone
   ([audit master list](../reference/audit-master.md)).
 - **Your coding agent judges.** It verifies each of the most severe results on its own and judges what the engine
   could not settle. It cites evidence for each finding. When an answer is unclear, it stops and asks.
@@ -104,6 +104,8 @@ fix step over a report is a fix run.
   changes nothing in the repository.
 - **A plan per area.** The agent says what it will fix and why. It gives the options with pros and cons, and a
   recommendation. Nothing changes before you approve the change list.
+- **Your existing files.** The agent creates a missing file and completes an existing one in place, keeping every
+  line of yours. It rewrites a file only when you accept the whole diff, and never when you are not there to answer.
 - **Local branches.** Each area gets one branch in a separate working copy. The agent first runs your own checks
   once, as a baseline. It then works in small commits. A new test failure blocks a commit.
 - **Existing debt.** The agent does not mass-fix old violations. It records the count and adds a guard, so the

@@ -1,8 +1,8 @@
 # python-agentic-audit
 
 > **Status:** v1 complete — the `audit/` package runs end to end, and the `IDX`, `AGT`, `EXEC`, `CMD`, `DOC`, `NAV`,
-> `SEC`, `TOOL`, `CI`, `TST`, `BASE`, `CON` and `HYG` packs are live. All 55 scoreable checks are implemented, and the
-> informational `HYG` set is reported with no credit. The fixture matrix covers every check, and a freshly generated
+> `SEC`, `TOOL`, `CI`, `TST`, `BASE`, `CON` and `HYG` packs are live. All 74 scoreable checks are implemented. The
+> `HYG` set is among them, scored at COSMETIC since ruleset `2026-12-04.6`. The fixture matrix covers every check, and a freshly generated
 > `python-agentic-bootstrap` scaffold fails no implemented check. The documentation in [`docs/`](docs/) remains the
 > design of record.
 
@@ -25,7 +25,7 @@ against an accepted baseline, so it is safe to introduce into a legacy repositor
 
 | Scored | Reported, never scored | Never claimed |
 |---|---|---|
-| Phase 1 (Bootstrap) of the readiness framework — 55 scoreable checks (69 catalogued, 14 informational or emitter-only) | Phase 2–4 presence signals, repository hygiene | Whether the index is used, whether baselines are adequate, whether the suite is trustworthy, whether docs are accurate, whether the gate will be honoured |
+| Phase 1 (Bootstrap) of the readiness framework and repository hygiene (`HYG`, at COSMETIC since ruleset `2026-12-04.6`) — 74 scoreable checks (77 catalogued, 3 informational or emitter-only) | Phase 2–4 presence signals | Whether the index is used, whether baselines are adequate, whether the suite is trustworthy, whether docs are accurate, whether the gate will be honoured |
 
 Two axes are always reported separately: **phase** (which framework requirement — provenance) and **severity**
 (blocker / degrader / cosmetic — the work queue).
@@ -163,7 +163,7 @@ All documentation follows the shared [style guide](../../docs/STYLE_GUIDE.md), w
 
 | Version | Scope |
 |---|---|
-| v1 | Python, deterministic, Phase-1 scoring, tiers A–C, JSON + Markdown reports, baseline ratchet, self-verification fixtures. **Current state:** all packs live — `IDX`, `AGT`, `EXEC`, `CMD`, `DOC`, `NAV`, `SEC`, `TOOL`, `CI`, `TST`, `BASE`, `CON` and the informational `HYG` set (55 of 55 scoreable checks, plus 14 informational or emitter-only reported and never scored, as `--list-checks` prints) |
+| v1 | Python, deterministic, Phase-1 scoring, tiers A–C, JSON + Markdown reports, baseline ratchet, self-verification fixtures. **Current state:** all packs live — `IDX`, `AGT`, `EXEC`, `CMD`, `DOC`, `NAV`, `SEC`, `TOOL`, `CI`, `TST`, `BASE`, `CON` and `HYG`, the hygiene set scored at COSMETIC since ruleset `2026-12-04.6` (74 of 74 scoreable checks, plus 3 informational or emitter-only reported and never scored, as `--list-checks` prints) |
 | v2 | TypeScript npm package with the same contract, matching the scaffolder's distribution path |
 | v3 | `--narrate` (prose only, never verdicts), Phase 2–4 rule packs with real depth, non-JS/TS ecosystem packs |
 

@@ -1,0 +1,13 @@
+# Secret shapes — keeps SEC-03 satisfied, so SEC-04 is the only SEC check this fixture is about.
+.env
+.env.*
+id_rsa*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.crt
+*.cer
+.aws/*
+node_modules/

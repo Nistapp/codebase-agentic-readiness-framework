@@ -44,7 +44,7 @@
     "check": "HYG-04",
     "home": {
       "path": "implement/playbooks/add-repo-hygiene.md",
-      "quote": "| HYG-04 | `ls .github/ISSUE_TEMPLATE/` | At least one file; `PASS` |",
+      "quote": "| HYG-04 | `ls .github/ISSUE_TEMPLATE/`; `git diff <base> -- .github/ISSUE_TEMPLATE/` | At least one file;",
       "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
     },
     "move": "add-repo-hygiene/row-4",
@@ -105,7 +105,7 @@
     "check": "HYG-06",
     "home": {
       "path": "implement/playbooks/add-repo-hygiene.md",
-      "quote": "| HYG-06 | `ls SECURITY*` at the root, `.github/` or `docs/` | Present; `PASS` |",
+      "quote": "`PASS` only once the `TODO(owner)` values are filled; until then `FAIL` |",
       "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
     },
     "move": "add-repo-hygiene/row-6",
@@ -332,6 +332,103 @@
     },
     "move": "add-repo-hygiene/row-16",
     "note": "The row adds the branch name AGT-09 asks for and changes no other word, so the existing names stay whole words.",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/SKILL.md",
+      "quote": "readable\" reads every page a step writes or moves under `docs/`. Keep its sentences short, without vague words.",
+      "section": "implement/SKILL.md#implement/stage-3-apply"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "A release page under docs/ that the owner let the playbook rewrite is a page a step writes.",
+    "status": "kept"
+  },
+  {
+    "check": "TST-04",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "For `CONTRIBUTING.md`, those include HYG-13 and TST-04.",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/steps/generic"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "The draft keeps every command, and the engine run after the rewrite stops it on a lower TST-04.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-13",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "For `CONTRIBUTING.md`, those include HYG-13 and TST-04.",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/steps/generic"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "The draft keeps every branch rule and command, and the engine run after the rewrite stops it on a lower HYG-13.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-02",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "an existing file keeps every path rule, unless the owner accepted a rewrite (`file..github.codeowners=rewrite`)",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "The check reads presence only; a rewrite keeps the file where it is.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-03",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/steps/generic"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "The rendered template replaces the old one in place, so the check still finds it.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-04",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the file stays as it was.",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/steps/generic"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "A rewrite changes the file's text in place; the directory the check reads keeps its file.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-05",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "an existing file's diff only adds lines, unless the owner accepted a rewrite (`file.contributing.md=rewrite`)",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-06",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "an existing file keeps every contact and promise the owner wrote, unless the owner accepted a rewrite",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-08",
+    "home": {
+      "path": "implement/playbooks/add-repo-hygiene.md",
+      "quote": "an existing page's diff only adds sections, unless the owner accepted a rewrite",
+      "section": "implement/playbooks/add-repo-hygiene.md#playbook-add-repo-hygiene/verification"
+    },
+    "move": "add-repo-hygiene/row-19",
+    "note": "The rendered page keeps release in its name, and the engine run after the rewrite stops it on a lower HYG-08.",
     "status": "kept"
   }
 ]

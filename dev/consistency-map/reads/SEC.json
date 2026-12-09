@@ -106,5 +106,192 @@
         "scope": "root"
       }
     ]
+  },
+  {
+    "binding": "line",
+    "check": "SEC-04",
+    "note": "One line of a hook-manager file, a .husky/ or .githooks/ hook, or a CI file runs a known secret scanner (gitleaks, trufflehog, detect-secrets, secretlint, ggshield, git-secrets, talisman, ripsecrets, nosey parker, GitLab's Secret-Detection template): by name, through lint-staged whose config (the root package.json lint-staged key or a lint-staged config file) runs one, or through a runner target (npm script, make target followed through the Makefile, and the other root runners). A scanner config file at any depth, or a runner target that runs a scanner no hook or CI line calls, is PARTIAL; a reusable workflow of another repository with no scanner seen is UNKNOWN.",
+    "source": "engine",
+    "what": {
+      "kind": "phrase"
+    },
+    "where": [
+      {
+        "path": ".pre-commit-config.yaml",
+        "scope": "root"
+      },
+      {
+        "path": "lefthook.yml",
+        "scope": "root"
+      },
+      {
+        "path": "lefthook.yaml",
+        "scope": "root"
+      },
+      {
+        "path": ".husky/*",
+        "scope": "glob"
+      },
+      {
+        "path": ".githooks/*",
+        "scope": "glob"
+      },
+      {
+        "path": ".github/workflows/*.yml",
+        "scope": "glob"
+      },
+      {
+        "path": ".github/workflows/*.yaml",
+        "scope": "glob"
+      },
+      {
+        "path": ".gitlab-ci.yml",
+        "scope": "any-depth"
+      },
+      {
+        "path": "Jenkinsfile",
+        "scope": "any-depth"
+      },
+      {
+        "path": "azure-pipelines.yml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".circleci/config.yml",
+        "scope": "root"
+      },
+      {
+        "path": ".buildkite/**/*.yml",
+        "scope": "glob"
+      },
+      {
+        "path": "package.json",
+        "scope": "root"
+      },
+      {
+        "path": "Makefile",
+        "scope": "root"
+      },
+      {
+        "path": "Taskfile.yml",
+        "scope": "root"
+      },
+      {
+        "path": "Taskfile.yaml",
+        "scope": "root"
+      },
+      {
+        "path": "pyproject.toml",
+        "scope": "root"
+      },
+      {
+        "path": "build.gradle",
+        "scope": "root"
+      },
+      {
+        "path": "build.gradle.kts",
+        "scope": "root"
+      },
+      {
+        "path": "pom.xml",
+        "scope": "root"
+      },
+      {
+        "path": "gradlew",
+        "scope": "root"
+      },
+      {
+        "path": "mvnw",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc.json",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc.yaml",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc.yml",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc.js",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc.cjs",
+        "scope": "root"
+      },
+      {
+        "path": ".lintstagedrc.mjs",
+        "scope": "root"
+      },
+      {
+        "path": "lint-staged.config.js",
+        "scope": "root"
+      },
+      {
+        "path": "lint-staged.config.cjs",
+        "scope": "root"
+      },
+      {
+        "path": "lint-staged.config.mjs",
+        "scope": "root"
+      },
+      {
+        "path": ".gitleaks.toml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".gitleaksignore",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secrets.baseline",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secretlintrc",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secretlintrc.json",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secretlintrc.yaml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secretlintrc.yml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secretlintrc.js",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".secretlintrc.cjs",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".talismanrc",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".gitguardian.yaml",
+        "scope": "any-depth"
+      },
+      {
+        "path": ".gitguardian.yml",
+        "scope": "any-depth"
+      }
+    ]
   }
 ]

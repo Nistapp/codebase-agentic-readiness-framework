@@ -23,7 +23,7 @@
 | [`compare_reports.py`](#compare_reportspy) | Compares two audit reports: which checks and findings moved, and which moves the readiness state explains | Live |
 | [`check_regressions.py`](#check_regressionspy) | Compares two engine reports of one theme worktree: lost passes, regressions, other moves and evidence changes | Live |
 | [`check_gates.py`](#check_gatespy) | Reads a theme's diff for a weakened gate or a dependency the owner did not approve | Live |
-| [`render_template.py`](#render_templatepy) | Fills the slots of a greenfield template, such as the communication rules, with the owner's values | Live |
+| [`render_template.py`](#render_templatepy) | Fills the slots of a greenfield template, such as the communication rules or a hygiene page, with the owner's values | Live |
 
 ## Every tool
 
@@ -262,6 +262,7 @@ It runs once for a draft. A draft that already holds an engine report is refused
 |---|---|
 | `provenance.engine` | The engine's name, version, ruleset revision and hash, and the scan time. |
 | `checks[]` | Each engine check with `method: automated` and the engine's verdict in both `verdict` and `engine_verdict`, after any check the agent has already recorded. A check the engine left out as not applicable has the verdict `NOT_APPLICABLE`. |
+| `checks[].scored` | The catalogue's flag for each check, not the engine's. An engine of an older ruleset can say a check is not scored that the catalogue now scores, and the draft follows the catalogue. |
 | `checks[].evidence` | The evidence of the check's findings, gathered, then the probes the engine ran for it, as `command` evidence. |
 | `findings[]` | Each engine finding, with a `key` (the engine's id, and `:2`, `:3` after a repeat) and an `id` one past the highest in use. It is `pending`, or `confirmed` by policy under `accept-all`. |
 | `unattested[]` | The engine's five fixed items as the requirements they stand for, in the engine's words, and each requirement of a check the engine marks `ATTEST`. |
@@ -1056,8 +1057,9 @@ folder from the import path and the import of `_common` fails).
 
 Creates the implement recipe's state for a target from a final audit report. It records the SHA-256 of the report
 file in `source_reports[].sha256`. It summarises the state, renders its Markdown view, and applies the validated
-changes to it: status transitions, skip and defer, preferences and theme progress. It writes only in the
-**workspace**: the folder of the report given to `init`, which must be outside the target. It writes nothing inside
+changes to it: status transitions, skip and defer, preferences and theme progress. It also records the baseline
+items. It writes only in the **workspace**: the folder of the report given to `init`, which must be outside the
+target. It writes nothing inside
 the target ([ADR 0004](../../implement/docs/architecture/adrs/0004-implement-state-lives-in-the-audit-workspace.md)).
 `adopt` moves a state that an earlier release kept in the target into a workspace. The source is
 [`progress.py`](../../implement/tools/progress.py); the format is
@@ -1071,10 +1073,11 @@ python3 implement/tools/progress.py init --report REPORT --target REPO [--defaul
 python3 implement/tools/progress.py adopt --target REPO --workspace DIR --phase PHASE [--label LABEL] [--date YYYY-MM-DD]
 python3 implement/tools/progress.py show --workspace DIR [--label LABEL] [--json]
 python3 implement/tools/progress.py render --workspace DIR [--label LABEL]
-python3 implement/tools/progress.py set-status FINDING STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD --verification-result TEXT] [--debt what=TEXT,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT] [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]
+python3 implement/tools/progress.py set-status FINDING|baseline.KEY STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD --verification-result TEXT] [--debt what=TEXT,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT] [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]
 python3 implement/tools/progress.py skip|defer FINDING --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py unskip|undefer FINDING --by owner --workspace DIR --phase PHASE [--reason TEXT] [--render]
 python3 implement/tools/progress.py pref set KEY VALUE --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
+python3 implement/tools/progress.py pref set baseline.KEY apply|skip --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py pref unset KEY --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py theme THEME --status branch_open|pr_open|merged [--branch B] [--pr N] [--merged-sha SHA] --workspace DIR --phase PHASE [--render]
 python3 implement/tools/progress.py accept-lost THEME --reason TEXT --by owner --workspace DIR --phase PHASE [--render]
@@ -1096,12 +1099,12 @@ python3 implement/tools/progress.py --describe
 | `--date` | `init`, `adopt` and every write: the date recorded on the items and the log, `YYYY-MM-DD`. Default: today, UTC. |
 | `--framework-rev` | `init`: the framework commit to record, cut to 12 digits. Default: the framework checkout's `HEAD`, or null outside one. |
 | `--label` | Every command but `init`: which state to use when the folder holds more than one. For `adopt`, the folder is the target's `docs/agentic-readiness/`. |
-| `FINDING STATUS` | `set-status`: the item and the status to move it to. The move must be in the state diagram of the [state contract](../../implement/state.md#item-statuses). `skipped`, `deferred` and the moves back out of them have their own commands. |
+| `FINDING STATUS` | `set-status`: the item and the status to move it to. The move must be in the state diagram of the [state contract](../../implement/state.md#item-statuses). `skipped`, `deferred` and the moves back out of them have their own commands. `baseline.KEY` names a [baseline item](../../implement/state.md#baseline-items) in place of a finding. Its `done` needs the result of its own verification command; `--verification-result` alone records that command. The owner skips it or brings it back with its preference, never with `skip` or `unskip`. |
 | `--commit` | `set-status`: a commit SHA to add to the item (repeatable), 7 to 40 digits, stored cut to 12. |
 | `--verification-command`, `--verification-result` | `set-status`: the verification and what it gave; given together. `done` needs one. |
 | `--debt`, `--clear-debt` | `set-status`: record debt (repeatable; same `what` replaces) or drop it. `partial` needs debt; `done` needs none. |
 | `--reason` | The reason. Required by `failed`, `blocked`, `skip`, `defer`, `pref`, `accept-lost` and `accept-ref`. |
-| `KEY VALUE` | `pref set`: a lower-case key (letters, digits, dot, underscore, hyphen; at most 64) and its value. The value `none` records that the owner was asked and has no preference. |
+| `KEY VALUE` | `pref set`: a lower-case key (letters, digits, dot, underscore, hyphen; at most 64) and its value. The value `none` records that the owner was asked and has no preference. `baseline.KEY` answers a practice of the baseline list (`implement/baseline.json`, [ADR 0009](../../implement/docs/architecture/adrs/0009-baseline-practices.md)) with `apply` or `skip`; the tool refuses a key that is not on the list. `apply` queues a baseline item and `skip` records it as skipped, with the reason. `pref unset` drops an item that is `queued` or `skipped`; once its work has started, the answer stays. `baseline.form` and `baseline.exception.<what>` stay ordinary preferences. |
 | `--note` | `set-status`: text appended to the item's notes. When the item already has the given status, this is the only effect (the note and any `--commit` are added and the log says "note added"); without `--note` that case is refused. |
 | `--by` | Who decided, `owner` or `agent` (default `agent`). `skip`, `unskip`, `defer`, `undefer`, `pref`, `accept-lost` and `accept-ref` refuse anything but `owner`: the agent relays the owner's answer; the tool cannot see who is typing. |
 | `--phase` | Every write: the step recorded in the log entry and on the item or preference. |
@@ -1119,6 +1122,8 @@ the count per status and the `not_queued` count, with `versions` as [`check_drif
 
 - the counts per status and per theme (`items`, and `open`: neither `done` nor `skipped`);
 - the skipped finding ids, and the number of preferences, debt entries and log entries;
+- `baseline`: the number of baseline items, their count per status, the skipped ones, and `unanswered`, the keys
+  `baseline.<key>` of the practices on the list that the owner has not answered yet;
 - `versions`: the framework that created the state (`created`), the one that last wrote it (`last`) and these
   tools (`tools`);
 - `next`: where a session goes on, worked out from the state alone. `stage` and `step` name a step of
@@ -1128,8 +1133,9 @@ the count per status and the `not_queued` count, with `versions` as [`check_drif
 
   | The state | `stage`, `step` |
   |---|---|
-  | An item is `in_progress` (the lowest finding id is named) | 3, 4: resume it on its theme's branch |
+  | An item is `in_progress` (the lowest finding id is named, then a baseline item) | 3, 4: resume it on its theme's branch |
   | No theme has started and no `ci.pr_by_agent` preference is recorded | 1, 1: triage |
+  | No theme has started and a practice of the baseline list has no answer | 1, 1: triage the baseline block |
   | A `branch_open` theme has `queued` items of its own | 3, 4: go on with them |
   | A theme is `branch_open` or `pr_open` | 2, 1: check whether it merged; `theme` is the theme after that |
   | The rule below picks a theme | 2, 2: plan it |
@@ -1142,7 +1148,7 @@ the count per status and the `not_queued` count, with `versions` as [`check_drif
   "`EXEC-03` Non-interactive setup path" and "`TST-01` Test verb exists, suite non-empty". T7 works "`EXEC-06`
   Documented commands resolve". Such an item counts for neither test, and is resumed in that playbook's theme. The
   list comes from the catalogue's `playbooks` and `THEMES` in `progress.py`. A playbook belongs to the theme that
-  owns most of its checks.
+  owns most of its checks. A baseline item counts in the theme of its playbook, like an item of that theme.
 
 `adopt` writes both state files into the workspace, and copies each source report and the `.md` beside it there.
 It rewrites each `source_reports[].path` to the file name and appends the log entry `State adopted from <path>.`
@@ -1237,6 +1243,11 @@ says so with `accept-ref`.
 | `REF is not a recorded ref; ...` / `REF still holds its recorded tip ...` | Nothing waits for the owner; go on. |
 | `the target is not the top folder of a git work tree: ...` | Pass the repository's root folder to `--target`. |
 | `the report has findings on checks with no theme: ...` | Add the checks to `THEMES` in `progress.py`. |
+| `baseline.KEY is not on the baseline list` / `baseline.KEY takes apply or skip, not ...` | Answer a practice the list holds; the hint names each key. |
+| `no baseline item for baseline.KEY` | The owner answers the practice first: `pref set baseline.KEY apply --by owner`. |
+| `baseline.KEY is verified by its own command, not ...` | Run the item's own command and give its result with `--verification-result`. |
+| `baseline.KEY is ...: its work has started, so the owner's answer stays` | Finish the item, or end it `failed` or `blocked` with a reason. |
+| `... takes a finding; the owner answers the baseline item ... with its preference` | Use `pref set baseline.KEY skip` or `apply` with `--by owner`. |
 | `no state in ...` | Run `init` first. |
 | `N states in ...; pick one with --label` | Pass `--label`. |
 | `the state is not valid: N errors` | Fix each entry in `data.errors`; `schema:` errors come from the schema, `rule:` errors from the rules of the [state contract](../../implement/state.md). |
@@ -1536,21 +1547,30 @@ report-only with `continue-on-error`. A version bump of a declared dependency. A
 Fills the slots of a greenfield template with the owner's values, so an agent copies the text and never rewrites
 it. The implement recipe uses it for the communication rules: the
 [`adapt-agents-md`](../../implement/playbooks/adapt-agents-md.md) playbook renders the file into the workspace
-and copies it into the target. The source is [`render_template.py`](../../implement/tools/render_template.py).
+and copies it into the target. The [`add-repo-hygiene`](../../implement/playbooks/add-repo-hygiene.md) playbook
+uses it the same way for the release-process page and the pull request template. The source is
+[`render_template.py`](../../implement/tools/render_template.py).
 
 ### Synopsis
 
 ```text
-python3 implement/tools/render_template.py TEMPLATE [--set NAME=VALUE ...] [--out PATH --target REPO]
+python3 implement/tools/render_template.py TEMPLATE [--set NAME=VALUE ...] [--drop-section HEADING ...]
+    [--drop-item TEXT ...] [--out PATH --target REPO]
 python3 implement/tools/render_template.py --describe
 ```
 
-`TEMPLATE` is a template name. Today there is one: `communication-rules`, the file
-`greenfield/templates/docs/COMMUNICATION_RULES.md`. `dev/build_templates.py` writes it from
-[`docs/COMMUNICATION_RULES.md`](../COMMUNICATION_RULES.md). In the implement skill bundle the tool reads the copy in
-`scripts/templates/`.
+`TEMPLATE` is a template name. There are three:
 
-Each `--set NAME=VALUE` fills the slot `<NAME>`. The communication rules have seven slots the owner fills:
+| Template | File in `greenfield/templates/` |
+|---|---|
+| `communication-rules` | `docs/COMMUNICATION_RULES.md`, which `dev/build_templates.py` writes from [`docs/COMMUNICATION_RULES.md`](../COMMUNICATION_RULES.md) |
+| `release-process` | `RELEASE_PROCESS.md` |
+| `pull-request-template` | `github/PULL_REQUEST_TEMPLATE.md` |
+
+In the implement skill bundle the tool reads the copy in `scripts/templates/`.
+
+Each `--set NAME=VALUE` fills the slot `NAME`. The communication rules have seven slots the owner fills, each a
+token `<NAME>`:
 
 | Slot | What it holds |
 |---|---|
@@ -1565,19 +1585,45 @@ Each `--set NAME=VALUE` fills the slot `<NAME>`. The communication rules have se
 The tool fills `<framework_version>` itself with the release of the tools, so the file's source stamp names the
 framework release that wrote it. A value is written as given and never read again.
 
+A slot of the two hygiene templates is a piece of the template's text. The value replaces that text:
+
+| Template | Slot | The text it replaces |
+|---|---|---|
+| `release-process` | `github_owner` | `<org>` |
+| `release-process` | `repository_name` | `<project>` |
+| `release-process` | `package_name` | `<package-name>` |
+| `pull-request-template` | `check_command` | `npm run check`, inside its code span |
+| `pull-request-template` | `security_command` | `npm run security`, inside its code span |
+| `pull-request-template` | `style_guide_path` | `docs/STYLE_GUIDE.md`, inside its code span |
+| `pull-request-template` | `adr_policy_path` | `docs/ADR_POLICY.md`, inside its code span |
+| `pull-request-template` | `adr_index_path` | `docs/architecture/README.md`, inside its code span |
+
+A value for a slot inside a code span may not hold a backtick. The release-process page names other values of its
+own stack, such as a workflow name; the tool does not fill them.
+
+A hygiene template keeps only the parts that apply. Both options repeat, and the tool never rewords the text that
+stays. The communication rules are rendered whole and refuse both options.
+
+- `--drop-section HEADING` removes the section under the heading with exactly that text, with its subsections, up
+  to the next heading of its level or higher. A line in a fenced code block is never a heading.
+- `--drop-item TEXT` removes the one list item whose text, after its bullet and any checkbox, starts with `TEXT`,
+  with its continuation lines.
+
+A slot inside a removed part needs no value.
+
 ### Output
 
 Without `--out`, `data.text` holds the rendered text and the tool writes nothing. With `--out PATH --target REPO`,
 the tool writes the text to `PATH`, a new file, and `data.out` names it. It refuses a `PATH` inside `REPO`, also
 through a symlink, and a `PATH` that exists. Render into the workspace, the folder of the audit report, then copy the
-file. `data` also holds `template`, `source` (the template file read), `framework_version` and `filled`, the slots
-given with `--set`.
+file. `data` also holds `template`, `source` (the template file read), `framework_version`, `filled` (the slots
+given with `--set`), `dropped_sections` and `dropped_items`.
 
 ### Exit codes
 
 | Code | When |
 |---|---|
 | `0` | Every slot is filled. |
-| `1` | A bad argument: an unknown template, a `--set` that is not `NAME=VALUE`, an unknown or repeated slot, an empty value or one that holds a slot token, `--set framework_version`, `--out` without `--target`, or an `--out` path inside the target, in a missing folder or already there. |
+| `1` | A bad argument: an unknown template, a `--set` that is not `NAME=VALUE`, an unknown or repeated slot, an empty value or one that holds a slot token (or a backtick, for a slot in a code span), `--set framework_version`, a `--drop-section` or `--drop-item` that matches no part or more than one, is empty or is given twice, a drop on the communication rules, `--out` without `--target`, or an `--out` path inside the target, in a missing folder or already there. |
 | `2` | A slot has no value. `data.errors` names each one, and nothing is written. |
 | `3` | Internal error. |

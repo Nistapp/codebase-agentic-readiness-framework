@@ -1,14 +1,18 @@
-# Hygiene (`HYG`) — informational, never scored
+# Hygiene (`HYG`)
 
 > Follows the anatomy in [`README.md`](README.md). Twelve checks, all `method: automated`, all
-> `catalogue.json`: `scored: false`, and all but `HYG-13` with no `req_ids` — reported like every other check,
-> but earning no credit. The number between `HYG-11` and `HYG-13` is kept for a planned release-provenance
+> `catalogue.json`: `scored: true` at severity `COSMETIC` since ruleset `2026-12-04.6`, and all but `HYG-13` with
+> no `req_ids`. The number between `HYG-11` and `HYG-13` is kept for a planned release-provenance
 > check. See
-> [Why These Checks §14](../engine/docs/architecture/user-overview/03-why-these-checks.md#14-hygiene-informational-never-scored)
+> [Why These Checks §14](../engine/docs/architecture/user-overview/03-why-these-checks.md#14-hygiene-scored-cosmetic)
 > for the consequence behind this family: README, CODEOWNERS, PR/issue templates, CONTRIBUTING,
 > SECURITY, CHANGELOG, release process, dependency-update automation, license and branch protection are
-> how a *team* operates, not what an agent reads before deciding what to edit. They are reported because
-> a client engagement needs the whole picture, and left numberless on purpose.
+> how a *team* operates. An agent works inside that team, so a missing piece costs a little on each change.
+>
+> **Why each is COSMETIC.** Each check's `Severity` line gives its reason. The common one: none of these stops
+> an agent from doing, checking or safely touching its work, which is what a `BLOCKER` or a `DEGRADER` needs
+> ([the readiness model](../engine/docs/architecture/user-overview/02-the-readiness-model.md)). Each weighs 1 in
+> the score, a third of a `BLOCKER`.
 >
 > **Where a hygiene file counts.** `HYG-02`, `HYG-03`, `HYG-05`, `HYG-06`, `HYG-07`, `HYG-08`, `HYG-09` and
 > `HYG-13` read a file at the repository root or under `.github/`, `.gitlab/` or `docs/`, never in a
@@ -19,18 +23,19 @@
 > ships, not the repository's own, and reads `FAIL` on `HYG-05` and `UNKNOWN` on `HYG-13`.
 >
 > **Verdict contract, shared by every check in this file (from the engine's own `hyg/__init__.py` docstring):
-> an absent artifact is `FAIL`.** Because every check here is unscored, a `FAIL` is a reported fact that
-> never moves the readiness number — write it up like any other finding, just without a score
-> consequence. `UNKNOWN` is reserved for "the artifact is present but its quality cannot be settled" (an
-> unreadable README, an undatable changelog, an unrecognised CI provider for branch protection) — it is
-> never used merely because an artifact is absent. The one exception is `HYG-13`: it reads the content of
-> the file whose presence `HYG-05` reports, so with no such file it is `UNKNOWN` and `HYG-05` owns the
-> finding. None of these checks writes to the target or runs a
+> an absent artifact is `FAIL`.** A `FAIL` lowers the readiness number by a COSMETIC weight; write it up like
+> any other finding. `UNKNOWN` is reserved for "the artifact is present but its quality cannot be settled" (an
+> unreadable README, an undatable changelog, an unrecognised CI provider for branch protection). It earns no
+> credit, as a `FAIL` earns none, and it is never used merely because an artifact is absent, with two exceptions.
+> `HYG-13` reads the content of the file whose presence `HYG-05` reports, so with no such file it is `UNKNOWN` and
+> `HYG-05` owns the finding. `HYG-10` with no licence file is `UNKNOWN` when the root README leaves the licence to
+> the owner as a step still to take: no tool picks a licence, so the terms are an open decision, not a
+> forgotten file. None of these checks writes to the target or runs a
 > command in the target's own toolchain; `HYG-07` reads git history read-only for a commit date, never
 > wall-clock time ([`audit/engine/AGENTS.md` §5](../engine/AGENTS.md#5-coding-standards)).
 >
 > **A described cross-check this pack does not implement.** The framework overview names one exception
-> that "bridges" hygiene and scored checks: where `CODEOWNERS` names paths the audit would also place on
+> that "bridges" hygiene and the constraint checks: where `CODEOWNERS` names paths the audit would also place on
 > a deny list, consistency between the two is said to be "reported as a note". The engine's `HYG-02`
 > checks presence only — it does not read `CODEOWNERS`'s content or compare it against `CON-01`/`CON-02`.
 > Do not claim this cross-check runs; if a model notices the two disagree, that observation is the
@@ -42,7 +47,8 @@
 
 Why it matters   An agent (or a person) must be able to orient itself in this project in seconds, not by
                   opening files at random.
-Severity         COSMETIC
+Severity         COSMETIC. An agent orients from `AGENTS.md` and the scored `DOC` checks; a placeholder README
+                 slows a person more than an agent.
 Engine           `HYG-01`. A root file whose name starts with `readme` (case-insensitive) is the
                  evidence; with more than one, `README.md` is preferred. Present, at least 200 characters
                  of trimmed body, free of a placeholder marker (`todo`, `tbd`, `placeholder`,
@@ -72,17 +78,18 @@ Evidence to cite A `file` evidence item citing the README path and the specific 
 Absence proof    A FAIL for "no README" states that no file at the repository root starts with `readme`;
                  a FAIL for a placeholder cites the exact reason the content check failed.
 Remediation      `add-repo-hygiene`
-Pitfalls         A `FAIL` here never lowers the score — this check is informational; do not treat it as
-                 equivalent in severity to a scored `BLOCKER` elsewhere just because the README is the
+Pitfalls         A `FAIL` here lowers the score by a COSMETIC weight only; do not treat it as
+                 equivalent in severity to a `BLOCKER` elsewhere just because the README is the
                  first thing a reader sees.
 
 ## HYG-02 — CODEOWNERS present
 
 Why it matters   Review routing should be machine-readable, not tribal knowledge about who owns what.
-Severity         COSMETIC
+Severity         COSMETIC. Without it a person routes the review by hand; the agent's change is still checked
+                 and reviewed.
 Engine           `HYG-02`. A `CODEOWNERS` file at the root, under `.github/`, `.gitlab/` or `docs/` is
                  `PASS`; none at any of those locations is `FAIL`. This check reads presence only — see the
-                 [header note](#hygiene-hyg--informational-never-scored) above on the cross-check this pack does not implement.
+                 [header note](#hygiene-hyg) above on the cross-check this pack does not implement.
 Method           automated
 Look for         A file named exactly `CODEOWNERS` at the root, under `.github/`, `.gitlab/` or `docs/`.
 Rubric           PASS: a `CODEOWNERS` file exists at one of the recognised locations.
@@ -102,7 +109,8 @@ Pitfalls         Do not read `CODEOWNERS`'s own content to judge whether it is w
 
 Why it matters   A reviewer needs the same information every time a change is filed, not whatever the
                   author happened to think to write.
-Severity         COSMETIC
+Severity         COSMETIC. A reviewer asks for what the template would have held; nothing the agent does
+                 becomes unsafe.
 Engine           `HYG-03`. Any file whose basename starts with `pull_request_template`
                  (case-insensitive), normally under `.github/`, is `PASS`. None found is `FAIL`.
 Method           automated
@@ -125,7 +133,7 @@ Pitfalls         A template referenced only in a GitHub organisation-level `.git
 
 Why it matters   A bug report or feature request filed in a structured way is faster to triage than free
                   text.
-Severity         COSMETIC
+Severity         COSMETIC. Triage of free-text issues takes longer; the code and its gate are not touched.
 Engine           `HYG-04`. At least one file under `.github/ISSUE_TEMPLATE/`, or the single-file
                  `.github/ISSUE_TEMPLATE.md`, is `PASS`. Neither found is `FAIL`.
 Method           automated
@@ -147,7 +155,8 @@ Pitfalls         A GitHub "issue forms" YAML (`.github/ISSUE_TEMPLATE/bug_report
 
 Why it matters   A contributor should not have to reverse-engineer the setup, the gate and the review
                   flow from reading commit history.
-Severity         COSMETIC
+Severity         COSMETIC. An agent takes its rules from `AGENTS.md` (the scored `AGT` checks); the file
+                 serves human contributors first.
 Engine           `HYG-05`. Any repository-level file whose basename starts with `contributing` and is
                  either a bare name or carries a document suffix (`.md`, `.rst`, `.txt`, `.markdown`,
                  `.adoc`) is `PASS`. None found is `FAIL`.
@@ -171,32 +180,47 @@ Pitfalls         A `CONTRIBUTING` section embedded inside `README.md` rather tha
 
 Why it matters   A vulnerability should have a documented, private way to be reported, not left to
                   whatever channel the reporter happens to try first.
-Severity         COSMETIC
-Engine           `HYG-06`. Any file at the root, under `.github/`, or under `docs/` whose basename starts
-                 with `security` and is either a bare name or carries a document suffix is `PASS`. None
-                 found is `FAIL`.
+Severity         COSMETIC. It governs how outsiders report a flaw, not what an agent may touch; the scored
+                 `SEC` checks guard the secrets an agent could leak.
+Engine           `HYG-06`. The evidence is a repository-level file whose basename starts with `security`.
+                 It is a bare name or carries a document suffix. With more than one, the first in path
+                 order is read. It is `PASS` when no line holds a placeholder, and `FAIL` when one does.
+                 Case does not matter. These are placeholders:
+                 - the whole word `todo`, `tbd` or `fixme`, so `TODO(owner)` counts and `todos` does not;
+                 - the phrase `placeholder`, `lorem ipsum` or `fill this in`;
+                 - a template slot such as `<your-email>`, `[your email]` or `<insert contact>`, but not
+                   the text of a Markdown link;
+                 - an address at `example.com`, `example.org` or `example.net`.
+                 Present but unreadable (binary or oversized) is `UNKNOWN`. None found is `FAIL`.
 Method           automated
 Look for         Any repository-level file whose basename starts with `security` and is a bare name or a
-                 document-suffixed file.
-Rubric           PASS: at least one `SECURITY`-prefixed document exists at a repository-level location.
+                 document-suffixed file. In the first one, look for a line that holds a placeholder.
+Rubric           PASS: a `SECURITY`-prefixed document exists at a repository-level location and holds no
+                 placeholder (see Engine).
                  PARTIAL: not used by this check.
-                 FAIL: no `SECURITY`-prefixed document exists.
+                 FAIL: no `SECURITY`-prefixed document exists, or the one read still holds a
+                 placeholder. The implement recipe writes `TODO(owner)` for each value the owner has
+                 not supplied, and that counts.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the document path found, for PASS.
-Absence proof    A FAIL states that no repository-level file has a basename starting with `security`
-                 and a recognised document form.
+                 UNKNOWN when: the document exists but cannot be read as text (binary or oversized).
+Evidence to cite A `file` evidence item citing the document path found, for PASS. For a placeholder FAIL,
+                 the path and the line, which the summary quotes.
+Absence proof    A FAIL for "no SECURITY document" states that no repository-level file has a basename
+                 starting with `security` and a recognised document form. A placeholder FAIL names the
+                 line and the placeholder.
 Remediation      `add-repo-hygiene`
-Pitfalls         Do not confuse this with `SEC-01`–`SEC-03` (the scored `SECURITY HYGIENE` family in
-                 [`12-security-hygiene.md`](12-security-hygiene.md)): `HYG-06` only checks whether a
-                 disclosure policy document exists, unscored; it says nothing about tracked secrets or
-                 ignore coverage.
+Pitfalls         Do not confuse this with `SEC-01`–`SEC-04` (the scored `SECURITY HYGIENE` family in
+                 [`12-security-hygiene.md`](12-security-hygiene.md)). `HYG-06` is COSMETIC. It checks
+                 that a disclosure policy exists and is filled in. It says nothing about tracked secrets,
+                 ignore coverage or a secret scanner. A placeholder `FAIL` closes only when the owner
+                 supplies the value. Never fill a mailbox or a response time for the owner to turn it
+                 green.
 
 ## HYG-07 — CHANGELOG present and recent
 
 Why it matters   A reader needs to see what changed between two versions without diffing the whole
                   history themselves.
-Severity         COSMETIC
+Severity         COSMETIC. A reader rebuilds the history from git; no agent task depends on the changelog.
 Engine           `HYG-07`. Any repository-level file whose basename starts with `changelog`,
                  `changes` or `history` and is a bare name or document-suffixed file is the candidate
                  (the first match, by sort order, is read). None found is `FAIL` outright. Found: the
@@ -233,32 +257,48 @@ Pitfalls         An abandoned repository with no commits in two years reads `FAI
 
 Why it matters   Whoever cuts the next release should be following a written process, not reconstructing
                   it from whoever did it last time's memory.
-Severity         COSMETIC
-Engine           `HYG-08`. A text or Markdown document whose basename contains `release` is `PASS`. A CI
-                 workflow file named `release.yml` is **not** a document and does not count — the engine
-                 distinguishes a described process from an automated one. None found is `FAIL`.
+Severity         COSMETIC. A release is a person's act, outside an agent's change; an unwritten process slows
+                 it but does not make the agent's work unsafe.
+Engine           `HYG-08`. The engine reads every text or Markdown document whose basename contains
+                 `release`. It looks for the three items of a release-process page, outside fenced code:
+                 - the steps that cut a release: two or more numbered steps;
+                 - how the version is chosen: `semver`, Semantic Versioning or CalVer named, or the
+                   word version beside major, minor, patch, bump or Conventional Commits on one line;
+                 - who releases: a maintainer, a release manager, or the words "who releases".
+                 An item counts in any of the documents. All three is `PASS`, one or two `PARTIAL`,
+                 none `FAIL`. A CI workflow file named `release.yml` is **not** a document and does not
+                 count. The engine distinguishes a described process from an automated one. No
+                 document is `FAIL`.
 Method           automated
 Look for         Any repository-level document-suffixed file whose basename contains `release`, excluding
-                 CI workflow files.
-Rubric           PASS: at least one text/Markdown document whose name contains `release` exists.
-                 PARTIAL: not used by this check.
-                 FAIL: no such document exists (a `release.yml` CI workflow alone does not satisfy it).
+                 CI workflow files. In each one, look for the three items.
+Rubric           PASS: the release documents hold numbered release steps, a versioning rule and who
+                 releases.
+                 PARTIAL: they hold one or two of the items.
+                 FAIL: no such document exists, or the documents hold none of the items. A
+                 release-notes page that only lists versions fails. A `release.yml` CI workflow alone
+                 does not satisfy it.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the release document path found, for PASS.
-Absence proof    A FAIL states that no document (as opposed to a CI workflow file) whose name contains
-                 `release` exists at a repository-level location.
+                 UNKNOWN when: documents exist but none can be read as text (binary or oversized).
+Evidence to cite For PASS, the path and line of each item, which the summary quotes. For PARTIAL or FAIL,
+                 the lines of the items found and each document read.
+Absence proof    A FAIL for "no release document" states that no document (as opposed to a CI workflow
+                 file) whose name contains `release` exists at a repository-level location. A PARTIAL or
+                 a content FAIL names each missing item.
 Remediation      `add-repo-hygiene`
 Pitfalls         A repository automating its release entirely through `.github/workflows/release.yml`,
                  with no page describing the process in prose, is a correct `FAIL` — automation is not
                  documentation, and the two checks (this one and `HYG-09`) read different evidence.
+                 The greenfield `RELEASE_PROCESS.md` holds the three items. A page started from it
+                 keeps them unless a whole section that holds one is removed.
 
 ## HYG-09 — Dependency update automation configured
 
 Why it matters   Dependencies should be patched on a schedule, not discovered stale during an incident. A
                  configuration that silently misses an ecosystem, or whose rules do not reach security
                  updates, looks like a policy and is not one.
-Severity         COSMETIC
+Severity         COSMETIC. Stale dependencies are a risk to the product, but an agent's work stays as safe and
+                 as checkable; "`TOOL-04` Dependency / security scan verb" is the scored guard.
 Engine           `HYG-09`. Dependabot (`.github/dependabot.yml`/`.yaml`, or the same names at the root)
                  or Renovate configuration (`renovate.json[5]`, `.renovaterc[.json]`,
                  `.github/renovate.json`, `renovate.config.js`) at any of its conventional locations.
@@ -300,31 +340,44 @@ Pitfalls         The update policy (security pull requests only, majors advisory
 
 Why it matters   Anyone using or contributing to the code needs to know the terms under which it may be
                   used, without asking.
-Severity         COSMETIC
+Severity         COSMETIC. The licence is a legal choice that only the owner makes; it changes who may use the
+                 code, not what an agent can do in it.
 Engine           `HYG-10`. A root file (root only, unlike most of this family) whose basename starts with
                  `license`, `licence`, `copying`, `copyright` or `unlicense` and is a bare name or
-                 document-suffixed file is `PASS`. None at the root is `FAIL` — a license file elsewhere
-                 in the tree does not count.
+                 document-suffixed file is `PASS`. With none at the root, the engine reads the root README
+                 (the one `HYG-01` reads). A line outside fenced code that leaves the licence to the owner
+                 as a step still to take is `UNKNOWN`. The line must be an instruction: after an optional
+                 list marker, task box or emphasis, it opens with "choose", "pick" or "select", then "a",
+                 "the" or "your", then "license" or "licence", in any case. Prose that only mentions the
+                 choice does not count. The greenfield scaffold's README says "Choose a license and add a
+                 `LICENSE` file". Otherwise it is `FAIL` — a license file elsewhere in the tree does not
+                 count.
 Method           automated
-Look for         A root-level file whose basename starts with one of the five recognised prefixes.
+Look for         A root-level file whose basename starts with one of the five recognised prefixes; with none,
+                 a line in the root README that leaves the licence to the owner.
 Rubric           PASS: a root license file (one of the five recognised name prefixes) exists.
                  PARTIAL: not used by this check.
-                 FAIL: no root license file exists.
+                 FAIL: no root license file exists, and the README does not leave the licence to the owner.
                  NOT_APPLICABLE: never.
-                 UNKNOWN when: never.
-Evidence to cite A `file` evidence item citing the license file path found, for PASS.
+                 UNKNOWN when: no root license file exists, and the root README leaves the licence to the
+                 owner as a step still to take. It earns no credit and carries no finding.
+Evidence to cite A `file` evidence item citing the license file path found, for PASS. For `UNKNOWN`, the
+                 README line, which the summary names.
 Absence proof    A FAIL states that no root-level file starts with any of the five recognised prefixes.
 Remediation      `add-repo-hygiene`
 Pitfalls         A license mentioned only in `package.json`'s `license` field, or only in `README.md`'s
                  prose, does not satisfy this check — root-only, by design, matches how a license file is
-                 conventionally expected and how most tooling discovers it.
+                 conventionally expected and how most tooling discovers it. An `UNKNOWN` closes only when
+                 the owner chooses a licence. Never pick one for the owner to turn it green.
 
 ## HYG-11 — Branch protection declared as code
 
 Why it matters   Protected-branch rules should be reviewed like any other change, not configured by hand
                   in a settings page nobody diffs. In a two-branch model the release branch must also refuse
                   pull requests from anything but the integration branch, and a ruleset cannot say that.
-Severity         COSMETIC
+Severity         COSMETIC. The scored "`TOOL-07` Local guard against commits to a protected branch" and the
+                 `CI` checks keep an agent's change off a protected branch; this check asks only that the
+                 rules be declared as code.
 Engine           `HYG-11`. Declared as code: a GitHub ruleset file (`.github/rulesets/*.json` with a `rules`
                  list; a disabled or tag ruleset protects no branch), the Settings app's top-level `branches:`
                  in `.github/settings.yml`, a Terraform (`.tf`) file with a `github_repository_ruleset`,
@@ -375,7 +428,8 @@ Why it matters   A contributor should learn from one file how to set up, which g
                   branch, write a commit and open a pull request. A file that only says "thank you" leaves
                   them to guess
                   ([REQ-SH-063](../../spec/readiness-requirements.md#req-sh-063--contributing-rules-written)).
-Severity         COSMETIC
+Severity         COSMETIC. The same rules for an agent live in `AGENTS.md` (the scored `AGT` checks); a thin
+                 file costs human contributors a guess, caught later by review and CI.
 Engine           `HYG-13`, implemented. Reads every document `HYG-05` finds (basename starts with `contributing`, at the
                  root or under `.github/`, `.gitlab/` or `docs/`) for three items. An item counts when any of
                  these files shows it. (a) Setup pointer: a Markdown link to `README.md` or `AGENTS.md`

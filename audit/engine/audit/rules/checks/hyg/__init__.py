@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 K. C. Ramakrishna
 
-"""`HYG` pack — repository hygiene (informational, never scored).
+"""`HYG` pack — repository hygiene (scored, COSMETIC).
 
 Anchor: `docs/framework/phased-approach.md` § Phase 1: Agentic Bootstrap.
 
@@ -10,12 +10,14 @@ check). Every check reads its artifact through
 :class:`audit.scan.Inventory`; none writes to the target and none runs a command in the target's
 toolchain — `HYG-07` reads git metadata, read-only, through :func:`_git_output`.
 
-Verdict contract for this pack — **absent artifacts are `FAIL`**. These checks are informational
-(`scored=False` in the registry), so a `FAIL` is a reported fact and does not move the readiness
-number. ``UNKNOWN`` is reserved for "the artifact is present but its quality cannot be settled":
+Verdict contract for this pack — **absent artifacts are `FAIL`**. These checks are scored since ruleset
+`2026-12-04.6`, each at severity COSMETIC (weight 1), so a `FAIL` lowers the readiness number a little.
+``UNKNOWN`` is reserved for "the artifact is present but its quality cannot be settled":
 an unreadable README, an undatable changelog, or an unrecognisable CI provider for branch
-protection. It is never used merely because an artifact is absent, with one exception: `HYG-13` reads the content
-of the file whose presence `HYG-05` reports, so with no such file it is ``UNKNOWN`` and `HYG-05` owns the finding.
+protection. It earns no credit, as a `FAIL` earns none. It is never used merely because an artifact is absent, with
+two exceptions. `HYG-13` reads the content of the file whose presence `HYG-05` reports, so with no such file it is
+``UNKNOWN`` and `HYG-05` owns the finding. `HYG-10` with no licence file is ``UNKNOWN`` when the root README leaves
+the licence to the owner as a step still to take: the terms are the owner's open decision, which no tool may make.
 
 * **HYG-01** — a root `README*` is the evidence. Present and at least
   :data:`MIN_README_CHARS` characters of body, free of a :data:`STUB_MARKERS` marker and not a bare
@@ -25,15 +27,23 @@ of the file whose presence `HYG-05` reports, so with no such file it is ``UNKNOW
 * **HYG-03** — any `pull_request_template*` (case-insensitive), normally under `.github/`.
 * **HYG-04** — at least one file under `.github/ISSUE_TEMPLATE/`, or `.github/ISSUE_TEMPLATE.md`.
 * **HYG-05** — a `CONTRIBUTING*` document at the root or under `.github/`, `.gitlab/` or `docs/`.
-* **HYG-06** — a `SECURITY*` document at the same places.
+* **HYG-06** — a `SECURITY*` document at the same places, free of placeholder text. The first one in path order
+  is read: a whole word of :data:`PLACEHOLDER_WORDS` in any case (so the implement recipe's `TODO(owner)` counts), a
+  :data:`PLACEHOLDER_PHRASES` phrase, a template slot such as `<your-email>` (:data:`_SLOT_RE`) or an address at a
+  domain reserved for examples (:data:`_EXAMPLE_ADDRESS_RE`) in any line is `FAIL`, with the line as evidence.
+  Present but unreadable (binary or oversized) is ``UNKNOWN``; absent is `FAIL`.
 * **HYG-07** — a `CHANGELOG*` document, **dated recently**. This is the only time-sensitive rule.
   Recency is derived from the repository's own git history, never from wall-clock time (AGENTS.md §5):
   the changelog's last commit date is compared with the `HEAD` commit date and is "recent" when it
   falls within :data:`RECENT_WINDOW`. When git cannot supply either date — no repository, git absent,
   or the changelog untracked — the verdict is ``UNKNOWN``, not ``FAIL`` and never ``date.today()``.
-* **HYG-08** — a text/markdown document whose filename contains "release" (a release process or
-  release-notes page), at the same places. CI workflow files named `release.yml` are not documents and do
-  not count.
+* **HYG-08** — the text/markdown documents whose filename contains "release", at the same places, read for the
+  three items of a release-process page (:data:`_RELEASE_ITEMS`), outside fenced code: (a) the steps that cut a
+  release, :data:`MIN_RELEASE_STEPS` or more numbered steps; (b) how the version is chosen, a named scheme
+  (:data:`_SCHEME_RE`) or the word version beside major, minor, patch, bump or Conventional Commits on one line;
+  (c) who releases (:data:`_RELEASER_RE`). All three is `PASS`, one or two `PARTIAL`, none `FAIL`, so a
+  release-notes page alone fails. CI workflow files named `release.yml` are not documents and do not count; no
+  document is `FAIL`; documents of which none can be read as text are ``UNKNOWN``.
 * **HYG-09** — Dependabot or Renovate configuration at any of its conventional locations, read for two defects
   that hold whatever update policy the owner chose. (1) **Coverage:** every ecosystem the stack names from a
   manifest, plus `github-actions` when GitHub CI is detected, has a Dependabot entry of an accepted
@@ -44,7 +54,9 @@ of the file whose presence `HYG-05` reports, so with no such file it is ``UNKNOW
   ``UNKNOWN`` when it is the only one or when an ecosystem is uncovered; `renovate.json5` and `renovate.config.js`
   count on presence. Coverage is per ecosystem, not per directory.
 * **HYG-10** — a root license file: `LICENSE*`, `LICENCE*`, `COPYING*`, `COPYRIGHT*` or `UNLICENSE*`
-  (case-insensitive, bare name or document suffix).
+  (case-insensitive, bare name or document suffix). With none, a root README instruction line outside fenced code that
+  leaves the licence to the owner ("1. Choose a license", :data:`hyg_10._LICENCE_PENDING_RE`) is ``UNKNOWN``;
+  otherwise `FAIL`. Prose that only mentions the choice does not count.
 * **HYG-11** — branch protection declared as code, where the provider allows it
   (:func:`audit.rules.checks._common.declared_branch_rules`). A GitHub ruleset file (`.github/rulesets/*.json`), the
   Settings app's `branches:` (`.github/settings.yml`), a Terraform protection resource, or a non-document file whose
@@ -110,14 +122,29 @@ from audit.rules.checks.hyg.hyg_02 import check_hyg02 as check_hyg02
 from audit.rules.checks.hyg.hyg_03 import check_hyg03 as check_hyg03
 from audit.rules.checks.hyg.hyg_04 import check_hyg04 as check_hyg04
 from audit.rules.checks.hyg.hyg_05 import check_hyg05 as check_hyg05
-from audit.rules.checks.hyg.hyg_06 import check_hyg06 as check_hyg06
+from audit.rules.checks.hyg.hyg_06 import (
+    PLACEHOLDER_WORDS as PLACEHOLDER_WORDS,
+    PLACEHOLDER_PHRASES as PLACEHOLDER_PHRASES,
+    _SLOT_RE as _SLOT_RE,
+    _EXAMPLE_ADDRESS_RE as _EXAMPLE_ADDRESS_RE,
+    _placeholder_line as _placeholder_line,
+    check_hyg06 as check_hyg06,
+)
 from audit.rules.checks.hyg.hyg_07 import (
     RECENT_WINDOW as RECENT_WINDOW,
     _git_output as _git_output,
     _commit_date as _commit_date,
     check_hyg07 as check_hyg07,
 )
-from audit.rules.checks.hyg.hyg_08 import _documents_containing as _documents_containing, check_hyg08 as check_hyg08
+from audit.rules.checks.hyg.hyg_08 import (
+    MIN_RELEASE_STEPS as MIN_RELEASE_STEPS,
+    _RELEASE_ITEMS as _RELEASE_ITEMS,
+    _RELEASER_RE as _RELEASER_RE,
+    _SCHEME_RE as _SCHEME_RE,
+    _documents_containing as _documents_containing,
+    _release_items as _release_items,
+    check_hyg08 as check_hyg08,
+)
 from audit.rules.checks.hyg.hyg_09 import (
     _DEPENDENCY_AUTOMATION as _DEPENDENCY_AUTOMATION,
     _RENOVATE_UNPARSED as _RENOVATE_UNPARSED,
@@ -161,7 +188,7 @@ from audit.rules.checks.hyg.hyg_13 import (
 )
 from audit.rules.spec import CheckSpec
 
-#: The HYG checks (informational, never scored), in catalogue order. The registry assembles every family's SPECS into the catalogue.
+#: The HYG checks (scored, COSMETIC), in catalogue order. The registry assembles every family's SPECS into the catalogue.
 SPECS: tuple[CheckSpec, ...] = (
     hyg_01.SPEC,
     hyg_02.SPEC,

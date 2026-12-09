@@ -67,6 +67,38 @@ Rules for every playbook:
 - A new playbook name is added to the `playbooks` list of each check it resolves in `catalogue.json`, in the same change
   that writes the file; the framework's recipe linter (`recipe_lint.py`) rejects a playbook name the catalogue does not
   know.
+- Each prose file a playbook writes follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes), unless the playbook names another
+  rule for that file. A config file keeps the rule of its playbook. A playbook that adds lines to a prose file
+  another playbook owns follows [Lines in a file another playbook owns](#lines-in-a-file-another-playbook-owns).
+
+## Lines in a file another playbook owns
+
+Most playbooks add a few lines to a prose file whose whole content another playbook owns. Examples are the verb
+list in `AGENTS.md`, a hook line in `CONTRIBUTING.md` or a section in a docs page. Each such file is one item in
+the theme's batch of "Inputs to ask", as the [rule](../SKILL.md#files-a-playbook-writes) says:
+
+- `create` when the file is missing and the playbook writes it. For the instruction file, that is
+  [Stage 3, step 11](../SKILL.md#stage-3-apply) of the recipe.
+- `complete in place`, the default for an existing file. Add the playbook's lines where the file's own sections put
+  them, and keep every owner line. A placeholder that the new lines fill is the only line that goes.
+- `rewrite (diff attached)` is not offered by the playbook that adds lines. The owning playbook offers it in its
+  own theme, from the table below. A file that no playbook rewrites is complete-only.
+- A line the playbook must correct, such as a false claim or a path that is gone, changes only with the owner's
+  explicit yes for that line. Its old text goes in the item's note.
+
+| File | Owning playbook | Its rewrite |
+|---|---|---|
+| Root `AGENTS.md`, `CONVENTIONS.md`, the communication rules file | [`adapt-agents-md`](adapt-agents-md.md) | Inputs 13, Step 17 |
+| A component `AGENTS.md` | [`adapt-agents-md`](adapt-agents-md.md) | Inputs 12, Step 10 |
+| `CONTRIBUTING.md`, `SECURITY.md`, the release-process page, the pull request and issue templates | [`add-repo-hygiene`](add-repo-hygiene.md) | Inputs 9, Step 10 |
+| The docs index, the style guide, the glossary, the ADR pages, the architecture overview | [`establish-docs-contract`](establish-docs-contract.md) | Inputs 8, Step 13 |
+| The root README, a CI doc, a deploy doc, the branch-protection record | None | Complete-only |
+
+Record each answer with `pref set file.<path> <value>`, the owner's words as `--reason` and `--by owner`, as the
+[state contract](../state.md#files-a-playbook-writes) says. A theme that writes the file again asks again, and its
+answer replaces the key. With no owner present, only `create` and `complete in place` run, and no answer is
+recorded.
 
 ## Playbook list
 

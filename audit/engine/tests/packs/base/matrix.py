@@ -14,5 +14,6 @@ ROWS: dict[str, dict[str, str]] = {
     "base-02-no-count": {"BASE-02": "PARTIAL"},
     "base-03-no-ratchet": {"BASE-03": "FAIL"},
     "base-04-no-coverage-floor": {"BASE-04": "FAIL"},
+    "base-04-zero-floor": {"BASE-04": "FAIL"},
     "base-ok": {"BASE-01": "PASS", "BASE-02": "PASS", "BASE-03": "PASS", "BASE-04": "PASS"},
 }

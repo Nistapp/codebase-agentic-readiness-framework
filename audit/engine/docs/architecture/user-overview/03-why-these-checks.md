@@ -187,19 +187,37 @@ Where brownfield repositories fail hardest, and where the framework's Phase 1 is
 | `SEC-01` `.env` untracked and ignored | Agent context is transmitted and logged | Credential exposure through the tool added for safety |
 | `SEC-02` No key-shaped strings in tracked files | Same, for hardcoded values | Secrets in transcripts and reports |
 | `SEC-03` Ignore patterns cover secret shapes | The guard must exist before the accident | A single careless commit becomes permanent history |
+| `SEC-04` Secret scanner wired in a hook or CI | Ignore rules guard file names, not the text an agent writes | A key pasted into source code reaches the remote unseen |
 
 ---
 
-## 14. Hygiene (Informational, Never Scored)
+## 14. Hygiene (Scored, COSMETIC)
 
 README, CODEOWNERS, PR and issue templates, CONTRIBUTING, SECURITY, CHANGELOG, release process, dependency
-updates, license, branch protection. These are how a *team* operates. They are reported because a client
-engagement needs the whole picture, and left numberless because an agent does not read any of them before
-deciding what to edit.
+updates, license, branch protection. These are how a *team* operates. An agent does not read most of them before it
+decides what to edit. But it works inside that team: it opens pull requests, writes commits, and takes part in
+releases and dependency updates. A missing piece costs a little on each change, so the twelve checks are scored since
+ruleset `2026-12-04.6`, each at the lowest weight, COSMETIC (1, where a BLOCKER weighs 3). None is a BLOCKER or a
+DEGRADER, because none stops an agent from doing, checking or safely touching its work.
 
 | Check | Why it matters | Failure mode without it |
 |---|---|---|
+| `HYG-01` README present and non-placeholder | A reader learns what the project is in seconds | Orientation by opening files at random |
+| `HYG-02` CODEOWNERS present | An agent's pull request reaches the right reviewer | Review routing is tribal knowledge |
+| `HYG-03` Pull-request template present | Each change states what it does and how it was checked | Reviewers ask the same questions on every change |
+| `HYG-04` Issue templates present | A task arrives with the facts an agent needs | Triage by guesswork before any work starts |
+| `HYG-05` CONTRIBUTING present | The team's rules for a change have one home | Rules scattered or missing |
+| `HYG-06` SECURITY present | A vulnerability has a private way in | A report lands in a public issue |
+| `HYG-07` CHANGELOG present and recent | A reader sees what changed between versions | History rebuilt by diffing |
+| `HYG-08` Release process documented | Whoever cuts the next release follows written steps | A release depends on one person's memory |
+| `HYG-09` Dependency update automation configured | Dependencies are patched on a schedule | Stale dependencies found during an incident |
+| `HYG-10` License present | The terms of use are known | Nobody knows whether the code may be used |
+| `HYG-11` Branch protection declared as code | Protected-branch rules are reviewed like code | Rules drift in a settings page nobody diffs |
 | `HYG-13` Contributing rules written | A contributor learns the setup, the gate and the Git rules from one file | Each contributor guesses the branch name, the commit form and the gate; review and CI catch it late |
+
+No tool picks a licence for the owner. So when the root README leaves the licence to the owner as a step still to
+take, `HYG-10` is `UNKNOWN`, not `FAIL`: the terms are an open decision, not a forgotten file. It earns no credit, as
+a `FAIL` earns none.
 
 One exception bridges the two: where CODEOWNERS names paths that the audit would also place on a deny list,
 that consistency is reported as a note — review routing and scope lockdown should not disagree.

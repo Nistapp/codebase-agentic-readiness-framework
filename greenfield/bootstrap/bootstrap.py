@@ -40,7 +40,10 @@ DEFAULT_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 FILE_RENAMES = {
     "interfaces.ts": "src/core/interfaces.ts",
     "core-index.ts": "src/core/index.ts",
+    "core/index.test.ts": "src/core/index.test.ts",
     "cli/index.ts": "src/cli/index.ts",
+    # Stored without its dot, as github/ and husky/ are, so that this repository holds no second .mcp.json.
+    "mcp.json": ".mcp.json",
 }
 DIR_RENAMES = {
     "github": ".github",
@@ -70,6 +73,10 @@ MANDATORY_FILES = (
     ".editorconfig",
     ".env.example",
     ".nvmrc",
+    ".secretlintrc.json",
+    ".markdownlint-cli2.yaml",
+    ".mcp.json",
+    "_typos.toml",
     "biome.json",
     "commitlint.config.js",
     "tsconfig.json",
@@ -82,6 +89,11 @@ MANDATORY_FILES = (
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
     ".github/dependabot.yml",
+    # Written, never applied: the owner reviews them and applies each one (RELEASE_PROCESS.md).
+    ".github/rulesets/main-protection.json",
+    ".github/rulesets/dev-protection.json",
+    ".github/workflow-lint/.python-version",
+    ".github/workflow-lint/requirements.txt",
     ".github/workflows/ci.yml",
     ".github/workflows/enforce-dev-base.yml",
     ".github/workflows/release-and-sync.yml",
@@ -96,7 +108,10 @@ MANDATORY_FILES = (
     "docs/templates/reference-template.md",
     "src/core/interfaces.ts",
     "src/core/index.ts",
+    "src/core/index.test.ts",
     "scripts/docs-prose.mjs",
+    "scripts/docs-links.mjs",
+    "scripts/docs-mermaid.mjs",
     "artefacts/.gitkeep",
     "specs/.gitkeep",
 )
@@ -166,6 +181,11 @@ PLACEHOLDER_TOKENS = (
     "[Project Name]",
     "[@github-handle]",
 )
+
+# A template line that holds one of these tokens is dropped when the token's value is empty. With no email from
+# --email or git config, SECURITY.md names only the private reporting channel: never an empty address, and never an
+# address the scaffold picked for the owner. The audit's HYG-06 fails a SECURITY document that holds placeholder text.
+OPTIONAL_LINE_TOKENS = ("<your-email>",)
 
 
 # ---------------------------------------------------------------------------
@@ -315,6 +335,14 @@ def apply_substitutions(text: str, subs: dict[str, str], allow_date: bool) -> st
     return text
 
 
+def drop_empty_optional_lines(text: str, subs: dict[str, str]) -> str:
+    """``text`` without each line that holds an :data:`OPTIONAL_LINE_TOKENS` token whose value is empty."""
+    empty = [token for token in OPTIONAL_LINE_TOKENS if token in subs and not subs[token]]
+    if not empty:
+        return text
+    return "".join(line for line in text.splitlines(keepends=True) if not any(token in line for token in empty))
+
+
 def strip_generated_markers(text: str) -> str:
     """``text`` without the generated-region markers of the framework's template generator."""
     return GENERATED_MARKER_LINE.sub("", text)
@@ -348,7 +376,9 @@ def write_project(args: argparse.Namespace, templates: Path, plan: list[tuple[Pa
                 raw
                 if exempt
                 else strip_generated_markers(
-                    apply_substitutions(raw, subs, allow_date=rel.startswith("docs/architecture/"))
+                    apply_substitutions(
+                        drop_empty_optional_lines(raw, subs), subs, allow_date=rel.startswith("docs/architecture/")
+                    )
                 )
             )
         dest.write_text(rendered, encoding="utf-8")
@@ -443,12 +473,20 @@ def init_git(target: Path) -> None:
     print("  ✓ git initialised on branch 'dev' with the scaffold commit")
 
 
+# The package whose install script downloads the headless browser that the Mermaid render check (docs:mermaid,
+# part of npm run check) needs. It comes in through @mermaid-js/mermaid-cli.
+BROWSER_PACKAGE = "puppeteer"
+
+
 def install_deps(target: Path, *, ignore_scripts: bool) -> None:
     print("\n  npm install")
     cmd = ["npm", "install"]
     if ignore_scripts:
         cmd.append("--ignore-scripts")
     run(cmd, target)
+    if ignore_scripts:
+        # --ignore-scripts skips the browser download too; run that one install script alone.
+        run(["npm", "rebuild", BROWSER_PACKAGE], target)
 
 
 SECRET_HINTS = (".env", ".npmrc", "id_rsa", ".pem", ".key", "credentials")
@@ -482,7 +520,9 @@ def check_publish_payload(raw: str) -> None:
 
 def verify_toolchain(target: Path, name: str) -> int:
     """Prove the generated project works: gate, build, pack, name availability."""
-    print("\n  npm run check  (the gate: format:check → typecheck → test)")
+    print(
+        "\n  npm run check  (the gate: format:check → typecheck → test → docs:prose:ratchet → docs:lint → docs:mermaid)"
+    )
     run(["npm", "run", "check"], target)
     print("\n  npm run build")
     run(["npm", "run", "build"], target)
@@ -622,10 +662,12 @@ def main(argv: list[str]) -> int:
         print("       gh api -X PATCH repos/<owner>/<repo> -f default_branch=dev")
     else:
         print("    2. git init -b dev && git add -A && git commit -m 'chore: scaffold project'")
-    print("    3. npm run check   (green today; add your first real test, then remove")
-    print("       passWithNoTests in vitest.config.ts and uncomment the coverage thresholds)")
+    print("    3. npm run check   (green today; the seed test in src/core/index.test.ts meets the")
+    print("       coverage thresholds in vitest.config.ts: keep it, or replace it with your own tests)")
     print("    4. choose a license + add LICENSE, then enable npm Trusted Publishing")
-    print("       for release-and-sync.yml (see RELEASE_PROCESS.md)\n")
+    print("       for release-and-sync.yml (see RELEASE_PROCESS.md)")
+    print("    5. enable private vulnerability reporting in the repository settings: SECURITY.md")
+    print("       names it as the private channel for a vulnerability report\n")
     return 0
 
 

@@ -17,7 +17,7 @@ npm install <package-name>
 ```bash
 nvm use              # pin the Node version from .nvmrc
 npm install
-npm run check        # THE gate: format:check → typecheck → test
+npm run check        # THE gate: format:check → typecheck → test → docs:prose:ratchet → docs:lint → docs:mermaid
 ```
 
 | Command | Purpose |
@@ -28,6 +28,7 @@ npm run check        # THE gate: format:check → typecheck → test
 | `npm test` | Vitest suite. |
 | `npm run check` | The single pre-commit / pre-PR gate. |
 | `npm run security` | `npm audit --audit-level=high`. |
+| `npm run secrets` | secretlint over every file that `.gitignore` does not exclude. The pre-commit hook scans each staged file. |
 | `npm run build` / `build:full` | Compile to `dist/`. |
 
 CI runs the same script names — there is no CI-only gate.
@@ -68,4 +69,4 @@ This README stays a landing page. The details live in `docs/`, one page per topi
 1. Choose a license and add a `LICENSE` file, then set the `license` field in `package.json`.
 2. Add a `description` and `keywords` for npm discoverability.
 3. Enable **Trusted Publishing** for this repository in the package settings on npmjs.com (see `RELEASE_PROCESS.md`).
-4. Write your first real test, then remove `passWithNoTests` from `vitest.config.ts` and uncomment the coverage thresholds there and the coverage step in `.github/workflows/ci.yml`.
+4. Coverage thresholds and the CI coverage step are on from the first commit; the seed test `src/core/index.test.ts` meets them.

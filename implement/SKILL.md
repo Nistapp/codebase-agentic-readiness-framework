@@ -9,8 +9,7 @@ This skill takes a **final, owner-confirmed audit report** (built by the [audit 
 and closes its confirmed findings in the audited repository. It works one theme at a time; each theme is one
 branch and, when the owner allows it, one pull request. It never merges. Everything a later session needs to
 resume lives in the state file in the audit workspace, the folder that holds the report, outside the repository.
-The [state contract](state.md) describes it. To start a run, give
-the agent [`prompts/kickoff.md`](prompts/kickoff.md).
+The [state contract](state.md) describes it. To start a run, give the agent [`prompts/kickoff.md`](prompts/kickoff.md).
 
 ## When to use it
 
@@ -21,10 +20,12 @@ resume such a run. Do not use it to audit: a report that is not `final` goes bac
 
 These apply through every stage, without exception:
 
-- **Act only on findings the person confirmed.** Only findings with disposition `confirmed` or `edited` are
-  queued. A finding the audit marked `rejected` is never queued.
+- **Act only on confirmed findings and the baseline list.** Only findings with disposition `confirmed` or `edited`
+  are queued. A finding the audit marked `rejected` is never queued. A practice of the baseline list (`baseline.json`)
+  is worked too, unless the owner opts out at triage ([ADR 0009](docs/architecture/adrs/0009-baseline-practices.md)).
 - **Skipped is final.** A finding the owner skipped in the state file is never proposed again, in any stage
-  or session, unless the owner unskips it. Only the owner skips or defers. See the
+  or session, unless the owner unskips it. A baseline item the owner skipped is final too, until the owner sets its
+  `baseline.<key>` to `apply`. Only the owner skips or defers. See the
   [state contract](state.md#skip-defer-and-preferences).
 - **Read the state first.** Before changing anything in a target repository, read the run's state with
   `progress.py show`. Respect every `skipped` item and every preference in it. A playbook step that conflicts
@@ -66,7 +67,8 @@ These apply through every stage, without exception:
 - **Stop when a step does not fit.** If a playbook step does not match the repository, stop and ask; do not
   improvise silently.
 - **Smallest reasonable diff.** Match the repository's existing style. No unrelated refactors, no mass
-  reformat; a reformat the owner asks for is its own pull request.
+  reformat; a reformat the owner asks for is its own pull request. A file a playbook writes is created, completed in
+  place, or rewritten only with the owner's yes: see [Files a playbook writes](#files-a-playbook-writes).
 - **Write to the owner plainly.** Every question, brief, status report and pull request description follows
   [talking to the user](../audit/prompts/talking-to-the-user.md): the bottom line first, short sentences,
   evidence labels, a name beside every code ("T7 AGENTS.md and governance", not "T7"), and a decision request
@@ -95,9 +97,9 @@ you can; otherwise write from the target repository's own facts. Never invent wh
 | Stage | Name | What happens | Owner | Status |
 |---|---|---|---|---|
 | 0 | Intake | Check the tools; find the workspace; validate the report and refuse a non-final one; drift check; read, create or adopt the state; version skew; re-index | Confirms | Live |
-| 1 | Triage | Walk the confirmed findings grouped by theme; the owner keeps, skips (with reason) or defers each, and states preferences; all recorded in the workspace | Decides | Live |
+| 1 | Triage | Walk the confirmed findings grouped by theme; the owner keeps, skips (with reason) or defers each; ask the baseline block once; the owner states preferences; all recorded in the workspace | Decides | Live |
 | 2 | Plan a theme | Record merged themes; pick the next theme in dependency order; brief what, why and the options; propose the change list | Approves | Live |
-| 3 | Apply | Worktree and branch from the integration branch; drift first; baseline gate and commit tier; per item: re-verify, then per commit apply, test, commit; verify, record, check the integration branch; continue on error | Approves choices | Live |
+| 3 | Apply | Worktree and branch from the integration branch; drift first; baseline gate and commit tier; per item, baseline items included: re-verify, then per commit apply, test, commit; verify, record, check the integration branch; continue on error | Approves choices | Live |
 | 4 | Close the theme | Engine re-check of the theme's checks; no passing check lost; the repository's gate against the baseline; render the state; with `ci.pr_by_agent=yes` push and open a pull request; stop | Reviews, merges | Live |
 | 5 | Close-out | After the last theme: record the last merge; full re-audit with the audit recipe; compare the two reports; list skipped, deferred and debt | Reviews | Live |
 
@@ -154,10 +156,8 @@ and that a state file exists in the workspace. Change nothing in the target.
    `init` never replaces a state; if it says a state exists, resume.
    - **Resume.** Run `progress.py show` and read `data.skipped`, the preferences and the theme progress. If the
      workspace holds more than one state, pass `--label`.
-   - **Adopt** a state the target keeps (step 3). Pick the branch and its checkout as [Move a state kept in the
-     target](state.md#move-a-state-kept-in-the-target) says, then run
-     `python3 implement/tools/progress.py adopt --target <that checkout> --workspace <workspace> --phase <phase>`.
-     Remove nothing without the owner's consent.
+   - **Adopt** a state the target keeps (step 3): pick the checkout and run `progress.py adopt` as [Move a state
+     kept in the target](state.md#move-a-state-kept-in-the-target) says. Remove nothing without the owner's consent.
 7. **Version skew.** Compare the report's catalogue version (`source_reports[].catalogue_version` in `progress.py
    show --json`) with `catalogue_version` in this recipe's `catalogue.json` (one folder above the tools). When they
    differ, tell the owner that check IDs, severities and playbook lists may have changed since the audit, and from
@@ -171,12 +171,12 @@ without a usable finding. Do not pass on to Stage 1 with a report you could not 
 
 ## Stage 1: Triage
 
-Goal: the owner decides, once, which queued findings to keep, skip or defer, and states the choices that bind
-every later theme. Triage writes only to the workspace (`--workspace <workspace>`): it needs no worktree and
-changes nothing in the target.
+Goal: the owner decides, once, which queued findings to keep, skip or defer, and which baseline practices to apply.
+The owner also states the choices that bind every later theme. Triage writes only to the workspace
+(`--workspace <workspace>`): it needs no worktree and changes nothing in the target.
 
-1. **Read first.** Run `progress.py show`. On a resume, respect every `skipped` item and every
-   preference already recorded; never offer a skipped finding again.
+1. **Read first.** Run `progress.py show`. On a resume, respect every `skipped` item and every preference already
+   recorded. Never offer a skipped finding or a skipped baseline item again.
 2. **Walk theme by theme**, in the order T1 to T8. For each theme list its queued findings as one table: id,
    check, severity, a one-line statement, and the playbook, with a name beside every code (the theme's title,
    the check's title, the finding's subject) (from [`playbooks/README.md`](playbooks/README.md)).
@@ -184,31 +184,27 @@ changes nothing in the target.
    **defer**, each with a reason. You never skip or defer on your own. Ask for one theme at a time, in the
    [triage layout](../audit/prompts/talking-to-the-user.md#triage-implement-stage-1):
    numbered rows, lettered options, and keep as the default.
-3. **Cosmetic findings.** Offer the findings of COSMETIC severity as one batch question (keep all, skip all,
-   or go through them) instead of one by one.
-4. **Record each answer** the moment it is given, with the owner's words (short) as the reason:
-   `progress.py skip F-nnn --reason "<owner's words>" --by owner --workspace <workspace> --phase <phase>`, likewise
-   `defer`. Relay the owner's answer verbatim. `--by owner` is a claim you make; the tool cannot check it.
-5. **Preferences.** Ask what the owner wants fixed for the whole run: tools already preferred, scope limits (for example
-   no mass reformat), and extra work. Record each choice, and any blanket grant ("go with the recommendations" for a
-   stated kind of change), with `progress.py pref set <key> <value> --reason "<short reason>" --by owner --workspace
-   <workspace> --phase <phase>`. A key follows the [key format](state.md#skip-defer-and-preferences) and takes one
-   value. When the owner chooses no extras, record the key `extra.none` with value `none`, so the next session knows the
-   question was asked. Keep reasons short: they become table rows in the generated file. Also ask whether the agent may
-   push the theme branch and open a pull request, and record the answer as `ci.pr_by_agent` (`yes` or `no`); without
-   `yes` the recipe stops at a local branch ([ADR 0003](docs/architecture/adrs/0003-push-and-pr-policy.md)). Ask here,
-   too, for the keys most playbooks read: `ci.edits_authorised` (may build files and CI workflows change, and which),
-   `format.mass_reformat` (`no` forbids reformatting the tree), `layout.command_runner` (one root runner, or one per
-   component) and `tests.stack_dependent` (does `test` need a live local stack). When the AGT-01 finding says no
-   instruction file exists, ask `agents_md.create` too (`yes` or `no`): earlier themes write to that file
-   ([Stage 3, step 11](#stage-3-apply)). Every other key is listed, with its effect, in the Preconditions of the
-   playbook that reads it, and is asked in that theme's Stage 2. A key that is absent when a step needs it is asked
-   then, never assumed.
-6. **Placeholders the owner still owes** (a second reviewer, a security contact, a review date) are not Stage 1
+3. **Cosmetic findings.** Ask about the findings of COSMETIC severity in one batch, not one by one. Keep all is
+   the default; the owner may skip all or go through them.
+4. **Record each answer** at once, with the owner's words (short) as the reason: `progress.py skip F-nnn --reason
+   "<owner's words>" --by owner`, likewise `defer`. Relay the answer verbatim; the tool cannot check `--by owner`.
+5. **Preferences.** Ask which tools, scope limits (for example no mass reformat) and extra work the owner wants for
+   the whole run. Record each choice with `progress.py pref set <key> <value> --reason "<short reason>" --by owner`.
+   A blanket grant ("go with the recommendations" for a stated kind of change) is a choice too. Follow the
+   [preference rules](state.md#skip-defer-and-preferences); no extras is the key `extra.none`. Ask whether the
+   agent may push the theme branch and open a pull request: `ci.pr_by_agent`, `yes` or `no`. Without `yes` the
+   recipe stops at a local branch ([ADR 0003](docs/architecture/adrs/0003-push-and-pr-policy.md)). Ask here, too, the
+   [keys asked at triage](state.md#keys-asked-at-triage), `agents_md.create` among them. A key that is absent when a
+   step needs it is asked then, never assumed.
+6. **Baseline block.** Show once, in one numbered
+   [baseline block](../audit/prompts/talking-to-the-user.md#baseline-block-implement-stage-1), the practices of
+   `baseline.json` that `show` lists in `data.baseline.unanswered`. The default is apply all; the owner opts out by
+   number, with a reason. Never ask per item. Record each answer with `pref set baseline.<key> apply` or `skip`
+   ([baseline items](state.md#baseline-items)). No practice on the list: say "no baseline practices", ask nothing.
+7. **Placeholders the owner still owes** (a second reviewer, a security contact, a review date) are not Stage 1
    questions; raise each in the theme that needs it (Stage 2, step 6).
-7. **Render.** Run `progress.py render`, or pass `--render` to the last write. The STATE.md then matches the JSON.
-   Never hand-edit the generated STATE.md.
-8. **End of triage.** Send the owner the status report. There is nothing to commit, push or merge. The decisions
+8. **Render.** Run `progress.py render`, or pass `--render` to the last write. Never hand-edit the generated STATE.md.
+9. **End of triage.** Send the owner the status report. There is nothing to commit, push or merge. The decisions
    are in the workspace, and Stage 2 can start in this session or the next.
 
 A session must not propose a skipped finding, skip or defer on its own, edit the state JSON by hand, or
@@ -261,18 +257,14 @@ Goal: the owner knows what the next theme changes and approves a concrete change
    `progress.py theme Tn --status merged --pr N --merged-sha SHA --phase <phase>`. A theme whose pull request is
    still open blocks the themes that depend on it. Say so and stop, unless the owner agrees to branch from the
    unmerged theme branch. Then read [Stack on an unmerged theme](theme-checks.md#stack-on-an-unmerged-theme).
-   `progress.py` records a merge only with a pull request number. Ask the owner how to record any other merge.
 2. **Pick the next theme.** The first theme, in an order the diagram allows, that still has `queued` items its own
    playbooks work and whose predecessors are `merged`. A predecessor with nothing left for its own playbooks (no
    item, or every such item ended, skipped or deferred) counts as satisfied, and is not started. A playbook
    Precondition "Tn done or `partial`" means the same: every item Tn's own playbooks work has ended and its branch is
    merged. Items worked by another theme's playbook (see [Themes](#themes)) are left out of both tests.
 3. **Deferred and blocked items.** Remind the owner of the theme's `deferred` items; only the owner moves one back
-   (`progress.py undefer`). For each `blocked` item, in any theme, whose reason is now resolved (a lockfile the
-   blocker named has merged, an owner answer has come), move it back with `set-status F-nnn queued --note "..."`
-   (add `--by owner` when the owner's answer unblocked it) and work it in this theme's branch. When a playbook says
-   the fix lands with its blocker (the T1 `security` verb with T2's lockfile), work it in the blocker's branch
-   instead.
+   (`progress.py undefer`). Unblock each `blocked` item, in any theme, whose reason is now resolved, as the [state
+   contract](state.md#item-statuses) says. Work it in this theme's branch, or in its blocker's when a playbook says so.
 4. **Read the playbooks** the theme table names, in full, and every preference their Preconditions list. A
    preference that conflicts with a playbook step stops that step: ask.
 5. **Read the checks.** For each queued item, read its check in the check files (the playbook's "Checks resolved"
@@ -284,6 +276,7 @@ Goal: the owner knows what the next theme changes and approves a concrete change
    owner may want to skip. For a value only the owner has (a code owner, a security contact, a review date), ask
    in this order: (1) supply it; (2) the agent drafts one for this repository and the owner reviews it; (3) skip.
    Record a skip as a preference with value `none` and the owner's reason, so the question is not asked again.
+   Add [one item per file](#files-a-playbook-writes) the theme writes to the batch of "Inputs to ask".
 7. **Propose the change list** (files, commits, debt, what stays as it is) and wait for approval. Take the commits
    from each playbook's Commits section, in its order, and name the item each one serves. Record every
    answer at once: `pref set`, `skip` or `defer` with `--by owner` and the owner's words. Ask now every question
@@ -320,7 +313,8 @@ only what is specific to it.
    - **Base engine report.** Run `python3 audit/tools/engine.py <worktree> --out-dir <workspace>/engine/<theme>`,
      with the flags of the close run, and keep the `data.report` path. Never write it inside the target. See
      [Keep passing checks passing](theme-checks.md#keep-passing-checks-passing).
-4. **Per item**, in the playbook's order. An item is worked in one or more commits:
+4. **Per item**, in the playbook's order, in one or more commits. A `queued` baseline item follows its playbook step
+   even with no finding. A confirmed finding covering it drives the work ([how](state.md#work-a-baseline-item)):
    1. `progress.py set-status F-nnn in_progress --phase <phase>` before touching anything.
    2. Re-verify the finding with the check's own method.
    3. **Per commit**, for each commit of the playbook's [Commits](playbooks/README.md#anatomy) section that serves
@@ -342,20 +336,15 @@ only what is specific to it.
       `blocked` with `--reason`. A `partial` item has debt and a `done` one has none.
    6. **Check the integration branch**, as [Check the integration branch](theme-checks.md#check-the-integration-branch)
       says. A file in common with this theme stops it: ask the owner. Never rebase, never force-push.
-5. **Transitions.** Only `in_progress` ends. `partial` and `failed` go back to `in_progress` before they end again;
-   `blocked` goes back to `queued`. A note on an item that stays where it is: `set-status` to its own status with
-   `--note "..."`. An owner who decides to skip or defer an item already `in_progress`: set it `blocked` (reason: the
-   owner's decision), then `queued`, both with `--by owner`, then record the owner's `skip` or `defer`. The full table
-   is in the [state contract](state.md#item-statuses).
+5. **Transitions.** Only `in_progress` ends; `partial` and `failed` go back to `in_progress`, `blocked` to `queued`.
+   The [state contract](state.md#item-statuses) gives the table, notes, and the owner's skip of an `in_progress` item.
 6. **A check that passes with no item.** A playbook resolves checks the audit passed or the owner did not confirm.
-   Verify them like the rest, name them in the pull request body, and record nothing: the state has no item for
-   them.
+   Verify them like the rest and name them in the pull request body. Record nothing: the state has no item for them.
 7. **Continue on error.** Existing debt is counted, wired so it cannot grow, recorded on the item as `partial`, and
    left; the playbook's "Continue on error" section says how for its tools. A count that must go up, or a floor that
    must go down, needs the owner and is recorded as an exception (see `add-baselines-and-ratchet`).
-8. **Render after every set of changes.** Pass `--render` to the last `progress.py` write of a set (or run
-   `render`), so the generated STATE.md never lags the JSON; `show` warns while it does. The state files stay in
-   the workspace and are never committed.
+8. **Render after every set of changes.** Pass `--render` to the last `progress.py` write of a set, or run `render`.
+   Then STATE.md never lags the JSON; `show` warns while it does. State files stay in the workspace, never committed.
 9. **Owner choices on the way.** A new choice is recorded at once with `pref set ... --by owner` and the owner's
    words. Preferences from earlier sessions are already in the workspace; read them, never ask again.
 10. **Markdown and diagrams.** Lint every changed Markdown file with the repository's own linter, and validate
@@ -389,6 +378,20 @@ Each commit follows these rules:
   next. Reverting the wiring then leaves the config usable.
 - **Only this theme's change.** No unrelated fix rides along. Note it for the owner instead.
 
+### Files a playbook writes
+
+Each file a playbook writes follows this rule, unless its playbook names another rule for that file:
+
+1. **Missing:** create it from the best-practice template and the project's facts.
+2. **Existing:** check it against the template and the project. By default, complete it in place: add what is
+   missing and keep every owner line. A fuller rewrite reorders, rewords or merges sections. Show it as one whole
+   diff, and make it only when the owner accepts. Never delete a section, or text whose meaning would be lost,
+   without the owner's explicit yes for that section. Keep its text in the item's note.
+3. **One item per file** in the "Inputs to ask" batch: `create`, `complete in place` or `rewrite (diff attached)`.
+   The owner accepts, edits, refuses or guides it in their own words. Record the answer with `--by owner` and the
+   owner's words as `--reason`, as the [state contract](state.md#files-a-playbook-writes) says. With no owner
+   present, only `create` and `complete in place` run; a rewrite waits for the owner.
+
 ## Stage 4: Close the theme
 
 Goal: the theme's checks are re-checked, the gate is green or its failures are recorded, and the branch (and,
@@ -418,16 +421,16 @@ when allowed, the pull request) is ready for the owner.
    - Without `ci.pr_by_agent=yes`: stop at the local branch. Give the owner the branch name, the commits and a
      done report with the same three headings as the pull request body below, "How it was checked" included; the
      owner pushes it and opens the pull request. The theme stays `branch_open` until the next Stage 2 records it.
-   - With it: `git push -u origin <branch>` (never force), then open one pull request into the integration
-     branch, titled with a conventional type the repository allows. The body is a
-     [done report](../audit/prompts/talking-to-the-user.md#done-report-and-pull-request-description)
-     with its three headings. Under "What changed": items `done`, and items `partial` with their debt. Under
-     "How it was checked": each item's verification, the tests run before each commit, the engine re-check, and
-     the gate against its baseline, each with its command and result. Under "What was not
-     done": `failed` and `blocked` items with the reason, items the owner skipped, checks that pass with no item,
-     engine limits, and the checks not run for want of a tool. Then `progress.py theme Tn --status pr_open
-     --branch <branch> --pr N --phase <phase> --render`. `pr_open` needs the real number, so it comes after the
-     pull request exists.
+   - With it: `git push -u origin <branch>` (never force), then open one pull request into the integration branch,
+     titled with a conventional type the repository allows. The body is a
+     [done report](../audit/prompts/talking-to-the-user.md#done-report-and-pull-request-description) with its three
+     headings. Under "What changed": items `done`, and items `partial` with their debt. Add each applied baseline
+     item as a baseline practice, with its verification command and result. Under "How it was checked": each item's
+     verification, the tests run before each commit, the engine re-check, and the gate against its baseline, each
+     with its command and result. Under "What was not done": `failed` and `blocked` items with the reason, items the
+     owner skipped, checks that pass with no item, engine limits, and the checks not run for want of a tool. Then
+     `progress.py theme Tn --status pr_open --branch <branch> --pr N --phase <phase> --render`. `pr_open` needs the
+     real number, so it comes after the pull request exists.
 5. **Stop.** Remove the worktree (`git worktree remove <worktree>`; the branch stays), re-index, and stop.
    Never merge and never wait for the merge in the same session.
 
@@ -477,11 +480,7 @@ Goal: a second audit shows what the run changed, and the owner sees every skip, 
 
 | Tool | Call | Expected result | Fallback |
 |---|---|---|---|
-| `progress.py init` | Stage 0, step 6 | Exit 0; two state files beside the report; `data.items`, `data.not_queued` | Exit 1: a bad path, a report inside the target, or a state that exists (resume). Exit 2: the report is invalid or not final (back to the audit recipe). Never write the JSON by hand |
-| `progress.py adopt` | Stage 0, step 6 | Exit 0; the state and the reports copied into the workspace; `data.may_remove` | Exit 1: no state in the checkout, two states (pass `--label`), a missing report, or a workspace that holds the label. Exit 2: a report edited since `init`, or a state of another schema version; give the owner the message |
-| `progress.py show` | `show --workspace <workspace> [--json]` | Exit 0; counts, skips, preferences, themes; a warning if the view is stale | Exit 1: no state (Stage 0) or two states (pass `--label`). Exit 2: the state fails its schema; it was edited by hand, so tell the owner |
-| `progress.py set-status`, `skip`, `defer`, `pref`, `theme`, `accept-lost` | Stages 1-5 | Exit 0; one log entry; `--render` rewrites the view | Exit 1 names the refused move and the allowed ones: take an allowed path, never force it |
-| `progress.py render` | `render --workspace <workspace>` | Exit 0; STATE.md rewritten from the JSON | Exit 2: the JSON is invalid; it was edited by hand, so tell the owner |
+| `progress.py` | Stages 0-5: `init`, `adopt`, `show`, each write, `render` | Exit 0; each command's result is in [When `progress.py` refuses](state.md#when-progresspy-refuses) | Exit 1 or 2: do what that table says for the command. Never write the JSON by hand |
 | `check_drift.py` | Stage 0, step 5; Stage 3, step 2; Stage 4, step 1 | Exit 0 whatever it finds; `data.status`, `data.findings`, `data.dirty`, `data.report_changed` | Exit 1: a bad path or not a git repository. Exit 2: the report is invalid. Either way, re-verify every item by hand and say so |
 | `validate_report.py` | Stage 0, step 4 | Exit 0; `data.valid` true, `data.status` | Exit 2: back to the audit recipe |
 | `engine.py` | Stage 3, step 3; Stage 4, step 1 | Exit 0; a report under `--out-dir`, outside the target | Exit 1: fix the argument. Exit 3: the engine failed; verify with the playbook's own commands and say so |

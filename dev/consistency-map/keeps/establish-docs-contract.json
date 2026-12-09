@@ -74,10 +74,11 @@
     "check": "DOC-02",
     "home": {
       "path": "implement/playbooks/establish-docs-contract.md",
-      "quote": "Append the section at the end of the file, in the file's own heading style and numbering.",
+      "quote": "Append each section at the end of the file, in the file's own heading style and numbering.",
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
     },
     "move": "establish-docs-contract/row-4",
+    "note": "The row adds the form and plain-language headings DOC-02 reads and changes no owner line, so an existing guide moves from PARTIAL to PASS.",
     "status": "kept"
   },
   {
@@ -223,10 +224,21 @@
     "check": "DOC-03",
     "home": {
       "path": "implement/playbooks/establish-docs-contract.md",
-      "quote": "If an `artefacts/` (or `artifacts/`) directory exists, confirm it is ignored and that `git ls-files artefacts` prints nothing.",
+      "quote": "Confirm the directory is ignored and that `git ls-files` on it prints nothing but its `.gitkeep`.",
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
     },
     "move": "establish-docs-contract/row-9",
+    "status": "kept"
+  },
+  {
+    "check": "CON-03",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Both checks allow the tracked `.gitkeep`, because a `!` rule re-includes it.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-9",
+    "note": "The appended lines ignore every new file in artefacts/ and re-include only the .gitkeep, which CON-03 allows as tracked; the greenfield .gitignore template carries the same lines.",
     "status": "kept"
   },
   {
@@ -244,7 +256,7 @@
     "check": "DOC-03",
     "home": {
       "path": "implement/playbooks/establish-docs-contract.md",
-      "quote": "No scratch directory, or nothing tracked and the rule matches",
+      "quote": "the rule matches, and nothing is tracked there but its `.gitkeep`",
       "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/verification"
     },
     "move": "establish-docs-contract/row-10",
@@ -387,6 +399,60 @@
     "status": "kept"
   },
   {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Add the job to the gate's `needs` and to its result check, which passes on success or skipped only.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-14",
+    "note": "CI-04 reads whether a gating job's failure blocks the merge; the docs job joins the merge gate and the result check passes on success or skipped only.",
+    "status": "kept"
+  },
+  {
+    "check": "HYG-11",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Never rename the gate job: a rename silently un-requires it.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-14",
+    "note": "HYG-11 reads the job names in the required checks; the row edits the merge-gate job and never renames it.",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Put each pin in a manifest, such as the `devDependencies` of a root or tools `package.json`.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-15",
+    "note": "Item 4 pins the link checker as item 3 pins the docs tools; a copy of the greenfield script has no version to pin.",
+    "status": "kept"
+  },
+  {
+    "check": "CMD-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "It only reads, so it carries no fix flag.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-15",
+    "status": "kept"
+  },
+  {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Run the command in a CI job of its own, `docs-links`, with no `continue-on-error`.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-15",
+    "note": "CI-04 reads whether a gating job's failure blocks the merge; the docs-links job has no path filter, runs on every pull request, and joins the merge gate's needs and result check.",
+    "status": "kept"
+  },
+  {
     "check": "NAV-02",
     "move": "establish-docs-contract/row-16",
     "reason": "The move can only remove findings or add credit: the prose check copy's __main__ guard can make NAV-02 pass in a repository with no real entry point. The engine is to stop counting such a script; until then the false credit is accepted.",
@@ -456,5 +522,100 @@
     "move": "establish-docs-contract/row-19",
     "reason": "Not a real pair: DOC-05 reads the prose of the Markdown pages under docs/, never a CI workflow. The docs CI step cannot change the verdict.",
     "status": "accepted"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "The glossary follows the plain language rules of step 3, because `DOC-05` reads every page under `docs/`.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-21",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-01",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Add the page to `docs/README.md` in the same commit (step 2).",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-21",
+    "note": "DOC-01 passes on any Markdown file under docs/, so a new page can only keep it; the index row keeps docs/README.md linking every page, as the DOC-01 verification row asks.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-12",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Then append one line at the end of that section, in its own numbering.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-22",
+    "note": "The line only adds to the section AGT-12 reads; its heading and rules stay as written.",
+    "status": "kept"
+  },
+  {
+    "check": "AGT-10",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Keep the line a plain statement with no \"read ... first\", which `AGT-10` reads as a deferral.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-22",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-01",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "an existing index's diff only adds lines, unless the owner accepted a rewrite (`file.docs.readme.md=rewrite`)",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/verification"
+    },
+    "move": "establish-docs-contract/row-23",
+    "note": "DOC-01 passes on any Markdown file under docs/; a rewritten index stays in place and still links every page.",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-02",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "A rewritten style guide keeps a heading that holds \"Form follows content\" and one that holds \"Plain language\",",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "A rewritten ADR policy page or template adds no status, date or approval field",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "note": "The ADR index stays at its path and the engine run after the rewrite stops it on a lower DOC-04; no record the owner wrote is rewritten.",
+    "status": "kept"
+  },
+  {
+    "check": "DOC-05",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "Read the page's own check (Inputs 8) and `DOC-05`, which reads every page under",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "status": "kept"
+  },
+  {
+    "check": "NAV-04",
+    "home": {
+      "path": "implement/playbooks/establish-docs-contract.md",
+      "quote": "A `regressed` or `removed` row stops the rewrite: revert its commit, and the page stays as it was.",
+      "section": "implement/playbooks/establish-docs-contract.md#playbook-establish-docs-contract/steps/generic"
+    },
+    "move": "establish-docs-contract/row-23",
+    "note": "A rewritten overview stays under docs/architecture/, which NAV-04 reads.",
+    "status": "kept"
   }
 ]

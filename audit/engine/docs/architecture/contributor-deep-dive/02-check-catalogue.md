@@ -33,20 +33,22 @@
 | `EXEC` Execution determinism | 8 | 2 | 6 | — |
 | `TST` Tests | 5 | 2 | 2 | 1 |
 | `NAV` Navigation | 3 | 1 | 2 | — |
-| `SEC` Security hygiene | 3 | — | 3 | — |
-| **Total catalogued** | **62** | **17** | **42** | **2** |
+| `SEC` Security hygiene | 4 | — | 4 | — |
+| `HYG` Hygiene | 12 | 10 | 2 | — |
+| **Total catalogued** | **75** | **27** | **45** | **2** |
 
-Plus **14 informational checks** (`NAV-04`, `NAV-05`, `HYG-01`–`HYG-11`, `HYG-13`), reported and never scored.
-`HYG-12` is reserved for a planned release-provenance check; ruleset `2026-11-17.3` added `HYG-13`.
+Plus **2 informational checks** (`NAV-04`, `NAV-05`), reported and never scored. The hygiene checks (`HYG-01`–`HYG-11`,
+`HYG-13`) were informational too until ruleset `2026-12-04.6`, which scores each at severity COSMETIC. `HYG-12` is
+reserved for a planned release-provenance check; ruleset `2026-11-17.3` added `HYG-13`.
 
-Of the 62, `CON-04` is an emitter rather than a check, leaving **61 scoreable checks** in v1. (`CON-01` carried weight 0
+Of the 75, `CON-04` is an emitter rather than a check, leaving **74 scoreable checks** in v1. (`CON-01` carried weight 0
 until ruleset `2026-10-11.1`, because the engine did not read the artifact that the spec defines; it reads the
 prohibitions section now.)
 
 > [!NOTE]
-> The tier columns sum to 61, not 62: `CON-04` is an emitter with no tier. The variant research added `AGT-10`;
+> The tier columns sum to 74, not 75: `CON-04` is an emitter with no tier. The variant research added `AGT-10`;
 > v0.3.3 added `CI-05`, `EXEC-08` and `TOOL-07`; v0.3.4 added `AGT-12` and `DOC-05`; ruleset `2026-11-17.2` added
-> `AGT-13`.
+> `AGT-13`; ruleset `2026-12-03.1` added `SEC-04`.
 > Earlier revisions of this table carried per-group tier splits that disagreed with their own rows — `--list-checks`
 > is the executable truth, and a mismatch between it and this page is a defect in this page.
 
@@ -56,7 +58,7 @@ prohibitions section now.)
 
 | ID | Check | Tier | Sev | Evidence rule | Status |
 |---|---|---|---|---|---|
-| `IDX-01` | `codebase-memory-mcp` registered for this repository | A | BLOCKER | A project- or user-level MCP config names the server and the target path | Implemented |
+| `IDX-01` | `codebase-memory-mcp` registered for this repository | A | BLOCKER | A project-level MCP config names the server; a user-level or local-scope registration alone is `PARTIAL` | Implemented |
 | `IDX-02` | An index exists for this checkout | A | BLOCKER | The index store contains a project whose root path resolves to the target | Implemented |
 | `IDX-03` | Index freshness | C | DEGRADER | Indexed git SHA equals target `HEAD`; probe only | Implemented |
 
@@ -98,7 +100,7 @@ so no one has to infer it from a suspicious verdict.
 | ID | Check | Tier | Sev | Evidence rule | Status |
 |---|---|---|---|---|---|
 | `DOC-01` | `docs/` exists | A | DEGRADER | Directory present with at least one markdown file | Implemented |
-| `DOC-02` | `docs/STYLE_GUIDE.md` exists | A | DEGRADER | File present; `AGT-03` must reference it | Implemented |
+| `DOC-02` | `docs/STYLE_GUIDE.md` exists | A | DEGRADER | File present and named by the instruction file; it holds a plain-language and a form section, each by heading or by link | Implemented |
 | `DOC-03` | `artefacts/` exists and is ignored | B | DEGRADER | Directory present and matched by an ignore rule; contents not tracked | Implemented |
 | `DOC-04` | ADR directory and index | A | COSMETIC | An ADR directory exists with an index listing its files | Implemented |
 | `DOC-05` | Docs are readable | B | COSMETIC | The prose under `docs/`: at most 10% of sentences over 25 words (20 in a numbered step), at most 1 vague word per 1,000 words, and a Mermaid block on each explanation or tutorial page ⇒ `PASS`; over 25% long ⇒ `FAIL`; else `PARTIAL`; under 10 sentences, or under 20% common English function words ⇒ `UNKNOWN` | Implemented |
@@ -124,7 +126,7 @@ so no one has to infer it from a suspicious verdict.
 | `TOOL-02` | Linter configured | B | DEGRADER | A linter config file and a resolvable read-only verb | Implemented |
 | `TOOL-03` | Type checker configured | A | DEGRADER | Language-appropriate strict configuration (`tsconfig`, `mypy`/`pyright`, `global.json` nullable settings, etc.) | Implemented |
 | `TOOL-04` | Dependency / security scan verb | A | DEGRADER | A resolvable verb performing a dependency-audit check, and a CI step that runs one | Implemented |
-| `TOOL-05` | Local hook chain active | B | DEGRADER | Hook manager configured and wired (`core.hooksPath`, `.pre-commit-config.yaml`, `lefthook.yml`) | Implemented |
+| `TOOL-05` | Local hook chain active | B | DEGRADER | Hook manager configured and wired (`core.hooksPath`, `.pre-commit-config.yaml`, `lefthook.yml`), and a wired hook runs a check, not only an echo, an exit or a branch read | Implemented |
 | `TOOL-06` | Commit convention enforced | A | COSMETIC | A commit-message rule runs in a local `commit-msg` stage and in CI | Implemented |
 | `TOOL-07` | Local guard against commits to a protected branch | B | COSMETIC | A wired `pre-commit` or `commit-msg` hook refuses a commit on each branch the declared rules protect | Implemented |
 
@@ -148,7 +150,7 @@ so no one has to infer it from a suspicious verdict.
 | `BASE-01` | Baseline artifact exists | A | DEGRADER | A committed baseline or suppression file, or an equivalent documented mechanism | Implemented |
 | `BASE-02` | Current violation counts measured | B | DEGRADER | The audit counts violations with the repository's own configured tooling where possible, and records the method used | Implemented |
 | `BASE-03` | No-new-violations mechanism | B | DEGRADER | A committed ratchet — violation budget, suppression count, or comparison step | Implemented |
-| `BASE-04` | Coverage floor configured | A | DEGRADER | A coverage threshold exists in test-runner configuration, any `package.json`, or a JaCoCo floor in a Gradle or Maven build | Implemented |
+| `BASE-04` | Coverage floor configured | A | DEGRADER | A coverage threshold other than zero, outside comments, exists in test-runner configuration, any `package.json`, or a JaCoCo floor in a Gradle or Maven build | Implemented |
 
 ---
 
@@ -215,25 +217,29 @@ pattern is *named* when it stands in a code span of the section. The audit also 
 | `SEC-01` | `.env` untracked and ignored | B | BLOCKER | No tracked `.env`, and ignore rules cover `.env` shapes | Implemented |
 | `SEC-02` | No key-shaped strings in tracked files | B | BLOCKER | Pattern scan of tracked text files for credential shapes; matches reported by path and line only. A keyword such as `token` counts only when it is assigned a literal, not a name, an expression or a reference to the environment or a secret store. A literal or `Bearer` token that names itself a sentinel, and a badge URL, do not count; a properties or env-style file counts a short value | Implemented |
 | `SEC-03` | Ignore patterns cover secret shapes | B | DEGRADER | Ignore rules include key, certificate, and credential extensions | Implemented |
+| `SEC-04` | Secret scanner wired in a hook or CI | B | DEGRADER | A line of a hook-manager file, a `.husky/` or `.githooks/` hook, or a CI file runs a known secret scanner, by name, through lint-staged or through a runner target | Implemented |
 
 ---
 
-## 14. Informational Checks (Reported, Never Scored)
+## 14. `HYG` — Hygiene
 
-| ID | Check | Tier | Evidence rule | Status |
-|---|---|---|---|---|
-| `HYG-01` | README present and non-placeholder | A | Present, non-placeholder | Implemented |
-| `HYG-02` | CODEOWNERS present | A | Present; paths noted for consistency against the draft deny list | Implemented |
-| `HYG-03` | Pull-request template present | A | Present | Implemented |
-| `HYG-04` | Issue templates present | A | At least one present | Implemented |
-| `HYG-05` | CONTRIBUTING present | A | Present | Implemented |
-| `HYG-06` | SECURITY present | A | Present | Implemented |
-| `HYG-07` | CHANGELOG present and recent | A | Present and dated recently | Implemented |
-| `HYG-08` | Release process documented | A | A release document exists | Implemented |
-| `HYG-09` | Dependency update automation configured | A | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |
-| `HYG-10` | License present | A | A license file exists | Implemented |
-| `HYG-11` | Branch protection declared as code | B | Protection declared by configuration-as-code where the provider allows (ruleset files, the Settings app, Terraform), plus a source-branch check for a two-branch model | Implemented |
-| `HYG-13` | Contributing rules written | B | The `CONTRIBUTING*` documents `HYG-05` finds point to the setup command (a link to `README.md` or `AGENTS.md`, or a named setup command), name the gate command with a paragraph saying CI runs the same, and name branches, commits and pull requests; one or two of the three is `PARTIAL`, none `FAIL`, no document `UNKNOWN` | Implemented |
+Scored since ruleset `2026-12-04.6`, each at severity COSMETIC; the rubric,
+[`13-repository-hygiene.md`](../../../../checks/13-repository-hygiene.md), gives each check's reason.
+
+| ID | Check | Tier | Sev | Evidence rule | Status |
+|---|---|---|---|---|---|
+| `HYG-01` | README present and non-placeholder | A | COSMETIC | Present, non-placeholder | Implemented |
+| `HYG-02` | CODEOWNERS present | A | COSMETIC | Present; paths noted for consistency against the draft deny list | Implemented |
+| `HYG-03` | Pull-request template present | A | COSMETIC | Present | Implemented |
+| `HYG-04` | Issue templates present | A | COSMETIC | At least one present | Implemented |
+| `HYG-05` | CONTRIBUTING present | A | COSMETIC | Present | Implemented |
+| `HYG-06` | SECURITY present | A | COSMETIC | Present, and free of placeholder text such as `TODO(owner)` or `<your-email>` | Implemented |
+| `HYG-07` | CHANGELOG present and recent | A | COSMETIC | Present and dated recently | Implemented |
+| `HYG-08` | Release process documented | A | COSMETIC | A release document exists and holds numbered release steps, a versioning rule and who releases | Implemented |
+| `HYG-09` | Dependency update automation configured | A | COSMETIC | Dependabot or Renovate configured, an entry for each detected ecosystem, and no `target-branch` beside `ignore` or `groups` | Implemented |
+| `HYG-10` | License present | A | COSMETIC | A license file exists; with none, a root README line that leaves the licence to the owner ("Choose a license") is `UNKNOWN`, not `FAIL` | Implemented |
+| `HYG-11` | Branch protection declared as code | B | COSMETIC | Protection declared by configuration-as-code where the provider allows (ruleset files, the Settings app, Terraform), plus a source-branch check for a two-branch model | Implemented |
+| `HYG-13` | Contributing rules written | B | COSMETIC | The `CONTRIBUTING*` documents `HYG-05` finds point to the setup command (a link to `README.md` or `AGENTS.md`, or a named setup command), name the gate command with a paragraph saying CI runs the same, and name branches, commits and pull requests; one or two of the three is `PARTIAL`, none `FAIL`, no document `UNKNOWN` | Implemented |
 
 ---
 

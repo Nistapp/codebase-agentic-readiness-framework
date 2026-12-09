@@ -45,6 +45,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/.markdownlint-cli2.yaml",
+    "intent": "The Markdown lint rules and ignore list that the docs:lint script and the markdown job of the CI workflow read; no check reads it.",
+    "origin": {
+      "path": "greenfield/templates/.markdownlint-cli2.yaml"
+    },
+    "to": [
+      ".markdownlint-cli2.yaml"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/.nvmrc",
     "intent": "Pins the Node version for EXEC-01.",
     "origin": {
@@ -52,6 +66,20 @@
     },
     "to": [
       ".nvmrc"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/.secretlintrc.json",
+    "intent": "The secretlint rules (the recommended preset) that the pre-commit hook and the secrets script use.",
+    "origin": {
+      "path": "greenfield/templates/.secretlintrc.json"
+    },
+    "to": [
+      ".secretlintrc.json"
     ]
   },
   {
@@ -157,6 +185,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/_typos.toml",
+    "intent": "The typos config (the excluded generated files and the word list) that the spell script and the blocking spell job of the CI workflow read; no check reads it.",
+    "origin": {
+      "path": "greenfield/templates/_typos.toml"
+    },
+    "to": [
+      "_typos.toml"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/biome.json",
     "intent": "The formatter and linter config for TOOL-01 and TOOL-02, and the counting config BASE-01 to BASE-03 read.",
     "origin": {
@@ -204,6 +246,20 @@
     },
     "to": [
       "src/core/index.ts"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/core/index.test.ts",
+    "intent": "The seed test on purpose, for TST-01, TST-03 and TST-04: it covers the seed code so the BASE-04 coverage thresholds hold from the first commit.",
+    "origin": {
+      "path": "greenfield/templates/core/index.test.ts"
+    },
+    "to": [
+      "src/core/index.test.ts"
     ]
   },
   {
@@ -408,12 +464,68 @@
       "file"
     ],
     "id": "greenfield/github/dependabot.yml",
-    "intent": "Dependency update automation for HYG-09; CI-05 lints it with the workflows.",
+    "intent": "Dependency update automation for HYG-09: weekly, minor and patch grouped, a 7-day cooldown and an open-PR limit for each ecosystem, with no target-branch beside the groups; CI-05 lints it with the workflows.",
     "origin": {
       "path": "greenfield/templates/github/dependabot.yml"
     },
     "to": [
       ".github/dependabot.yml"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/github/rulesets/dev-protection.json",
+    "intent": "The dev branch ruleset HYG-11, AGT-09 and TOOL-07 read as declared branch rules; written, never applied.",
+    "origin": {
+      "path": "greenfield/templates/github/rulesets/dev-protection.json"
+    },
+    "to": [
+      ".github/rulesets/dev-protection.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/github/rulesets/main-protection.json",
+    "intent": "The main branch ruleset HYG-11, AGT-09 and TOOL-07 read as declared branch rules; written, never applied.",
+    "origin": {
+      "path": "greenfield/templates/github/rulesets/main-protection.json"
+    },
+    "to": [
+      ".github/rulesets/main-protection.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/github/workflow-lint/.python-version",
+    "intent": "The Python version that the CI workflow's setup-python step reads for the zizmor install; EXEC-01 reads it as the pin of the Python that requirements.txt brings in.",
+    "origin": {
+      "path": "greenfield/templates/github/workflow-lint/.python-version"
+    },
+    "to": [
+      ".github/workflow-lint/.python-version"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/github/workflow-lint/requirements.txt",
+    "intent": "The zizmor pin that the blocking zizmor step of the CI workflow installs and Dependabot's pip entry watches; EXEC-08 reads it as a manifest.",
+    "origin": {
+      "path": "greenfield/templates/github/workflow-lint/requirements.txt"
+    },
+    "to": [
+      ".github/workflow-lint/requirements.txt"
     ]
   },
   {
@@ -531,6 +643,20 @@
     "content": [
       "file"
     ],
+    "id": "greenfield/mcp.json",
+    "intent": "The project-level MCP config that IDX-01 reads for the codebase-memory-mcp entry, also under --no-user-config.",
+    "origin": {
+      "path": "greenfield/templates/mcp.json"
+    },
+    "to": [
+      ".mcp.json"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
     "id": "greenfield/package.json",
     "intent": "The runner manifest that defines the seven verbs for CMD-01 to CMD-04 and the checks that resolve them.",
     "origin": {
@@ -565,6 +691,62 @@
     },
     "to": [
       "scripts/docs-prose.test.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-links.mjs",
+    "intent": "The blocking check of relative links and anchors in Markdown, offline, that the docs job of the CI workflow runs.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-links.mjs"
+    },
+    "to": [
+      "scripts/docs-links.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-links.test.mjs",
+    "intent": "A test file on purpose, for TST-01 and TST-03.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-links.test.mjs"
+    },
+    "to": [
+      "scripts/docs-links.test.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-mermaid.mjs",
+    "intent": "The blocking render check of the Mermaid blocks in Markdown, with the pinned Mermaid CLI, that npm run check and the markdown job of the CI workflow run.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-mermaid.mjs"
+    },
+    "to": [
+      "scripts/docs-mermaid.mjs"
+    ]
+  },
+  {
+    "action": "create",
+    "content": [
+      "file"
+    ],
+    "id": "greenfield/scripts/docs-mermaid.test.mjs",
+    "intent": "A test file on purpose, for TST-01 and TST-03.",
+    "origin": {
+      "path": "greenfield/templates/scripts/docs-mermaid.test.mjs"
+    },
+    "to": [
+      "scripts/docs-mermaid.test.mjs"
     ]
   },
   {

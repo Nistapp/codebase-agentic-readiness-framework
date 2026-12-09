@@ -338,5 +338,105 @@
     },
     "move": "add-ci-parity/row-12",
     "status": "kept"
+  },
+  {
+    "check": "CI-02",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "Add a runner target named `secrets` (`make secrets`, `npm run secrets`, a Taskfile task) when no local command runs the scanner.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-13",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "It writes no version: \"`EXEC-08` Tool versions visible to dependency automation\" reads a runner file for a literal one.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-13",
+    "status": "kept"
+  },
+  {
+    "check": "SEC-02",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "gitleaks reads the baseline file `.gitleaksignore` at the root, so only a new hit fails.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-13",
+    "note": "A rubric target: the target names no key-shaped string, so SEC-02's verdict cannot fall; the scan guards it against a new hit.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-02",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "One `run:` line calls the target, in a job the merge gate's `needs` lists (step 5).",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "status": "kept"
+  },
+  {
+    "check": "CI-03",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "Every CI command must exist locally; a CI-only step (an image scan, a deploy) is named so (`CI-only: ...`) and listed in the CI doc.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "note": "The step calls the secrets target of row 13, a local command, so it is not CI-only.",
+    "status": "kept"
+  },
+  {
+    "check": "CI-04",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "No `continue-on-error`, no `|| true`.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "No version literal in the workflow, and no third-party scanner action.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "status": "kept"
+  },
+  {
+    "check": "SEC-02",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "It guards \"`SEC-02` No key-shaped strings in tracked files\" against a new hit.",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "note": "A rubric target: the workflow line names no key-shaped string, so SEC-02's verdict cannot fall; the blocking step fails the merge gate on a new hit.",
+    "status": "kept"
+  },
+  {
+    "check": "SEC-04",
+    "move": "add-ci-parity/row-13",
+    "reason": "The move can only add credit: a runner target that runs the scanner moves SEC-04 from FAIL to PARTIAL until a hook or CI line calls it, and no target the move writes can lower a verdict.",
+    "status": "accepted"
+  },
+  {
+    "check": "SEC-04",
+    "home": {
+      "path": "implement/playbooks/add-ci-parity.md",
+      "quote": "It also passes \"`SEC-04` Secret scanner wired in a hook or CI\".",
+      "section": "implement/playbooks/add-ci-parity.md#playbook-add-ci-parity/steps/generic"
+    },
+    "move": "add-ci-parity/row-14",
+    "note": "A rubric target: SEC-04 follows the CI line through the secrets target to the scanner, so the step raises its verdict to PASS.",
+    "status": "kept"
   }
 ]

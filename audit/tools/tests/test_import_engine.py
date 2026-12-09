@@ -475,7 +475,7 @@ class ImportChecksTests(ImportCase):
         self.assertEqual(data["by_verdict"], {"FAIL": 2, "NOT_APPLICABLE": 1, "PARTIAL": 1, "PASS": 1, "UNKNOWN": 1})
         self.assertEqual(list(data["by_verdict"]), sorted(data["by_verdict"]))
         self.assertEqual((data["findings_imported"], data["findings"], data["findings_pending"]), (3, 3, 3))
-        self.assertEqual((data["checks_recorded"], data["checks_expected"]), (6, 78))
+        self.assertEqual((data["checks_recorded"], data["checks_expected"]), (6, 79))
         self.assertEqual(data["evidence_not_carried"], 1)
         self.assertEqual(
             envelope["warnings"],
@@ -724,16 +724,30 @@ class ImportUnattestedTests(ImportCase):
         document = read_json(self.imported(er.report(self.target, [er.check("TOOL-02")]))[0])
         self.assertIn("TOOL-01", rb.missing_checks(document)["TOOL"])
 
+    def test_whether_a_check_is_scored_comes_from_the_catalogue_not_the_engines_report(self) -> None:
+        """An engine of an older ruleset says a check is not scored that the catalogue now scores: the draft scores it."""
+        self.assertTrue(er.CATALOGUE["HYG-01"]["scored"])
+        draft, envelope = self.imported(
+            er.report(self.target, [er.check("HYG-01", "FAIL", scored=False), er.check("TOOL-02")])
+        )
+        document = read_json(draft)
+        hyg_01 = next(c for c in document["checks"] if c["id"] == "HYG-01")
+        self.assertEqual((hyg_01["scored"], hyg_01["verdict"]), (True, "FAIL"))
+        self.assertEqual(vr.validate_document(document).errors, [])
+        self.assertEqual(document["summary"], _summary.compute_summary(document))
+        self.assertFalse([w for w in envelope["warnings"] if w.startswith("HYG-01")], envelope["warnings"])
+
 
 #: What the adapter says on importing each raw report: the engine's score and the report's differ because the report
 #: counts CON-01, which the engine's ruleset (before `2026-10-11.1`) had blocked, and CI-05, EXEC-08, TOOL-07,
-#: AGT-12, AGT-13 and DOC-05, which it did not have. HYG-13 is newer too, but it is informational and not scored.
+#: AGT-12, AGT-13, DOC-05, SEC-04 and HYG-13, which it did not have, and the other hygiene checks (HYG), which the
+#: catalogue scores since ruleset `2026-12-04.6` and the engine's ruleset did not.
 BLOCKED_CON_01 = (
     "CON-01: the engine's ruleset did not evaluate it, so it is recorded as UNKNOWN and is scored as the catalogue "
     "scores it"
 )
 #: The raw reports come from ruleset `2026-09-28.13`, older than `CI-05`, `EXEC-08`, `TOOL-07`, `AGT-12`, `AGT-13`,
-#: `DOC-05` and `HYG-13` (`since_ruleset` in the catalogue), so the adapter records each as UNKNOWN and says so. The
+#: `DOC-05`, `SEC-04` and `HYG-13` (`since_ruleset` in the catalogue), so the adapter records each as UNKNOWN and says so. The
 #: scored ones count in the report's score and not in the engine's.
 NEWER_CI_05 = (
     "CI-05: the engine's ruleset 2026-09-28.13 is older than the check (2026-11-09.1), so it is recorded as "
@@ -759,15 +773,19 @@ NEWER_DOC_05 = (
     "DOC-05: the engine's ruleset 2026-09-28.13 is older than the check (2026-11-10.2), so it is recorded as "
     "UNKNOWN; scan again with a newer engine"
 )
+NEWER_SEC_04 = (
+    "SEC-04: the engine's ruleset 2026-09-28.13 is older than the check (2026-12-03.1), so it is recorded as "
+    "UNKNOWN; scan again with a newer engine"
+)
 NEWER_HYG_13 = (
     "HYG-13: the engine's ruleset 2026-09-28.13 is older than the check (2026-11-17.3), so it is recorded as "
     "UNKNOWN; scan again with a newer engine"
 )
 #: The checks newer than the raw reports' ruleset, in catalogue order.
-NEWER_CHECKS = ("AGT-12", "AGT-13", "DOC-05", "TOOL-07", "CI-05", "EXEC-08", "HYG-13")
+NEWER_CHECKS = ("AGT-12", "AGT-13", "DOC-05", "TOOL-07", "CI-05", "EXEC-08", "SEC-04", "HYG-13")
 PAIRS = {
     "agentic-tdd": [
-        "the engine's phase-1 score is 0.7311 and the report's is 0.6692; the report's follows "
+        "the engine's phase-1 score is 0.7311 and the report's is 0.6319; the report's follows "
         "spec/readiness-summary.md and is the one kept",
         "IDX-02: the evidence path '/home/kc/.cache/codebase-memory-mcp' is not carried: "
         "the path is absolute, so it is outside the repository",
@@ -778,10 +796,11 @@ PAIRS = {
         NEWER_TOOL_07,
         NEWER_CI_05,
         NEWER_EXEC_08,
+        NEWER_SEC_04,
         NEWER_HYG_13,
     ],
     "digital-assistant-sdk": [
-        "the engine's phase-1 score is 0.6513 and the report's is 0.5962; the report's follows "
+        "the engine's phase-1 score is 0.6513 and the report's is 0.566; the report's follows "
         "spec/readiness-summary.md and is the one kept",
         BLOCKED_CON_01,
         NEWER_AGT_12,
@@ -790,10 +809,11 @@ PAIRS = {
         NEWER_TOOL_07,
         NEWER_CI_05,
         NEWER_EXEC_08,
+        NEWER_SEC_04,
         NEWER_HYG_13,
     ],
     "digital-assistant-server": [
-        "the engine's phase-1 score is 0.4244 and the report's is 0.3885; the report's follows "
+        "the engine's phase-1 score is 0.4244 and the report's is 0.3715; the report's follows "
         "spec/readiness-summary.md and is the one kept",
         BLOCKED_CON_01,
         NEWER_AGT_12,
@@ -802,6 +822,7 @@ PAIRS = {
         NEWER_TOOL_07,
         NEWER_CI_05,
         NEWER_EXEC_08,
+        NEWER_SEC_04,
         NEWER_HYG_13,
     ],
 }
@@ -890,7 +911,7 @@ class GoldenPairTests(ImportCase):
                     {c["id"]: (c["verdict"], c["engine_verdict"]) for c in document["checks"] if "engine_verdict" in c},
                     {c["id"]: (c["verdict"], c["verdict"]) for c in engine["checks"]},
                 )
-                # CI-05, EXEC-08, TOOL-07, AGT-12, AGT-13, DOC-05 and HYG-13 are newer than the engine's ruleset:
+                # CI-05, EXEC-08, TOOL-07, AGT-12, AGT-13, DOC-05, SEC-04 and HYG-13 are newer than the engine's ruleset:
                 # recorded as UNKNOWN, with no verdict of the engine's.
                 newer = [c for c in document["checks"] if c["id"] in NEWER_CHECKS]
                 self.assertEqual(
@@ -898,8 +919,9 @@ class GoldenPairTests(ImportCase):
                     [(check, "UNKNOWN", False) for check in NEWER_CHECKS],
                 )
                 self.assertEqual([f["check"] for f in document["findings"]], [f["check"] for f in engine["findings"]])
-                # The engine's ruleset had blocked CON-01 and left it out of its score; the report counts it, as the
-                # catalogue does. With it left out again, the report's score is the engine's.
+                # The engine's ruleset had blocked CON-01 and left it out of its score, and marked each check it did
+                # not score (HYG before ruleset 2026-12-04.6) scored false; the report counts all of them, as the
+                # catalogue does. With them and the newer checks left out again, the report's score is the engine's.
                 con_01 = next(c for c in document["checks"] if c["id"] == "CON-01")
                 self.assertEqual(
                     (con_01["scored"], con_01["verdict"], con_01["summary"]),
@@ -909,6 +931,10 @@ class GoldenPairTests(ImportCase):
                 con_01["scored"] = False
                 for check in newer:
                     check["scored"] = False
+                engine_unscored = {c["id"] for c in engine["checks"] if c["scored"] is False}
+                for check in document["checks"]:
+                    if check["id"] in engine_unscored:
+                        check["scored"] = False
                 self.assertEqual(_summary.compute_summary(document)["phase1_score"], engine["summary"]["phase1_score"])
                 self.assertEqual({c["method"] for c in document["checks"]}, {"automated"})
                 self.assertEqual({f["disposition"] for f in document["findings"]}, {"pending"})
@@ -987,7 +1013,7 @@ class GoldenPairTests(ImportCase):
         code, envelope, _ = self.finalise(draft)
         self.assertEqual(code, 0, envelope)
         final = read_json(envelope["data"]["report"])
-        self.assertEqual((final["status"], len(final["checks"]), vr.validate_document(final).errors), ("final", 78, []))
+        self.assertEqual((final["status"], len(final["checks"]), vr.validate_document(final).errors), ("final", 79, []))
         self.assertTrue(Path(envelope["data"]["markdown"]).read_text(encoding="utf-8"))
 
 

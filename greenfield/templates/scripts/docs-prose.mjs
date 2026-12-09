@@ -5,15 +5,29 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /**
- * Warn-only prose check for Markdown. It applies three plain-language rules and prints each finding
- * as `path:line: CODE severity: message`. It never fails on what it finds: the exit code is 0.
+ * Prose check for Markdown. It applies three plain-language rules and prints each finding as
+ * `path:line: CODE severity: message`. By default it only advises: the exit code is 0. With a
+ * limit it is a ratchet: it fails when the count rises above the limit.
  * The rules live in `docs/COMMUNICATION_RULES.md`: plain language in section 2, diagrams in
  * section 3. `docs/STYLE_GUIDE.md` sections 8 and 9 link there and add the docs-only parts.
  *
- *   node scripts/docs-prose.mjs [--min-severity notice|warning] [--quiet] [FILE...]
+ *   node scripts/docs-prose.mjs [--min-severity notice|warning] [--quiet] [--max-issues N]
+ *                               [--ratchet] [FILE...]
  *
- * With no file it reads every `.md` file under the working directory, except `node_modules/`,
- * `dist/`, `coverage/` and `.git/`.
+ * With no file it reads every `.md` file under the working directory, except the folders in
+ * `SKIPPED_DIRS` (`.git/` and the folders that `.gitignore` keeps out of git, such as
+ * `node_modules/` and `artefacts/`), and the root `CHANGELOG.md`: release-please writes it from
+ * the commit subjects, so fix its prose in the commit, not in the file.
+ *
+ * Exit codes:
+ *   0  advisory (no limit), or the count is at or below the limit.
+ *   1  more issues are shown than the limit allows (`--max-issues N`, or `--ratchet`).
+ *   2  a bad `--max-issues` value, or a fault in the script.
+ *
+ * `--ratchet` counts warnings only (`--min-severity warning`) against `WARNING_LIMIT`, so notices
+ * stay advice: a sentence of 26 to 40 words is often the clearest one. `npm run docs:prose:ratchet`
+ * runs it, in `npm run check` and in CI. The limit lives here, not in `package.json`, so a
+ * readiness audit does not read it as the lint budget of the code.
  *
  * Rules:
  *   PL001  a sentence has more than 25 words (a notice), more than 40 words (a warning), or a
@@ -56,7 +70,27 @@ export const VAGUE = [
 // Directories whose pages must carry a diagram. Index pages (README.md) are exempt.
 export const DIAGRAM_DIRS = ['docs/explanation/', 'docs/tutorials/'];
 
-export const SKIPPED_DIRS = ['node_modules', 'dist', 'coverage', '.git'];
+// The folders `.gitignore` keeps out of git, and `.git`. CI never sees their Markdown, so a local
+// `npm run check` must not count it either: scratch notes in `artefacts/` must not fail the gate.
+export const SKIPPED_DIRS = [
+  '.git',
+  'node_modules',
+  'dist',
+  'dist-test',
+  'coverage',
+  '.agentic-tdd',
+  'artefacts',
+  'artifacts',
+  '.idea',
+];
+
+// Files read only when named: release-please writes the changelog from the commit subjects.
+export const SKIPPED_FILES = ['CHANGELOG.md'];
+
+// The ratchet's limit: the count of warnings in this repository's Markdown when the limit was
+// set. It only goes down. When you fix a warning, lower it in the same change; never raise it.
+// The scaffold starts with 0: keep it there.
+export const WARNING_LIMIT = 0;
 
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const VAGUE_RE = new RegExp(
@@ -258,7 +292,8 @@ export function checkText(filePath, content) {
 }
 
 /**
- * Every `.md` file under `root`, as sorted POSIX paths relative to `root`. It skips `SKIPPED_DIRS`.
+ * Every `.md` file under `root`, as sorted POSIX paths relative to `root`. It skips `SKIPPED_DIRS`
+ * at any depth and `SKIPPED_FILES` at the root.
  *
  * @param {string} root
  * @returns {string[]}
@@ -276,7 +311,7 @@ export function collectMarkdownFiles(root) {
       const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRS.includes(entry.name)) walk(child);
-      } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      } else if (entry.isFile() && entry.name.endsWith('.md') && !SKIPPED_FILES.includes(child)) {
         found.push(child);
       }
     }
@@ -305,44 +340,84 @@ function errorMessage(err) {
 }
 
 /**
- * Split the arguments into options and files. A bad option is reported on stderr and ignored: the
- * check never fails.
- *
- * @param {string[]} argv
+ * @typedef {{ files: string[], quiet: boolean, minSeverity: string,
+ *   maxIssues: number | null, ratchet: boolean }} Options
  */
-function parseArgs(argv) {
-  const files = [];
-  let quiet = false;
-  let minSeverity = NOTICE;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--quiet' || arg === '-q') {
-      quiet = true;
-    } else if (arg === '--min-severity' || arg.startsWith('--min-severity=')) {
-      const value = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : argv[++i];
-      if (SEVERITIES.includes(value)) {
-        minSeverity = value;
-      } else {
-        console.error(`docs-prose: ignoring bad --min-severity '${value}' (use notice or warning)`);
-      }
-    } else if (arg.startsWith('--')) {
-      console.error(`docs-prose: ignoring unknown option '${arg}'`);
-    } else {
-      files.push(arg);
-    }
+
+// The options that take a value, as `--name value` or `--name=value`.
+const VALUED = ['--min-severity', '--max-issues'];
+
+/**
+ * Set a valued option. A bad `--min-severity` is reported on stderr and ignored. A bad
+ * `--max-issues` sets NaN, which `main` turns into exit 2: a limit it cannot read must not pass.
+ *
+ * @param {Options} options
+ * @param {string} name
+ * @param {string | undefined} given
+ */
+function setOption(options, name, given) {
+  if (name === '--max-issues') {
+    options.maxIssues = /^\d+$/.test(given ?? '') ? Number(given) : Number.NaN;
+  } else if (given !== undefined && SEVERITIES.includes(given)) {
+    options.minSeverity = given;
+  } else {
+    console.error(`docs-prose: ignoring bad --min-severity '${given}' (use notice or warning)`);
   }
-  return { files, quiet, minSeverity };
 }
 
 /**
- * Entry point. It prints the findings and the summary, and returns 0 whatever it finds.
+ * Split the arguments into options and files. An unknown option is reported on stderr and
+ * ignored. `--ratchet` sets the minimum severity to `warning` and the limit to `WARNING_LIMIT`,
+ * whatever the other options say.
+ *
+ * @param {string[]} argv
+ * @returns {Options}
+ */
+export function parseArgs(argv) {
+  /** @type {Options} */
+  const options = {
+    files: [],
+    quiet: false,
+    minSeverity: NOTICE,
+    maxIssues: null,
+    ratchet: false,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const name = arg.split('=')[0];
+    if (VALUED.includes(name)) {
+      setOption(options, name, arg.includes('=') ? arg.slice(name.length + 1) : argv[++i]);
+    } else if (arg === '--quiet' || arg === '-q') {
+      options.quiet = true;
+    } else if (arg === '--ratchet') {
+      options.ratchet = true;
+    } else if (arg.startsWith('--')) {
+      console.error(`docs-prose: ignoring unknown option '${arg}'`);
+    } else {
+      options.files.push(arg);
+    }
+  }
+  if (options.ratchet) {
+    options.minSeverity = WARNING;
+    options.maxIssues = WARNING_LIMIT;
+  }
+  return options;
+}
+
+/**
+ * Entry point. It prints the findings and the summary. It returns 0, or 1 when more issues are
+ * shown than the limit allows, or 2 for a bad `--max-issues` value.
  *
  * @param {string[]} [argv]
  * @param {string} [cwd]
  * @returns {number}
  */
 export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
-  const { files: given, quiet, minSeverity } = parseArgs(argv);
+  const { files: given, quiet, minSeverity, maxIssues, ratchet } = parseArgs(argv);
+  if (Number.isNaN(maxIssues)) {
+    console.error('docs-prose: --max-issues needs a whole number, 0 or more');
+    return 2;
+  }
   const files = given.length > 0 ? given : collectMarkdownFiles(cwd);
   const shown = SEVERITIES.slice(SEVERITIES.indexOf(minSeverity));
   const counts = { warning: 0, notice: 0 };
@@ -369,6 +444,29 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     }
   }
   console.log(summary(counts, files.length));
+  return verdict(counts.warning + counts.notice, maxIssues, ratchet);
+}
+
+/**
+ * The exit code for a count against a limit, with a line on stderr when the count is over the
+ * limit, or under it in ratchet mode (then the limit can go down).
+ *
+ * @param {number} total
+ * @param {number | null} maxIssues
+ * @param {boolean} [ratchet]
+ * @returns {number}
+ */
+export function verdict(total, maxIssues, ratchet = false) {
+  if (maxIssues === null) return 0;
+  if (total > maxIssues) {
+    console.error(`docs-prose: ${plural(total, 'issue')}, more than the limit of ${maxIssues}.`);
+    console.error('docs-prose: fix the new ones; never raise the limit.');
+    return 1;
+  }
+  if (ratchet && total < maxIssues) {
+    console.error(`docs-prose: ${plural(total, 'warning')}, below the limit of ${maxIssues}.`);
+    console.error(`docs-prose: lower WARNING_LIMIT in scripts/docs-prose.mjs to ${total}.`);
+  }
   return 0;
 }
 
@@ -376,7 +474,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     process.exitCode = main();
   } catch (err) {
+    // A fault must not pass for a clean run when the check is a gate.
     console.error(`docs-prose: ${errorMessage(err)}`);
-    process.exitCode = 0;
+    process.exitCode = 2;
   }
 }

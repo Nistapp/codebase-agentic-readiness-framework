@@ -10,7 +10,7 @@ from audit.findings import Severity, Verdict
 from audit.rules.spec import declare
 from audit.rules.checks.hyg._shared import _finding, _outcome
 
-SPEC = declare("HYG-04", "Issue templates present", "A", Severity.COSMETIC, scored=False)
+SPEC = declare("HYG-04", "Issue templates present", "A", Severity.COSMETIC)
 
 
 # ===========================================================================

@@ -9,8 +9,8 @@
 
 ---
 
-The audit runs **78 checks** in 13 families (catalogue 0.9.0). 63 are scored; the rest are reported for the whole
-picture and earn no credit. The engine decides 76 checks from the files alone; the agent judges 2. Each check below says
+The audit runs **79 checks** in 13 families (catalogue 0.9.0). 76 are scored; the rest are reported for the whole
+picture and earn no credit. The engine decides 77 checks from the files alone; the agent judges 2. Each check below says
 what passes and why it matters. To fix a finding, follow the playbook it names in the [implement master
 list](implement-master.md).
 
@@ -28,8 +28,8 @@ list](implement-master.md).
 | [Command surface and quality gates](#command-surface-and-quality-gates) | Can an agent run one command that formats, lints, type-checks and tests, and trust its answer? | [`CMD`](#command-surface-cmd), [`TOOL`](#tooling-tool), [`TST`](#tests-tst), [`BASE`](#baselines-and-the-ratchet-base) | 20 (3 BLOCKER, 14 DEGRADER, 3 COSMETIC) |
 | [Enforcement in CI](#enforcement-in-ci) | Does the pipeline run the same gate the agent runs locally, and does it block the merge? | [`CI`](#continuous-integration-ci) | 5 (2 BLOCKER, 3 DEGRADER) |
 | [Reproducible execution](#reproducible-execution) | Does the same command give the same result on a fresh machine, without a human in the loop? | [`EXEC`](#execution-determinism-exec) | 8 (4 BLOCKER, 4 DEGRADER) |
-| [Safety boundaries and secrets](#safety-boundaries-and-secrets) | Is it written down, and enforced, what an agent must never touch or reveal? | [`CON`](#constraints-con), [`SEC`](#security-hygiene-sec) | 7 (4 BLOCKER, 2 DEGRADER, 1 COSMETIC) |
-| [Team hygiene (informational)](#team-hygiene-informational) | Is the repository run like a team project? Reported for the whole picture; never scored. | [`HYG`](#hygiene-hyg) | 12 (12 COSMETIC) |
+| [Safety boundaries and secrets](#safety-boundaries-and-secrets) | Is it written down, and enforced, what an agent must never touch or reveal? | [`CON`](#constraints-con), [`SEC`](#security-hygiene-sec) | 8 (4 BLOCKER, 3 DEGRADER, 1 COSMETIC) |
+| [Team hygiene](#team-hygiene) | Is the repository run like a team project? Scored at the lowest weight (COSMETIC). | [`HYG`](#hygiene-hyg) | 12 (12 COSMETIC) |
 
 ## Agent context
 
@@ -43,7 +43,7 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `BLOCKER` · scored · engine check · fixed by [`register-index`](implement-master.md#register-index)
 
-- **Passes when:** a readable project- or user-level config names `codebase-memory-mcp`.
+- **Passes when:** a readable project-level config, committed with the repository, names `codebase-memory-mcp`.
 - **Why it matters:** Every later check and playbook assumes an agent can reach the index; without registration an agent
   has no way to discover that one should exist ([`docs/framework/phased-approach.md` § Phase 1: Agentic
   Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
@@ -213,7 +213,8 @@ Can an agent find the code, the rules and the documents it needs before it edits
 
 `DEGRADER` · scored · engine check · fixed by [`establish-docs-contract`](implement-master.md#establish-docs-contract)
 
-- **Passes when:** `docs/STYLE_GUIDE.md` exists and the instruction file names it.
+- **Passes when:** `docs/STYLE_GUIDE.md` exists, the instruction file names it, and it holds a plain-language section
+  and a form section, by heading or by link.
 - **Why it matters:** Agents need authoring rules they can cite instead of restating per page, or rules get restated and
   drift ([greenfield/README.md § 5.2 Templates & Guides](../../greenfield/README.md#52-templates--guides)).
 
@@ -391,7 +392,8 @@ Can an agent run one command that formats, lints, type-checks and tests, and tru
 [`add-hooks-and-commit-rules`](implement-master.md#add-hooks-and-commit-rules)
 
 - **Passes when:** a hook chain is wired (`.pre-commit-config.yaml`, `lefthook.yml`/`.yaml`, `core.hooksPath`, or a
-  referenced `.husky/`).
+  referenced `.husky/`), and one of its hooks runs a check, such as a format or lint step, a secret scan or a
+  commit-message check.
 - **Why it matters:** Enforcement must exist where an agent actually works, not only downstream in CI; a rule that lives
   only in CI is a rule an agent cannot honour before it commits ([greenfield/README.md § 2.3 Git
   Hooks](../../greenfield/README.md#23-git-hooks--husky--lint-staged--commitlint)).
@@ -511,7 +513,8 @@ Can an agent run one command that formats, lints, type-checks and tests, and tru
 `DEGRADER` · scored · engine check · fixed by
 [`add-baselines-and-ratchet`](implement-master.md#add-baselines-and-ratchet)
 
-- **Passes when:** a coverage threshold is configured in test-runner configuration.
+- **Passes when:** a coverage threshold with a number other than zero is configured in test-runner configuration,
+  outside comments.
 - **Why it matters:** Coverage is the most common form of the ratchet, and without a configured floor it decays
   invisibly, one untested branch at a time ([greenfield/README.md § 4.1
   Workflows](../../greenfield/README.md#41-workflows)).
@@ -712,7 +715,7 @@ Is it written down, and enforced, what an agent must never touch or reveal?
 
 ### Security hygiene (SEC)
 
-3 checks: 2 BLOCKER, 1 DEGRADER.
+4 checks: 2 BLOCKER, 2 DEGRADER.
 
 #### `SEC-01` .env untracked and ignored
 
@@ -745,9 +748,21 @@ Is it written down, and enforced, what an agent must never touch or reveal?
   single careless commit become permanent history ([Phased-Approach.md § Phase 1: Agentic
   Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
 
-## Team hygiene (informational)
+#### `SEC-04` Secret scanner wired in a hook or CI
 
-Is the repository run like a team project? Reported for the whole picture; never scored.
+`DEGRADER` · scored · engine check · fixed by
+[`env-inventory-and-secrets`](implement-master.md#env-inventory-and-secrets),
+[`add-hooks-and-commit-rules`](implement-master.md#add-hooks-and-commit-rules),
+[`add-ci-parity`](implement-master.md#add-ci-parity)
+
+- **Passes when:** a hook or a CI step runs a known secret scanner, directly or through lint-staged or a runner target.
+- **Why it matters:** Ignore rules only guard the files they name. An agent that writes a key into source code is
+  stopped only by a scanner that runs on every commit and every pull request ([Phased-Approach.md § Phase 1: Agentic
+  Bootstrap](../framework/phased-approach.md#phase-1-agentic-bootstrap-)).
+
+## Team hygiene
+
+Is the repository run like a team project? Scored at the lowest weight (COSMETIC).
 
 ### Hygiene (HYG)
 
@@ -755,7 +770,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-01` README present and non-placeholder
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a root README exists, reads as text, has at least 200 characters of body, carries no placeholder
   marker where one counts (see Engine), and is not a bare title.
@@ -764,14 +779,14 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-02` CODEOWNERS present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a `CODEOWNERS` file exists at one of the recognised locations.
 - **Why it matters:** Review routing should be machine-readable, not tribal knowledge about who owns what.
 
 #### `HYG-03` Pull-request template present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** at least one `pull_request_template*` file exists.
 - **Why it matters:** A reviewer needs the same information every time a change is filed, not whatever the author
@@ -779,14 +794,14 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-04` Issue templates present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** at least one file exists under `.github/ISSUE_TEMPLATE/`, or `.github/ISSUE_TEMPLATE.md` exists.
 - **Why it matters:** A bug report or feature request filed in a structured way is faster to triage than free text.
 
 #### `HYG-05` CONTRIBUTING present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** at least one `CONTRIBUTING`-prefixed document exists at a repository-level location.
 - **Why it matters:** A contributor should not have to reverse-engineer the setup, the gate and the review flow from
@@ -794,15 +809,16 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-06` SECURITY present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
-- **Passes when:** at least one `SECURITY`-prefixed document exists at a repository-level location.
+- **Passes when:** a `SECURITY`-prefixed document exists at a repository-level location and holds no placeholder (see
+  Engine).
 - **Why it matters:** A vulnerability should have a documented, private way to be reported, not left to whatever channel
   the reporter happens to try first.
 
 #### `HYG-07` CHANGELOG present and recent
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a changelog document exists and its last commit is within 365 days of `HEAD`'s.
 - **Why it matters:** A reader needs to see what changed between two versions without diffing the whole history
@@ -810,15 +826,15 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-08` Release process documented
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
-- **Passes when:** at least one text/Markdown document whose name contains `release` exists.
+- **Passes when:** the release documents hold numbered release steps, a versioning rule and who releases.
 - **Why it matters:** Whoever cuts the next release should be following a written process, not reconstructing it from
   whoever did it last time's memory.
 
 #### `HYG-09` Dependency update automation configured
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a configuration exists, every detected ecosystem has an entry, and no entry has the trap.
 - **Why it matters:** Dependencies should be patched on a schedule, not discovered stale during an incident. A
@@ -827,7 +843,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-10` License present
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** a root license file (one of the five recognised name prefixes) exists.
 - **Why it matters:** Anyone using or contributing to the code needs to know the terms under which it may be used,
@@ -835,7 +851,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-11` Branch protection declared as code
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** rules are declared as code, and a two-branch model has a source-branch check.
 - **Why it matters:** Protected-branch rules should be reviewed like any other change, not configured by hand in a
@@ -844,7 +860,7 @@ Is the repository run like a team project? Reported for the whole picture; never
 
 #### `HYG-13` Contributing rules written
 
-`COSMETIC` · not scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
+`COSMETIC` · scored · engine check · fixed by [`add-repo-hygiene`](implement-master.md#add-repo-hygiene)
 
 - **Passes when:** the contributing documents hold all three items, a to c.
 - **Why it matters:** A contributor should learn from one file how to set up, which gate to run and how to name a

@@ -21,6 +21,8 @@ places in an existing repository takes that repository's licence
 ├── .editorconfig                          # Cross-editor consistency
 ├── .env.example                           # Committed secrets template
 ├── .gitignore                             # Comprehensive exclusions
+├── .markdownlint-cli2.yaml                # Markdown lint rules (npm run docs:lint)
+├── .mcp.json                              # Registers the codebase-memory-mcp code index
 ├── .nvmrc                                 # Node version pinning
 ├── .github/
 │   ├── CODEOWNERS                         # PR review assignment
@@ -28,6 +30,9 @@ places in an existing repository takes that repository's licence
 │   │   ├── bug_report.md                  # Bug report template
 │   │   └── feature_request.md             # Feature request template
 │   ├── PULL_REQUEST_TEMPLATE.md           # PR template: the done-report headings and a checklist
+│   ├── rulesets/
+│   │   ├── dev-protection.json            # Ruleset for dev, written but not applied
+│   │   └── main-protection.json           # Ruleset for main, written but not applied
 │   └── workflows/
 │       ├── ci.yml                         # Lint + Test + Build + Audit
 │       ├── enforce-dev-base.yml           # Block non-dev PRs to main
@@ -69,7 +74,11 @@ places in an existing repository takes that repository's licence
 │   └── litellm_config.yaml
 ├── package.json
 ├── scripts/
-│   ├── docs-prose.mjs                     # Warn-only prose check (npm run docs:prose)
+│   ├── docs-links.mjs                     # Blocking relative-link check (npm run docs:links)
+│   ├── docs-links.test.mjs                # node --test tests for docs-links.mjs
+│   ├── docs-mermaid.mjs                   # Blocking Mermaid render check (npm run docs:mermaid)
+│   ├── docs-mermaid.test.mjs              # node --test tests for docs-mermaid.mjs
+│   ├── docs-prose.mjs                     # Prose check: advisory (npm run docs:prose), ratchet with a limit (npm run docs:prose:ratchet)
 │   ├── docs-prose.test.mjs                # node --test tests for docs-prose.mjs
 │   └── git-branch-janitor.mjs             # Delete local branches whose upstream is gone
 ├── specs/                                 # Generated specs (.mmd, .gherkin)
@@ -138,14 +147,15 @@ git checkout -b dev          # dev is the working branch from day one
   "files": ["dist"],                 // what npm publishes — nothing else leaves the repo
   "publishConfig": { "access": "public" },
   "scripts": {
-    // the seven verbs from §1.4, plus clean/build/build:full/dev and lint:workflows (actionlint)
-    "check": "npm run format:check && npm run typecheck && npm test",
+    // the seven verbs from §1.4, plus clean/build/build:full/dev, lint:workflows (actionlint and zizmor)
+    // and secrets (secretlint over the tree)
+    "check": "npm run format:check && npm run typecheck && npm test && npm run docs:prose:ratchet && npm run docs:lint && npm run docs:mermaid",
     "prepublishOnly": "npm run check && npm run build:full",
     "prepare": "husky"
   },
   "author": "<author>",
-  "devDependencies": { "typescript": "…", "vitest": "…", "@biomejs/biome": "…", "husky": "…", "lint-staged": "…", "@commitlint/*": "…", "shx": "…" },
-  "lint-staged": { "*.ts": ["biome check --fix --no-errors-on-unmatched", "biome format --write --no-errors-on-unmatched"] }
+  "devDependencies": { "typescript": "…", "vitest": "…", "@biomejs/biome": "…", "husky": "…", "lint-staged": "…", "@commitlint/*": "…", "secretlint": "…", "@secretlint/secretlint-rule-preset-recommend": "…", "shx": "…" },
+  "lint-staged": { "*": "secretlint", "*.ts": ["biome check --fix --no-errors-on-unmatched", "biome format --write --no-errors-on-unmatched"] }
 }
 ```
 
@@ -174,7 +184,7 @@ runner is a local choice: `package.json` scripts (shown here, and what the
 | `task lint` | `npm run lint` | `biome lint .` | Read-only lint. |
 | `task typecheck` | `npm run typecheck` | `tsc --noEmit` + `-p tsconfig.test.json` | Strict type-check of `src/` **and** `test/`. |
 | `task test` | `npm test` | `vitest run` | Full suite; 100% pass required. |
-| `task check` | `npm run check` | `format:check` → `typecheck` → `test` | The single pre-PR / CI gate. |
+| `task check` | `npm run check` | `format:check` → `typecheck` → `test` → `docs:prose:ratchet` → `docs:lint` → `docs:mermaid` | The single pre-PR / CI gate. |
 | `task security` | `npm run security` | `npm audit --audit-level=high` | Dependency-CVE gate. |
 
 > [!IMPORTANT]
@@ -200,6 +210,9 @@ npm i -D @biomejs/biome
 
 # Git hooks + Conventional Commits
 npm i -D husky lint-staged @commitlint/cli @commitlint/config-conventional
+
+# Secret scanning (pre-commit hook and CI)
+npm i -D secretlint @secretlint/secretlint-rule-preset-recommend
 ```
 
 ### 1.6 `tsconfig.json` — Production
@@ -314,7 +327,7 @@ what consumers may rely on. Everything else stays internal.
 The hooks are provided as templates — copy them and let husky wire the hook path itself:
 
 - **`.husky/pre-commit`**: (See [template](templates/husky/pre-commit)) — refuses a commit on `main` or `dev`,
-  then `npx lint-staged`, mode `0755`
+  then `npx lint-staged` (secretlint on every staged file, Biome on staged TypeScript), mode `0755`
 - **`.husky/commit-msg`**: (See [template](templates/husky/commit-msg)) — `npx --no -- commitlint --edit "$1"`, mode `0755`
 - **`commitlint.config.js`**: (See [template](templates/commitlint.config.js))
 
@@ -351,13 +364,21 @@ npx husky init     # NOT needed: it overwrites .husky/pre-commit with `npm test`
 ## Phase 4 — CI/CD & Release Management
 
 ### 4.1 Workflows
-- **`.github/workflows/ci.yml`**: `npm run check` → workflow lint → coverage thresholds → `npm run build:full` → `npm run security`, and on a pull request commitlint over its commits (the `.husky/commit-msg` rule, which a skipped hook cannot bypass). Every step is a script you can run locally. (See [template](templates/github/workflows/ci.yml))
+- **`.github/workflows/ci.yml`**: `npm run check` → `npm run secrets` → workflow lint → coverage thresholds → `npm run build:full` → `npm run security`. On a pull request, commitlint checks its commits (the `.husky/commit-msg` rule, which a skipped hook cannot bypass). Every step is a script you can run locally. (See [template](templates/github/workflows/ci.yml))
 - **Workflow lint**: the workflow files are linted locally and in CI by a linter that knows the CI provider.
-  For GitHub Actions that is actionlint (`npm run lint:workflows`; install the binary once per machine). An agent
-  that edits a workflow cannot run it locally, so the linter is its only check before a push.
+  For GitHub Actions that is actionlint and zizmor together (`npm run lint:workflows`; install both once per
+  machine). An agent that edits a workflow cannot run it locally, so the linters are its only check before a push.
+  In CI both block: a finding fails the job. CI installs zizmor from its pin in
+  `.github/workflow-lint/requirements.txt` (see [template](templates/github/workflow-lint/requirements.txt)), with
+  the Python that runs it pinned in `.github/workflow-lint/.python-version`, and each workflow pins every action by its full commit SHA, with the version as a trailing comment.
 - **`.github/workflows/enforce-dev-base.yml`**: Enforce Dev branch PR source for Main. (See [template](templates/github/workflows/enforce-dev-base.yml))
 - **`.github/workflows/release-and-sync.yml`**: Release Please, npm publish via OIDC provenance, automated back-merge to dev. (See [template](templates/github/workflows/release-and-sync.yml))
-- **`.github/dependabot.yml`**: Weekly automated dependency updates. (See [template](templates/github/dependabot.yml))
+- **`.github/dependabot.yml`**: Weekly automated dependency updates for npm, the workflow actions and the zizmor pin.
+  Each one waits 7 days after a release before Dependabot proposes it (a cooldown). (See [template](templates/github/dependabot.yml))
+- **`.github/rulesets/`**: The branch protection for `main` and `dev` as code, one JSON file per ruleset. The
+  scaffold writes the files but does not apply them; [`RELEASE_PROCESS.md`](templates/RELEASE_PROCESS.md#branch-protection-repository-rulesets)
+  gives the `gh api` commands to apply them. (See [main](templates/github/rulesets/main-protection.json) and
+  [dev](templates/github/rulesets/dev-protection.json))
 
 ### 4.2 Release Lifecycle
 - See the full guide in [**`RELEASE_PROCESS.md`**](templates/RELEASE_PROCESS.md).
@@ -410,7 +431,7 @@ Transient workspace for AI agents (`artefacts/*` in `.gitignore`, directory pres
 Reserved for `.mmd` (Mermaid) and `.gherkin` (BDD) specs.
 
 ### 6.4 Codebase-Memory-MCP Registration
-Add to `opencode.json` if using OpenCode:
+The scaffold commits a project-level `.mcp.json` (see [template](templates/mcp.json); the scaffolder renames it) that registers the `codebase-memory-mcp` server. Claude Code reads it, and so does the audit's "`IDX-01` codebase-memory-mcp registered" check, also without your user-level config. A tool that reads another file copies the same entry; for OpenCode, add it to `opencode.json`:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
@@ -466,11 +487,14 @@ name locally and in CI.
 | Type safety (src) | `tsc --noEmit` | `npm run typecheck` + CI |
 | Type safety (test) | `tsc -p tsconfig.test.json` | `npm run typecheck` + CI |
 | Test suite | Vitest | `npm test` + CI |
-| **Full gate** | `format:check` → `typecheck` → `test` | `npm run check` — pre-PR and CI, identical |
+| **Full gate** | `format:check` → `typecheck` → `test` → `docs:prose:ratchet` → `docs:lint` → `docs:mermaid` | `npm run check` — pre-PR and CI, identical |
+| Markdown lint | markdownlint-cli2 (`.markdownlint-cli2.yaml`) | `npm run docs:lint` + CI `markdown` job |
+| Mermaid diagrams render | Mermaid CLI (`scripts/docs-mermaid.mjs`) | `npm run docs:mermaid` + CI `markdown` job |
 | Dependency vulnerabilities | `npm audit --audit-level=high` | `npm run security` + CI |
+| Committed secrets | secretlint (`.secretlintrc.json`) | pre-commit hook on staged files; `npm run secrets` + CI on the tree |
 | Conventional Commits | commitlint | `commit-msg` hook and the CI `commits` job |
 | Test coverage thresholds | Vitest `thresholds` | `npm run test:coverage` + CI |
-| Branch protection | `enforce-dev-base.yml` | CI (on PR to main) |
+| Branch protection | Rulesets in `.github/rulesets/` (once applied) + `enforce-dev-base.yml` | GitHub on each push and merge to `main` and `dev`; CI (on PR to main) |
 | Dependency freshness | Dependabot | Weekly PRs |
 | Version + changelog | Release Please | On merge to main |
 | npm publish integrity | `--provenance` (OIDC) | Release workflow |

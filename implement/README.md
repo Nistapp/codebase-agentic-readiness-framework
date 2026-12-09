@@ -28,10 +28,11 @@ bundle carries its own engine copy, so it needs no other skill and no checkout o
 
 | Path | Contents |
 | --- | --- |
-| [`SKILL.md`](SKILL.md) | The recipe: hard rules, Stages 0 to 5, themes |
+| [`SKILL.md`](SKILL.md) | The recipe: hard rules, Stages 0 to 5, themes, and the rule for the files a playbook writes |
 | [`prompts/`](prompts/kickoff.md) | The kickoff prompt, also used to resume |
 | [`playbooks/`](playbooks/README.md) | Thirteen playbooks, one per class of finding, and their anatomy |
-| [`state.md`](state.md) | The per-repository state contract: files, statuses, skip, preferences |
+| [`state.md`](state.md) | The per-repository state contract: files, statuses, skip, preferences, the answer for each file a playbook writes |
+| [`baseline.json`](baseline.json) | The baseline list: practices a run applies with no finding unless the owner opts out ([ADR 0009](docs/architecture/adrs/0009-baseline-practices.md)). Its schema is [`baseline.schema.json`](baseline.schema.json); `dev/baseline_check.py` proves each entry names a real playbook step and a verification command |
 | [`tool-choice.md`](tool-choice.md) | What a step does when a tool it needs is missing, or older than the repository's pin |
 | [`theme-checks.md`](theme-checks.md) | The integration-branch check and the lost-pass check that Stages 3 and 4 run |
 | [`tools/`](tools/) | The implement tools and their tests |

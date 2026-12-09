@@ -244,5 +244,214 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(envelope["data"]["writes_inside_target"])
 
 
+RELEASE = REPO / "greenfield" / "templates" / "RELEASE_PROCESS.md"
+PULL_REQUEST = REPO / "greenfield" / "templates" / "github" / "PULL_REQUEST_TEMPLATE.md"
+
+#: A value for every slot of each hygiene template.
+HYGIENE_VALUES = {
+    "release-process": {"github_owner": "acme", "repository_name": "widgets", "package_name": "@acme/widgets"},
+    "pull-request-template": {
+        "check_command": "make check",
+        "security_command": "make security",
+        "style_guide_path": "docs/style.md",
+        "adr_policy_path": "docs/adr-policy.md",
+        "adr_index_path": "docs/adr/README.md",
+    },
+}
+
+
+class HygieneTemplateTests(unittest.TestCase):
+    def test_each_hygiene_template_renders_with_no_unfilled_slot(self) -> None:
+        for name, values in HYGIENE_VALUES.items():
+            with self.subTest(template=name):
+                code, envelope, err = run([name, *sets(values)])
+                self.assertEqual(code, 0, envelope)
+                text = envelope["data"]["text"]
+                self.assertEqual(render_template.slots_of(text), [])
+                literals = render_template.LITERAL_SLOTS[name]
+                self.assertEqual(render_template.literal_slots_of(text, literals), [])
+                self.assertEqual(envelope["data"]["filled"], sorted(values))
+                self.assertIn(f"rendered {name} into data.text", err)
+
+    def test_the_rest_of_each_hygiene_template_is_its_text(self) -> None:
+        for name, path in (("release-process", RELEASE), ("pull-request-template", PULL_REQUEST)):
+            with self.subTest(template=name):
+                text = run([name, *sets(HYGIENE_VALUES[name])])[1]["data"]["text"]
+                expected = path.read_text(encoding="utf-8")
+                for slot, value in HYGIENE_VALUES[name].items():
+                    literal = render_template.LITERAL_SLOTS[name][slot]
+                    expected = expected.replace(literal.found, literal.written(value))
+                self.assertEqual(text, expected)
+
+    def test_the_pull_request_template_fills_each_command_in_its_code_span(self) -> None:
+        text = run(["pull-request-template", *sets(HYGIENE_VALUES["pull-request-template"])])[1]["data"]["text"]
+        self.assertIn('for example "`make check`: passed"', text)
+        self.assertIn("- [ ] `make check` passes\n", text)
+        self.assertIn("- [ ] `make security` passes", text)
+        self.assertIn("the index in `docs/adr/README.md` updated", text)
+        self.assertNotIn("npm run", text)
+
+    def test_the_release_page_fills_owner_project_and_package(self) -> None:
+        text = run(["release-process", *sets(HYGIENE_VALUES["release-process"])])[1]["data"]["text"]
+        self.assertIn("gh api -X PATCH repos/acme/widgets \\", text)
+        self.assertIn("`npm stage list @acme/widgets`", text)
+        self.assertNotIn("<org>", text)
+        self.assertIn("<stage-id>", text)
+
+    def test_each_literal_slot_is_in_its_template(self) -> None:
+        for name, path in (("release-process", RELEASE), ("pull-request-template", PULL_REQUEST)):
+            text = path.read_text(encoding="utf-8")
+            for slot, literal in render_template.LITERAL_SLOTS[name].items():
+                with self.subTest(template=name, slot=slot):
+                    self.assertTrue(render_template.SLOT_NAME.fullmatch(slot))
+                    self.assertIn(literal.found, text)
+
+    def test_an_unfilled_slot_exits_2_and_names_each(self) -> None:
+        values = {k: v for k, v in HYGIENE_VALUES["pull-request-template"].items() if k != "security_command"}
+        code, envelope, err = run(["pull-request-template", *sets(values)])
+        self.assertEqual(code, 2)
+        self.assertEqual(envelope["data"]["errors"], ["<security_command>: missing --set security_command=VALUE"])
+        self.assertIn("1 slots of pull-request-template are not filled", err)
+        code, envelope, _ = run(["release-process", "--set", "github_owner=acme"])
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            envelope["data"]["errors"],
+            [
+                "<repository_name>: missing --set repository_name=VALUE",
+                "<package_name>: missing --set package_name=VALUE",
+            ],
+        )
+
+    def test_nothing_is_written_when_a_hygiene_slot_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "repo"
+            target.mkdir()
+            out = Path(tmp) / "RELEASE_PROCESS.md"
+            code, _, _ = run(["release-process", "--out", str(out), "--target", str(target)])
+            self.assertEqual(code, 2)
+            self.assertFalse(out.exists())
+
+    def test_a_hygiene_template_is_written_outside_the_target_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "repo"
+            (target / ".github").mkdir(parents=True)
+            values = sets(HYGIENE_VALUES["pull-request-template"])
+            inside = target / ".github" / "pull_request_template.md"
+            code, envelope, _ = run(["pull-request-template", *values, "--out", str(inside), "--target", str(target)])
+            self.assertEqual(code, 1)
+            self.assertIn("refusing to write inside the target", envelope["data"]["error"])
+            self.assertFalse(inside.exists())
+            outside = Path(tmp) / "pull_request_template.md"
+            code, envelope, _ = run(["pull-request-template", *values, "--out", str(outside), "--target", str(target)])
+            self.assertEqual(code, 0, envelope)
+            self.assertTrue(outside.read_text(encoding="utf-8").startswith("# Pull request\n\n## What changed\n"))
+
+    def test_a_value_that_holds_a_placeholder_or_a_backtick(self) -> None:
+        code, envelope, _ = run(["release-process", "--set", "repository_name=<org>"])
+        self.assertEqual(code, 1)
+        self.assertIn("holds the slot token <org>", envelope["data"]["error"])
+        code, envelope, _ = run(["pull-request-template", "--set", "check_command=`make` check"])
+        self.assertEqual(code, 1)
+        self.assertIn("holds a backtick", envelope["data"]["error"])
+
+
+class DropTests(unittest.TestCase):
+    RELEASE_SETS = sets({"github_owner": "acme", "repository_name": "widgets"})
+
+    def test_a_dropped_section_goes_whole_with_its_subsections(self) -> None:
+        argv = ["release-process", *self.RELEASE_SETS, "--drop-section", "npm Publishing"]
+        argv += ["--drop-section", "Branch Hygiene & Automated Cleanup", "--drop-section", "Future Plans"]
+        code, envelope, _ = run(argv)
+        self.assertEqual(code, 0, envelope)
+        text = envelope["data"]["text"]
+        self.assertNotIn("## npm Publishing", text)
+        self.assertNotIn("Trusted Publishing** (GitHub OIDC, no stored token): on npmjs.com", text)
+        self.assertNotIn("### Source-Branch Enforcement", text)
+        self.assertNotIn("## Future Plans", text)
+        self.assertIn("## Branch Protection (Repository Rulesets)", text)
+        self.assertIn("\n## Security\n", text)
+        self.assertEqual(
+            envelope["data"]["dropped_sections"],
+            ["npm Publishing", "Branch Hygiene & Automated Cleanup", "Future Plans"],
+        )
+
+    def test_a_dropped_section_takes_its_slots_with_it(self) -> None:
+        code, envelope, _ = run(["release-process", *self.RELEASE_SETS, "--drop-section", "npm Publishing"])
+        self.assertEqual(code, 0, envelope)
+        self.assertNotIn("<package-name>", envelope["data"]["text"])
+
+    def test_the_text_that_stays_is_the_template_s_lines_in_order(self) -> None:
+        argv = ["release-process", *self.RELEASE_SETS, "--set", "package_name=widgets"]
+        argv += ["--drop-section", "Future Plans", "--drop-section", "Gate Status"]
+        text = run(argv)[1]["data"]["text"]
+        full = run(["release-process", *self.RELEASE_SETS, "--set", "package_name=widgets"])[1]["data"]["text"]
+        lines, kept = iter(full.splitlines()), text.splitlines()
+        self.assertTrue(all(line in lines for line in kept))
+        self.assertTrue(text.endswith("document only covers release mechanics.\n"))
+
+    def test_the_last_section_leaves_one_newline(self) -> None:
+        argv = ["release-process", *self.RELEASE_SETS, "--drop-section", "Security", "--drop-section", "npm Publishing"]
+        text = run(argv)[1]["data"]["text"]
+        self.assertTrue(text.endswith("removes the back-merge risk described above.\n"), text[-200:])
+
+    def test_a_heading_inside_a_code_block_is_not_a_section(self) -> None:
+        argv = ["release-process", *self.RELEASE_SETS, "--drop-section", "Use 'main' as the default branch."]
+        code, envelope, _ = run(argv)
+        self.assertEqual(code, 1)
+        self.assertIn("the template has no such heading", envelope["data"]["error"])
+
+    def test_a_dropped_item_goes_with_its_continuation_lines(self) -> None:
+        values = sets(HYGIENE_VALUES["pull-request-template"])
+        argv = ["pull-request-template", *values, "--drop-item", "No `any`", "--drop-item", "ADR added"]
+        code, envelope, _ = run(argv)
+        self.assertEqual(code, 0, envelope)
+        text = envelope["data"]["text"]
+        self.assertNotIn("@ts-ignore", text)
+        self.assertNotIn("ADR_POLICY", text)
+        self.assertIn("- [ ] Conventional Commit message format used\n", text)
+        self.assertEqual(envelope["data"]["dropped_items"], ["No `any`", "ADR added"])
+        argv = ["release-process", *self.RELEASE_SETS, "--drop-section", "npm Publishing"]
+        code, envelope, _ = run([*argv, "--drop-item", "CI (`ci.yml`) guards"])
+        self.assertEqual(code, 0, envelope)
+        self.assertNotIn("format, lint, tests, and build are all blocking", envelope["data"]["text"])
+        self.assertIn("- Release automation (`release-and-sync.yml`)", envelope["data"]["text"])
+
+    def test_a_dropped_item_takes_its_slots_with_it(self) -> None:
+        values = {k: v for k, v in HYGIENE_VALUES["pull-request-template"].items() if k != "adr_policy_path"}
+        values.pop("adr_index_path")
+        code, envelope, _ = run(["pull-request-template", *sets(values), "--drop-item", "ADR added"])
+        self.assertEqual(code, 0, envelope)
+
+    def test_a_drop_that_matches_nothing_or_too_much(self) -> None:
+        cases = (
+            (["--drop-section", "Nothing here"], "the template has no such heading"),
+            (["--drop-item", "Nothing here"], "no list item of the template starts with this text"),
+            (["--drop-item", "`"], "list items start with this text; give more of it"),
+            (["--drop-section", "Checklist", "--drop-section", "Checklist"], "is given twice"),
+            (["--drop-item", " "], "--drop-item: the text is empty"),
+        )
+        for extra, message in cases:
+            with self.subTest(extra=extra):
+                code, envelope, _ = run(["pull-request-template", *extra])
+                self.assertEqual(code, 1, envelope)
+                self.assertIn(message, envelope["data"]["error"])
+
+    def test_two_headings_with_one_text(self) -> None:
+        with self.assertRaises(_common.UsageError) as caught:
+            render_template.drop_sections("## A\n\nx\n\n## A\n\ny\n", ["A"])
+        self.assertIn("2 headings have this text", str(caught.exception))
+
+    def test_the_communication_rules_are_rendered_whole(self) -> None:
+        for extra in (["--drop-section", "Local rules"], ["--drop-item", "Use"]):
+            with self.subTest(extra=extra):
+                code, envelope, _ = run(["communication-rules", *sets(VALUES), *extra])
+                self.assertEqual(code, 1)
+                self.assertIn("communication-rules is rendered whole", envelope["data"]["error"])
+
+    def test_no_drop_keeps_the_text_as_it_is(self) -> None:
+        text = "# T\n\n- a\n  b\n\n"
+        self.assertEqual(render_template.drop_items(render_template.drop_sections(text, []), []), text)
+
+
 if __name__ == "__main__":
     unittest.main()

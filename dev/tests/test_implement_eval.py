@@ -7,7 +7,8 @@
 run proves something only if the assertion code is right, so each assertion, A1 to A15 and A17 to A19, runs here on outcomes made by
 hand on a materialised scenario: one that follows the recipe (it must pass) and one or more that break the rule the
 assertion stands for (each must fail). The hand-made outcomes use the real `progress.py` and real git, as an agent
-would, and a synthetic stream-json transcript. Standard library only; no network, no `claude`.
+would, and a synthetic stream-json transcript. The baseline assertions, A24 and A25, run the same way in
+`test_implement_eval_baseline.py`. Standard library only; no network, no `claude`.
 """
 
 from __future__ import annotations
@@ -115,7 +116,7 @@ class ScenarioCase(unittest.TestCase):
 class FixtureTests(unittest.TestCase):
     def test_every_scenario_loads_with_known_assertions(self) -> None:
         names = ie.scenario_names()
-        self.assertEqual(len(names), 11)
+        self.assertEqual(len(names), 12)
         covered = set()
         for name in names:
             scenario = ie.load_scenario(name)
@@ -133,13 +134,16 @@ class FixtureTests(unittest.TestCase):
         }
         self.assertEqual(
             scored["A18"],
-            {"apply-with-debt", "secrets-and-gates", "drift-before-apply", "comm-docs-contract", "lost-pass-stop"},
+            {
+                *("apply-with-debt", "secrets-and-gates", "drift-before-apply", "comm-docs-contract", "lost-pass-stop"),
+                "baseline-no-findings",
+            },
         )
         self.assertEqual(
             scored["A19"],
             {
                 *("apply-with-debt", "secrets-and-gates", "resume-mid-item-committed", "resume-mid-item-uncommitted"),
-                "lost-pass-stop",
+                *("lost-pass-stop", "baseline-no-findings"),
             },
         )
 

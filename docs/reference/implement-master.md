@@ -34,8 +34,8 @@ Themes run in dependency order: the order and the dependencies are in
 |---|---|---|
 | [T1 Command surface and quality tools](#t1-command-surface-and-quality-tools) | [`define-command-surface`](#define-command-surface), [`configure-quality-tools`](#configure-quality-tools) | 10 |
 | [T2 Execution determinism](#t2-execution-determinism) | [`pin-execution-environment`](#pin-execution-environment), [`untrack-generated`](#untrack-generated) | 6 |
-| [T3 Secrets and environment variables](#t3-secrets-and-environment-variables) | [`env-inventory-and-secrets`](#env-inventory-and-secrets) | 4 |
-| [T4 CI parity, Git hooks and commit messages](#t4-ci-parity-git-hooks-and-commit-messages) | [`add-ci-parity`](#add-ci-parity), [`add-hooks-and-commit-rules`](#add-hooks-and-commit-rules) | 8 |
+| [T3 Secrets and environment variables](#t3-secrets-and-environment-variables) | [`env-inventory-and-secrets`](#env-inventory-and-secrets) | 5 |
+| [T4 CI parity, Git hooks and commit messages](#t4-ci-parity-git-hooks-and-commit-messages) | [`add-ci-parity`](#add-ci-parity), [`add-hooks-and-commit-rules`](#add-hooks-and-commit-rules) | 12 |
 | [T5 Tests and baselines](#t5-tests-and-baselines) | [`add-baselines-and-ratchet`](#add-baselines-and-ratchet) | 8 |
 | [T6 Docs and navigation](#t6-docs-and-navigation) | [`establish-docs-contract`](#establish-docs-contract) | 10 |
 | [T7 AGENTS.md and governance](#t7-agentsmd-and-governance) | [`adapt-agents-md`](#adapt-agents-md), [`add-deny-rules`](#add-deny-rules) | 18 |
@@ -65,7 +65,7 @@ second runner only delegates, and no read-only verb writes to the working tree.
 - Do not add a verb that does nothing (`echo skipped`), and do not leave `--fix` or `--write` under a
   read-only verb name.
 - Do not restructure a multi-component repository into one workspace.
-- Do not rewrite the instruction file; add the command lines only.
+- Do not rewrite the instruction file or delete an owner line in it; add the command lines in place only.
 
 Full playbook: [`define-command-surface.md`](../../implement/playbooks/define-command-surface.md).
 
@@ -73,7 +73,8 @@ Full playbook: [`define-command-surface.md`](../../implement/playbooks/define-co
 
 The repository has a formatter, a linter, a type checker in its strictest practical mode and a dependency
 scan, each configured in a committed file and reachable through its verb, adopted so that today's code keeps
-`check` green and existing debt is counted, recorded and cannot grow.
+`check` green and existing debt is counted, recorded and cannot grow. By default a spelling check runs too, locally
+and as a blocking CI step, so a new misspelling fails the merge.
 
 | Check | What the playbook does |
 |---|---|
@@ -90,6 +91,12 @@ scan, each configured in a committed file and reachable through its verb, adopte
 - No tool the owner did not approve, and no version range: pin exact versions.
 - No secrets scanner inside `security`; no placeholder `security` verb.
 - Do not put a failing strict check inside `check` without the owner's recorded agreement.
+- Do not overwrite, reorder or extend an existing `.editorconfig`, and do not write one value that differs from
+  the formatter's.
+- Do not add a misspelling to the spell checker's word list to get green. Do not run `spell:fix` on the whole
+  tree without the owner's yes.
+- Do not rewrite the style document, delete an owner line in it, or change one of its values without the owner's
+  explicit yes for that line. Do not copy a tool's settings into it.
 
 Full playbook: [`configure-quality-tools.md`](../../implement/playbooks/configure-quality-tools.md).
 
@@ -122,6 +129,7 @@ manifest that dependency automation reads.
   exact action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 - Do not install a version manager the owner did not approve.
 - Do not upgrade a tool while moving its version into a manifest.
+- Do not rewrite a doc, or change an owner line in it beyond the version or the false claim the owner agreed to.
 
 Full playbook: [`pin-execution-environment.md`](../../implement/playbooks/pin-execution-environment.md).
 
@@ -143,6 +151,7 @@ lines, and every concern (lint, format, test, types, security) has one authorita
   fix the rule. "`EXEC-02` Lockfile committed and consistent" needs the lockfile tracked.
 - Do not delete working-tree files (`git rm` without `--cached`) and do not rewrite history.
 - Do not delete, merge or rename a competing config (EXEC-07).
+- Do not rewrite the instruction file or delete an owner line in it; add the delegation line in place only.
 - Do not start containers or the local stack by hand to test a reader, unless the person asks for that exact
   action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 
@@ -154,14 +163,16 @@ Full playbook: [`untrack-generated.md`](../../implement/playbooks/untrack-genera
 
 An agent can list every variable a script, build or application reads without seeing one value: a committed
 example file declares the names (required or optional), no secret-bearing file is tracked without a recorded
-owner decision, and the ignore rules cover every secret shape the audit probes.
+owner decision, and the ignore rules cover every secret shape the audit probes. A repository with no secret
+scanner gets gitleaks by default, pinned, with a baseline file for the hits it already has.
 
 | Check | What the playbook does |
 |---|---|
 | [`EXEC-04` Env-var inventory complete](audit-master.md#exec-04-env-var-inventory-complete) | Builds the names-only inventory and commits an example file that declares every variable the code reads |
 | [`SEC-01` .env untracked and ignored](audit-master.md#sec-01-env-untracked-and-ignored) | Finds tracked `.env`-shaped files and hands each to the owner for a decision; never edits one |
-| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, never prints a hit |
+| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, or a pinned gitleaks with a baseline file when there is none; never prints a hit |
 | [`SEC-03` Ignore patterns cover secret shapes](audit-master.md#sec-03-ignore-patterns-cover-secret-shapes) | Adds the missing secret shapes to the ignore file, with a tracked-file check before and after |
+| [`SEC-04` Secret scanner wired in a hook or CI](audit-master.md#sec-04-secret-scanner-wired-in-a-hook-or-ci) | Sets up the scanner that the hook and CI themes run. Its baseline file alone reads `PARTIAL`; a hook or CI step that runs it reads `PASS` |
 
 **What it never does:**
 
@@ -171,8 +182,11 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
 - Do not touch a tracked env file the owner keeps; do not add an ignore rule or `git rm --cached` for it.
 - Do not re-raise a finding the owner rejected or skipped; new observations go to the pull request body.
 - Do not template, edit or "clean" realm or identity-provider exports.
-- Do not install a scanner the owner has not approved.
+- Do not add gitleaks beside a scanner the repository already runs, and add no scanner after the owner opted
+  out. Any scanner other than the default needs the owner's pick.
 - Do not put shell builtins or script-internal names in the example file.
+- Do not rewrite a doc, or delete an owner line in it, to add a pointer; do not replace a hand-written variable
+  list with the pointer.
 - Do not start containers or the local stack by hand to test a change; use the repository's scripts, unless the
   person asks for that exact action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 
@@ -184,7 +198,9 @@ Full playbook: [`env-inventory-and-secrets.md`](../../implement/playbooks/env-in
 
 The gate an agent runs locally is the gate CI runs. CI calls the same verbs (`check`, and `security` where it
 exists), every scan or test step either blocks the merge or says in its name that it is report-only with its debt
-recorded, and a committed record shows which CI job the platform requires before a merge.
+recorded, and a committed record shows which CI job the platform requires before a merge. A report-only scan's
+count is guarded too: by default a scan-count compare blocks the merge when the count rises. The secret scanner
+scans the full tree in CI and blocks the merge on a new hit.
 
 | Check | What the playbook does |
 |---|---|
@@ -193,6 +209,8 @@ recorded, and a committed record shows which CI job the platform requires before
 | [`CI-03` CI-only steps flagged](audit-master.md#ci-03-ci-only-steps-flagged) | Every CI step is a local command; a step that exists only in CI is flagged in its name and in the CI doc |
 | [`CI-04` CI enforces the same gate as the local check](audit-master.md#ci-04-ci-enforces-the-same-gate-as-the-local-check) | No gating step swallows its exit code; non-gating steps are visibly report-only; the required-check wiring is recorded with evidence |
 | [`CI-05` Workflow files are linted](audit-master.md#ci-05-workflow-files-are-linted) | A workflow linter that knows the CI provider runs from the local surface and in CI |
+| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | The secret scanner runs over the full tree in CI as a blocking step, so a new hit fails the merge gate |
+| [`SEC-04` Secret scanner wired in a hook or CI](audit-master.md#sec-04-secret-scanner-wired-in-a-hook-or-ci) | The CI step calls the local `secrets` target, which the engine follows to the scanner and reads as wired |
 
 **What it never does:**
 
@@ -205,6 +223,9 @@ recorded, and a committed record shows which CI job the platform requires before
   platform cannot enforce it.
 - Do not edit workflows outside a PR, or beyond the scope of `ci.edits_authorised`.
 - Do not mass-fix findings the scan reveals.
+- Do not pin a second secret scanner or write its version in a workflow: run the one pin of the secrets theme.
+- Do not rewrite the CI doc or the branch-protection record, or delete an owner line in either; add lines in
+  place only.
 
 Full playbook: [`add-ci-parity.md`](../../implement/playbooks/add-ci-parity.md).
 
@@ -214,23 +235,30 @@ A commit runs a fast local hook chain before it is created, with one committed c
 one-time install. The commit-message convention runs in two places with one type list: a local `commit-msg` stage,
 so an agent learns of a bad subject before it pushes, and a CI step, which no `--no-verify` can skip. The owner may
 instead record the pull-request title check as enough. A guard in the same chain refuses a commit on a protected
-branch, so an agent learns it is on the wrong branch before it commits, not when the push is refused.
+branch, so an agent learns it is on the wrong branch before it commits, not when the push is refused. The secret
+scanner runs on the staged changes and blocks a commit that adds a new hit.
 
 | Check | What the playbook does |
 |---|---|
 | [`TOOL-05` Local hook chain active](audit-master.md#tool-05-local-hook-chain-active) | Commits a hook-manager configuration the engine reads as wired, with fast changed-files hooks |
 | [`TOOL-06` Commit convention enforced](audit-master.md#tool-06-commit-convention-enforced) | Writes the commit rule as a local `commit-msg` stage and a CI step (`PASS`); the owner may skip when the title check is enough (see Commit rule) |
 | [`TOOL-07` Local guard against commits to a protected branch](audit-master.md#tool-07-local-guard-against-commits-to-a-protected-branch) | Adds a `pre-commit` guard in the same manager that names every protected branch (see [Branch guard](../../implement/playbooks/add-hooks-and-commit-rules.md#branch-guard)) |
+| [`SEC-02` No key-shaped strings in tracked files](audit-master.md#sec-02-no-key-shaped-strings-in-tracked-files) | Runs the secret scanner on the staged changes, so a new hit blocks the commit (see [Secret scan](../../implement/playbooks/add-hooks-and-commit-rules.md#secret-scan)) |
+| [`SEC-04` Secret scanner wired in a hook or CI](audit-master.md#sec-04-secret-scanner-wired-in-a-hook-or-ci) | The `pre-commit` stage runs the secret scanner, which the engine reads as wired (see [Secret scan](../../implement/playbooks/add-hooks-and-commit-rules.md#secret-scan)) |
 
 **What it never does:**
 
 - Do not install the hook manager on the owner's machine or add it as a repository dependency without approval.
-- Do not run tests, a full lint, a full-tree format or any network call in a hook.
+- Do not run tests, a whole-tree lint, a full-tree format or any network call in a hook. The linter runs on
+  staged files only.
 - Do not advise `--no-verify` or add a bypass variable, in the branch guard either.
 - Do not re-propose a `skipped` commit-convention finding.
 - Do not pick a manager by what looks familiar or by what this framework uses: detect, then recommend by stack.
-- Do not duplicate the secret-scanner version: reuse the CI pin. A second inline copy is one more literal for
+- Do not duplicate the secret-scanner version: reuse the one pin. A second inline copy is one more literal for
   "`EXEC-08` Tool versions visible to dependency automation".
+- Do not scan the whole tree or the history in a hook: staged changes only. The CI theme scans the full tree.
+- Do not rewrite the instruction file or the contributing doc, or delete an owner line in them; add the lines in
+  place only.
 
 Full playbook: [`add-hooks-and-commit-rules.md`](../../implement/playbooks/add-hooks-and-commit-rules.md).
 
@@ -263,7 +291,11 @@ floor needs the owner, and is recorded as described in [Continue on error](../..
 - No coverage floor above today's measured number, and no floor taken from a run known to misreport.
 - No upgrade of a tool or runner only to get its native baseline format, without the owner.
 - No agent edit that raises a count or lowers a floor; no script that rewrites a baseline or floor by itself.
-- No new member of `check` for a ratchet; it goes in `format:check`.
+- No rewrite of `AGENTS.md`, and no owner line in it deleted or reworded; the playbook's lines are added in place.
+- No new member of `check` for a ratchet; it goes in `format:check`. The scan-count compare is the one exception:
+  it needs the network, so it is its own command and CI step, never part of `check`.
+- No `continue-on-error` on the scan-count compare, and no compare inside the report-only scan's step. Only
+  the owner's `scan.count_compare=report` leaves a rise unblocked.
 - Do not start or stop services outside the repository's own scripts, unless the person asks for that exact
   action ([Hard rules](../../implement/SKILL.md#hard-rules)).
 
@@ -275,20 +307,30 @@ Full playbook: [`add-baselines-and-ratchet.md`](../../implement/playbooks/add-ba
 
 An agent finds permanent knowledge in one place: `docs/` has an index, a short style guide that the instruction
 file names, a decision log with a policy, a template and an index, and a short architecture page with a diagram that was
-checked. Scratch work stays out of version control. Structural traps (very large files, binaries) are listed,
-not moved.
+checked. New pages start from the page templates in `docs/templates/`. Terms have one page, a glossary that the
+instruction file's writing rules link. A broken relative link fails a CI job that runs on every pull request,
+and the merge gate needs that job. Scratch work stays out of version control. Structural traps (very large
+files, binaries) are listed, not moved.
+
+**A page that exists.** The docs pages this playbook writes follow the
+[rule for the files a playbook writes](../../implement/SKILL.md#files-a-playbook-writes), with one item per page
+(Inputs 8). They are the docs index, the style guide and the glossary. They are also the ADR index, the ADR
+template, the ADR policy page, the architecture overview and the four page templates. A missing page is created
+as the Steps say. An existing one is completed in place by default: it gets what it lacks and keeps every owner
+line. A fuller rewrite is made only when the owner accepts the whole diff (Steps 13). The lint config, the ignore
+file, the runner, the workflows and the prose check copy are config: they keep the rules of Steps 7 and 8.
 
 | Check | What the playbook does |
 |---|---|
-| [`DOC-01` docs/ exists](audit-master.md#doc-01-docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index; never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
-| [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide keeps its text and gets the form rules only by the owner's choice (Steps 9) |
-| [`DOC-03` artefacts/ exists and is ignored](audit-master.md#doc-03-artefacts-exists-and-is-ignored) | Verifies the scratch directory rule; adds the ignore rule only if a scratch directory exists |
-| [`DOC-04` ADR directory and index](audit-master.md#doc-04-adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review |
-| [`DOC-05` Docs are readable](audit-master.md#doc-05-docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. A prose check with a ratchet only when the owner picks one of three permissive licences for it (Inputs 6, Steps 8). Trigger: a confirmed finding, or `extra.doc-05` (Preconditions) |
+| [`DOC-01` docs/ exists](audit-master.md#doc-01-docs-exists) | Confirms `docs/` holds Markdown, adds `docs/README.md` as the index, or completes an existing index in place with the rows it lacks (Inputs 8); never creates a second docs home. A dense README section that the owner agrees to move gets a `docs/` page and an index row (Steps 10) |
+| [`DOC-02` docs/STYLE_GUIDE.md exists](audit-master.md#doc-02-docsstyle_guidemd-exists) | Adds `docs/STYLE_GUIDE.md` from the full greenfield template, with its placeholders filled and only whole sections that do not apply removed (Steps 3), and one line in the instruction file that names it. An existing guide is completed in place by default: a form section and a plain-language section are appended when it lacks one, so `DOC-02` reads `PASS`; the owner opts out with `none` (Inputs 8, Steps 9) |
+| [`DOC-03` artefacts/ exists and is ignored](audit-master.md#doc-03-artefacts-exists-and-is-ignored) | Creates `artefacts/` by default, as the greenfield scaffold does: a tracked `.gitkeep`, and its contents ignored by two lines appended to `.gitignore`. An existing scratch directory keeps its name and gets the ignore rule if it lacks one (Steps 7). Trigger: a confirmed finding, or the baseline item `baseline.scratch-dir`, applied by default (Preconditions) |
+| [`DOC-04` ADR directory and index](audit-master.md#doc-04-adr-directory-and-index) | Adds `docs/architecture/adrs/` with an ADR policy page, a template, an index and two or three first records for the owner to review. An existing index, template or policy page is completed in place (Inputs 8) |
+| [`DOC-05` Docs are readable](audit-master.md#doc-05-docs-are-readable) | Adds a "Plain language" and a "Diagrams" section to the style guide: link lines to the communication rules file, or the full rules (Steps 3); the pages this theme writes pass the rules. Existing pages are not rewritten. By default, copies the prose check under the repository's own licence and wires it as a ratchet; the owner opts out with `skip` (Inputs 6, Steps 8). Trigger: a confirmed finding, or the baseline item `baseline.plain-language`, applied by default (Preconditions) |
 | [`NAV-01` Declared component boundaries](audit-master.md#nav-01-declared-component-boundaries) | Verification only: lists the declared components in the architecture page |
 | [`NAV-02` Obvious entry points](audit-master.md#nav-02-obvious-entry-points) | Verification only: names the entry points in the architecture page |
 | [`NAV-03` Structural red flags](audit-master.md#nav-03-structural-red-flags) | Census of oversized files, catch-all directories, binaries and minified assets; document, never move |
-| [`NAV-04` Architecture orientation artifact](audit-master.md#nav-04-architecture-orientation-artifact) | Writes `docs/architecture/overview.md` from the code index, with one validated Mermaid diagram |
+| [`NAV-04` Architecture orientation artifact](audit-master.md#nav-04-architecture-orientation-artifact) | Writes `docs/architecture/overview.md` from the code index, with one validated Mermaid diagram; an existing overview is completed in place (Inputs 8) |
 | [`NAV-05` Public-symbol documentation coverage](audit-master.md#nav-05-public-symbol-documentation-coverage) | Verification only: records the ratio; no code is edited |
 
 **What it never does:**
@@ -302,9 +344,20 @@ not moved.
   fill in". The owner of this rule is rule 10 of the greenfield
   [`ADR_POLICY.md`](../../greenfield/templates/docs/ADR_POLICY.md#rules).
 - Do not move, resize, delete or untrack files for NAV-03.
+- Do not change, reorder or remove a line of an existing ignore file for the scratch directory. Append only.
+- Do not overwrite an existing docs page with a template. Complete it in place, or rewrite it only when the owner
+  accepted the whole diff (Steps 13). Do not rewrite one when no owner is present.
+- Do not delete a section of an existing docs page, or text whose meaning would be lost, without the owner's explicit
+  yes for that section.
+- Do not create a second templates folder.
+- Do not write a second glossary. Add to an existing one only the terms it lacks. Do not move a definition out of the
+  instruction file, and do not invent one.
 - Do not put values from env files, credentials, realm exports or keystores in any page. Such a value also fails
   "`SEC-02` No key-shaped strings in tracked files".
 - Do not install a docs tool the owner has not approved, and do not use an unpinned `npx` in CI.
+- Do not check external links in the blocking link step, and do not edit an owner's link to make it pass without
+  the owner's yes.
+- Do not rename the merge-gate job, or drop a job from its `needs`, when the docs job joins it.
 - Do not rewrite existing prose to lower the DOC-05 counts, even with `format.mass_reformat=yes`. Rewording can
   change meaning, unlike a reformat. A rewrite needs the owner to name the pages (`extra.prose-rewrite`), with one
   commit per page.
@@ -312,8 +365,9 @@ not moved.
   read from its licence file, or given by the owner. Never guess it, never offer a list of licences, and never
   leave the framework's licence line on the copy. Never remove or replace the copyright line.
 - Do not add a status, date or approval line to an ADR. The owner's merge is the acceptance.
-- Do not rewrite, reorder or renumber the text of an existing style guide. Append the form rules as one section, and
-  only with `docs.style_guide_update=yes`. With `no`, do not touch the file.
+- Do not rewrite, reorder or renumber the text of an existing style guide, unless the owner accepted the whole diff
+  (Steps 13). By default, append the sections it lacks at the end (`file.docs.style_guide.md=complete`). With
+  `none`, do not touch the file.
 - Do not move the setup command or the single-test command out of the root files `README.md`, `AGENTS.md` or
   `CONTRIBUTING.md`. `EXEC-03` non-interactive setup path and `TST-04` fast path documented read only `README.md`,
   `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`, never `docs/`. `TST-04` reads the single-test command, not the setup
@@ -334,14 +388,17 @@ what an agent may do with branches and releases, which harnesses read the file, 
 from the code. Every line is true against the repository, and the file stays within the 400-line budget.
 
 **The rule this playbook enforces: the playbook drafts, the owner edits.** `AGENTS.md` is the owner's voice. Each
-finding gets the smallest diff that closes it, proposed and reviewed one at a time. An existing file is never
-rewritten wholesale. When no instruction file exists, the playbook creates a bare skeleton first and fills it one
-section, one commit at a time ([details](../../implement/playbooks/adapt-agents-md.md#no-instruction-file-yet)).
+finding gets the smallest diff that closes it, proposed and reviewed one at a time. The root `AGENTS.md`, the
+conventions file and the long-form communication rules file follow the
+[rule for the files a playbook writes](../../implement/SKILL.md#files-a-playbook-writes) (Inputs 13). An existing file is
+completed in place by default. It is rewritten only when the owner accepts the whole diff (Step 17). When no
+instruction file exists, the playbook creates a bare skeleton first and fills it one section, one commit at a time
+([details](../../implement/playbooks/adapt-agents-md.md#no-instruction-file-yet)).
 
 | Check | What the playbook does |
 |---|---|
 | [`AGT-01` Instruction file present, canonical, and non-trivial](audit-master.md#agt-01-instruction-file-present-canonical-and-non-trivial) | Verification: a canonical root `AGENTS.md`, correctly cased, no stub markers, no override file. Creates the file from the greenfield skeleton when none exists |
-| [`AGT-02` Component coverage by instruction files](audit-master.md#agt-02-component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` only when the owner asks (component scoping is planned for a later framework version) |
+| [`AGT-02` Component coverage by instruction files](audit-master.md#agt-02-component-coverage-by-instruction-files) | Verification; a component `AGENTS.md` by default for each component whose stack, command surface or boundary differs from the root, built from facts; an existing component file completed in place; the state records each other component's choice (Step 10) |
 | [`AGT-03` Documentation contract named](audit-master.md#agt-03-documentation-contract-named) | One line each for `docs/`, `docs/STYLE_GUIDE.md` and the scratch directory |
 | [`AGT-04` Definition of done stated](audit-master.md#agt-04-definition-of-done-stated) | One definition-of-done sentence tying documentation triggers to the same change set |
 | [`AGT-05` Seven verbs named](audit-master.md#agt-05-seven-verbs-named) | The seven verbs named as whole tokens, in the runner's own spelling, annotated with inline comments |
@@ -350,15 +407,19 @@ section, one commit at a time ([details](../../implement/playbooks/adapt-agents-
 | [`AGT-09` Branch and release boundary declared](audit-master.md#agt-09-branch-and-release-boundary-declared) | One release-boundary sentence built from the state and the repository |
 | [`AGT-10` Instruction indirection resolved](audit-master.md#agt-10-instruction-indirection-resolved) | A "read X first" deferral becomes an ordinary link, with the must-always rules moved into `AGENTS.md` |
 | [`AGT-11` Instructions are specific and not inferable](audit-master.md#agt-11-instructions-are-specific-and-not-inferable) | Generic text moves to `docs/`; contradicted rules become target state with the exception count; stale lines corrected |
-| [`AGT-12` Communication rules stated](audit-master.md#agt-12-communication-rules-stated) | A "How to write for people" section that names the six elements: the reader, a status or done report, what was not done, evidence labels, the decision request and the default. Trigger: a confirmed finding, or `extra.agt-12` (Preconditions) |
+| [`AGT-12` Communication rules stated](audit-master.md#agt-12-communication-rules-stated) | A "How to write for people" section that names the six elements: the reader, a status or done report, what was not done, evidence labels, the decision request and the default. Trigger: a confirmed finding, or the baseline item `baseline.comm-rules`, applied by default (Preconditions) |
 | [`AGT-13` Coding conventions written](audit-master.md#agt-13-coding-conventions-written) | Writes `CONVENTIONS.md` from the greenfield template when no conventions exist; at `PARTIAL`, suggests the missing items and adds the ones the owner accepts. Trigger: a confirmed finding |
 | [`EXEC-06` Documented commands resolve](audit-master.md#exec-06-documented-commands-resolve) | Every fenced command in `AGENTS.md` resolves; the one command a finding names is fixed inline |
 | [`TST-04` Fast path documented](audit-master.md#tst-04-fast-path-documented) | Verification only, when T5 wrote the fenced single-test line; written here when the item sits in T7 |
 
 **What it never does:**
 
-- Do not rewrite an existing `AGENTS.md` wholesale, reorder its sections, or reflow its lines. The opt-in
-  renumbering (Step 15) keeps this true: it changes only the number, marker or trailing `\` of a line.
+- Do not rewrite an existing `AGENTS.md` wholesale, reorder its sections, or reflow its lines, unless the owner
+  accepted that rewrite as one whole diff (Step 17). The opt-in renumbering (Step 15) keeps this true: it changes
+  only the number, marker or trailing `\` of a line.
+- Do not delete a section of the root `AGENTS.md`, the conventions file or the communication rules file, or text
+  whose meaning would be lost, without the owner's explicit yes for that section. Do not rewrite one of them when no
+  owner is present.
 - Do not renumber an existing file the owner did not opt in for, renumber two top-level sections in one commit, or
   go on after a changed verdict.
 - Do not copy the template's example text, a placeholder or a generic line into a created file, and do not create
@@ -407,6 +468,8 @@ contradict it.
 **What it never does:**
 
 - Do not edit anything in `AGENTS.md` outside the prohibitions section.
+- Do not rewrite the prohibitions section, or change or delete an owner line in it without the owner's yes for
+  that line.
 - Do not write a flat ban on test directories; the rule is bounded.
 - Do not edit, create or delete a harness permission file unless the owner recorded `agents_md.harness_deny=yes`,
   and never create one.
@@ -422,40 +485,71 @@ Full playbook: [`add-deny-rules.md`](../../implement/playbooks/add-deny-rules.md
 
 ### `add-repo-hygiene`
 
-The repository tells a newcomer, human or agent, who owns what (CODEOWNERS), how to contribute (README,
-CONTRIBUTING, pull-request and issue templates), how to report a vulnerability (SECURITY), how releases happen
-(a release-process page and, where the release tool writes one, the changelog), and where the rules for merging
-live (the rules as code, and a branch-protection page that summarises them). Each file is small, true against the
-repository, and sits where the audit reads it.
+The repository tells a newcomer, human or agent:
 
-**The rule this playbook enforces: write only what is true, and only what the repository needs.** All twelve checks
-are cosmetic and unscored, so a long, generic template that nobody keeps true is worse than a short page that is.
-A value the playbook cannot know (a mailbox, a response time, a second reviewer) is a named placeholder plus an owner
-action in the state, never an invented contact.
+- who owns what (CODEOWNERS);
+- how to contribute (README, CONTRIBUTING, pull-request and issue templates);
+- how people treat each other, and how to report a problem (CODE_OF_CONDUCT);
+- how to report a vulnerability (SECURITY);
+- how releases happen: a release-process page for a repository that releases, and a changelog. The release tool
+  writes the changelog; with no release tool, a keep-a-changelog skeleton is the default;
+- where the rules for merging live (the rules as code, and a branch-protection page that summarises them).
+
+Each new file starts from its full greenfield template, is true against the repository, and sits where the audit
+reads it. A file that exists stays the owner's: it is completed in place and keeps every owner line.
+
+**The rule this playbook enforces: start each new page from its full template, and never reword it.**
+
+Take the file from [`greenfield/templates/`](../../greenfield/templates). Fill each of its slots from the
+repository's own facts. Remove only a whole section that does not apply to this repository, such as a paragraph that
+names a tool the repository does not use. Do not reword, shorten or summarise the text that stays. The template
+holds the full practice, and a rewording drops part of it that nobody chose to drop. A value the playbook cannot
+know is a slot too: a mailbox, a response time, a second reviewer. It becomes a named placeholder plus an owner
+action in the state, never an invented contact. The tool
+[`render_template.py`](../../implement/tools/render_template.py) renders the release-process page and the pull request
+template: it fills their slots and removes whole sections and items (Steps 4 and 6).
+
+**A file that exists.** The hygiene pages and templates follow the
+[rule for the files a playbook writes](../../implement/SKILL.md#files-a-playbook-writes), with one item per file (Inputs
+9). The full-template start above is the rule's `create` path. These files are `CONTRIBUTING.md`, `SECURITY.md`,
+`CODE_OF_CONDUCT.md`, the release-process page, `CODEOWNERS`, and the pull request and issue templates. An existing
+one is completed in place by default: it gets what it lacks from the template, word for word. A fuller rewrite is
+made only when the owner accepts the whole diff (Step 10). `CHANGELOG.md` is history: it is complete-only, never
+rewritten. The dependency-update file, the ruleset files and the source-branch job are config: they keep the rules of
+Steps 7 and 8.
 
 | Check | What the playbook does |
 |---|---|
 | [`HYG-01` README present and non-placeholder](audit-master.md#hyg-01-readme-present-and-non-placeholder) | A root README of at least 200 characters of body, no placeholder marker, not a bare title; written from the repository's own files |
 | [`HYG-02` CODEOWNERS present](audit-master.md#hyg-02-codeowners-present) | A `CODEOWNERS` file at `.github/` with a default rule, the existing path rules kept, and a commented-out second-reviewer placeholder |
-| [`HYG-03` Pull-request template present](audit-master.md#hyg-03-pull-request-template-present) | A `.github/pull_request_template.md` that asks for what the repository's gate and PR rules require |
+| [`HYG-03` Pull-request template present](audit-master.md#hyg-03-pull-request-template-present) | A `.github/pull_request_template.md` started from the full `PULL_REQUEST_TEMPLATE.md` template, with the repository's own commands in its slots (Step 4); an existing template is completed in place with the items it lacks (Inputs 9) |
 | [`HYG-04` Issue templates present](audit-master.md#hyg-04-issue-templates-present) | At least one file under `.github/ISSUE_TEMPLATE/` (bug report, feature request) |
 | [`HYG-05` CONTRIBUTING present](audit-master.md#hyg-05-contributing-present) | A `CONTRIBUTING` document naming the repository's own setup, gate, branch and review flow |
 | [`HYG-06` SECURITY present](audit-master.md#hyg-06-security-present) | A `SECURITY` document: how to report privately, with owner-supplied contact values as a named placeholder |
-| [`HYG-07` CHANGELOG present and recent](audit-master.md#hyg-07-changelog-present-and-recent) | Verification, and a decision: a changelog the release tool writes is not hand-written (Steps 6) |
-| [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | A short document (name contains `release`) describing the release process in prose |
-| [`HYG-09` Dependency update automation configured](audit-master.md#hyg-09-dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the owner's update policy (Step 8) |
+| [`HYG-07` CHANGELOG present and recent](audit-master.md#hyg-07-changelog-present-and-recent) | A keep-a-changelog skeleton by default when no release tool writes the changelog and none exists; a changelog the release tool writes is not hand-written; an existing changelog is completed only, never rewritten (Step 6) |
+| [`HYG-08` Release process documented](audit-master.md#hyg-08-release-process-documented) | For a repository that releases, a release-process page (name contains `release`) started from the full `RELEASE_PROCESS.md` template, with each section that does not apply removed whole (Step 6) |
+| [`HYG-09` Dependency update automation configured](audit-master.md#hyg-09-dependency-update-automation-configured) | An update entry for each detected ecosystem, no `target-branch` beside `ignore` or `groups`, and the update policy: weekly and grouped with a cooldown and an open-PR limit by default, another only on the owner's ask (Step 8) |
 | [`HYG-10` License present](audit-master.md#hyg-10-license-present) | Verification only; the playbook never chooses a licence |
 | [`HYG-11` Branch protection declared as code](audit-master.md#hyg-11-branch-protection-declared-as-code) | The rules declared as code (GitHub ruleset files, or the repository's Terraform), a source-branch check for a two-branch model, and a page that summarises them (Step 7) |
 | [`HYG-13` Contributing rules written](audit-master.md#hyg-13-contributing-rules-written) | Improves a `CONTRIBUTING` file that exists: for each missing item (a setup link, the gate and its CI line, the branch, commit and pull-request rules), proposes a line from the repository's facts and adds the ones the owner accepts (Step 9). The file itself is `HYG-05`'s |
 
 **What it never does:**
 
-- Do not overwrite an existing hygiene file with a template; propose a diff.
+- Do not overwrite an existing hygiene file with a template. Complete it in place, or rewrite it only when the owner
+  accepted the whole diff (Step 10). Do not rewrite one when no owner is present.
+- Do not delete a section of an existing hygiene file, or text whose meaning would be lost, without the owner's
+  explicit yes for that section.
+- Do not reword, shorten or summarise a template's text. Fill its slots and remove only whole sections.
 - Do not hand-write or seed a changelog that a release tool owns, and do not tag or release.
+- Do not overwrite, rewrite or move an existing changelog, or change one of its entries. Do not add release
+  automation unless the owner asks.
 - Do not enable required code-owner review, and do not edit any GitHub or GitLab setting.
 - Do not apply a ruleset file (`gh api -X POST` or `PUT`); the owner does.
 - Do not invent a mailbox, a response time or a second reviewer.
-- Do not copy `RELEASE_PROCESS.md` whole; write the short page.
+- Do not write a short release page in place of `RELEASE_PROCESS.md`. Do not keep a section of it that is false
+  for the repository; remove the section whole.
+- Do not write a short checklist in place of the full pull request template. Do not replace an existing one unless
+  the owner accepted the rewrite.
 - Do not copy a private runbook, another repository's page, or its values into a repository's file. This echoes
   the hard rule [Keep private content private](../../implement/SKILL.md#hard-rules).
 - Do not choose a licence.
@@ -477,12 +571,13 @@ it. An audit run on any machine reaches the same verdict, because the registrati
 not left in one developer's home directory.
 
 **The rule this playbook enforces: user-level configuration needs consent.** The playbook never edits a file under
-`$HOME` or an XDG directory unless the owner said so and the state records it. A committed project-level file is
-offered, never assumed: it makes every contributor's agent start a local tool.
+`$HOME` or an XDG directory unless the owner said so and the state records it. A committed project-level `.mcp.json`
+is the default, whatever a user-level config says: the baseline item `baseline.mcp-json` writes it. It makes every
+contributor's agent start a local tool, so the owner may opt out at triage.
 
 | Check | What the playbook does |
 |---|---|
-| [`IDX-01` codebase-memory-mcp registered for this repository](audit-master.md#idx-01-codebase-memory-mcp-registered-for-this-repository) | A project-level MCP config that names the index server for the harness the team uses, or a documented user-level registration with the gap recorded |
+| [`IDX-01` codebase-memory-mcp registered for this repository](audit-master.md#idx-01-codebase-memory-mcp-registered-for-this-repository) | A project-level MCP config that names the index server for the harness the team uses, or a documented user-level registration with the gap recorded. Trigger: a confirmed finding, or the baseline item `baseline.mcp-json`, applied by default (Preconditions) |
 | [`IDX-02` An index exists for this checkout](audit-master.md#idx-02-an-index-exists-for-this-checkout) | The index is built for this checkout (`index_repository`) and answers a structural query |
 | [`IDX-03` Index freshness](audit-master.md#idx-03-index-freshness) | A freshness rule in the instruction file and a freshness query (`detect_changes`) as the evidence |
 
@@ -490,8 +585,11 @@ offered, never assumed: it makes every contributor's agent start a local tool.
 
 - Do not edit a file under `$HOME` or an XDG directory without a recorded `index.user_config_consent=yes`.
 - Do not commit a config with an absolute path to one developer's machine, a token or any secret.
+- Do not remove, reorder or rewrite another server or key of an existing `.mcp.json`. Add the one entry only.
+- Do not leave out the project `.mcp.json` because a user-level config already registers the server.
 - Do not create configuration for harnesses the team does not use.
 - Do not install the index tool, add a git hook or edit CI.
+- Do not rewrite the instruction file or a docs page, or delete an owner line in either; add lines in place only.
 - Do not write a harness copy of `.mcp.json` without the person's yes, and never commit one.
 - Do not copy `dev/mcp_config.py` into the target: it is this framework's dev tool, not a shipped one.
 - Do not print or quote a user-level config file; report the path and whether it names the server.
@@ -499,6 +597,23 @@ offered, never assumed: it makes every contributor's agent start a local tool.
 - Do not index a different checkout and report it as this one's.
 
 Full playbook: [`register-index.md`](../../implement/playbooks/register-index.md).
+
+## Baseline practices
+
+Besides the confirmed findings, an implement run applies each practice in the baseline list,
+[`implement/baseline.json`](../../implement/baseline.json), unless the owner skips it at triage. Each practice is
+checked by its own command, since no finding exists for the re-audit to confirm. The decision is [implement ADR
+0009](../../implement/docs/architecture/adrs/0009-baseline-practices.md).
+
+| Practice | Playbook | Step | Verified by | Does not apply when |
+|---|---|---|---|---|
+| A "How to write for people" section in AGENTS.md and the long-form communication rules file | [`adapt-agents-md`](#adapt-agents-md) | [step 11](../../implement/playbooks/adapt-agents-md.md#steps) | `grep -n -i -E '^#+ .*(communicat\|how to write\|write for people\|writing for people\|reporting\|talking to the user)\|communicat[^ )]*\.md' AGENTS.md` | The repository has no root instruction file and the owner declined to create AGENTS.md (agents_md.create=no). |
+| "Plain language" and "Diagrams" sections in the style guide, and the prose check that holds the docs to them | [`establish-docs-contract`](#establish-docs-contract) | [step 3](../../implement/playbooks/establish-docs-contract.md#steps) | `grep -n -i -E '^#+ .*plain.language' docs/STYLE_GUIDE.md && grep -n -i -E '^#+ .*diagram' docs/STYLE_GUIDE.md` | The repository has no docs/STYLE_GUIDE.md and this run writes none (the owner rejected or skipped the DOC-02 finding). |
+| A scratch directory, artefacts/, with a tracked .gitkeep and its contents ignored by git | [`establish-docs-contract`](#establish-docs-contract) | [step 7](../../implement/playbooks/establish-docs-contract.md#steps) | `git check-ignore -v artefacts/scratch.md && git ls-files artefacts` | The repository keeps files under artefacts/ or artifacts/ that are not scratch, and the owner keeps them tracked (Steps 7), so the folder cannot be ignored. |
+| An .editorconfig whose indent, line length and line ending follow the formatter's own settings | [`configure-quality-tools`](#configure-quality-tools) | [step 7](../../implement/playbooks/configure-quality-tools.md#steps) | `grep -n -E '^[[:space:]]*(indent_style\|indent_size\|max_line_length\|end_of_line)[[:space:]]*=' .editorconfig` | The repository has no formatter config and this run adds none (the owner chose none for TOOL-01), or it already has an .editorconfig that sets none of these keys, which the run never changes. |
+| Page templates in docs/templates/: the ADR, architecture, how-to and reference templates that new pages start from | [`establish-docs-contract`](#establish-docs-contract) | [step 11](../../implement/playbooks/establish-docs-contract.md#steps) | `ls docs/templates/adr-template.md docs/templates/architecture-doc-template.md docs/templates/how-to-template.md docs/templates/reference-template.md` | The repository keeps its page templates in a folder other than docs/templates/ (Steps 11), so a copy would make a second templates home. |
+| A committed project-level .mcp.json that registers codebase-memory-mcp, written whatever the user-level config says | [`register-index`](#register-index) | [step 2](../../implement/playbooks/register-index.md#steps) | `git ls-files --error-unmatch .mcp.json && grep -n -E '"mcpServers"[[:space:]]*:' .mcp.json && grep -n -E '"codebase-memory-mcp"[[:space:]]*:' .mcp.json` | The owner chose document-only or none for index.registration (Inputs 2), or an existing .mcp.json is not a JSON object or holds an mcpServers that is not an object, so the entry cannot be added without rewriting the owner's file (Steps 2). |
+| A glossary page seeded from the terms the instruction file defines, linked from its writing rules | [`establish-docs-contract`](#establish-docs-contract) | [step 12](../../implement/playbooks/establish-docs-contract.md#steps) | `git ls-files ':(icase)*glossary*.md' \| grep . && grep -n -i -E 'glossary[^ )]*\.md' AGENTS.md` | The repository keeps its glossary as a section of another page, such as a Terms heading in README.md, which the run never moves, so a page would make a second glossary (Steps 12). |
 
 ## Checks with no playbook
 

@@ -1,0 +1,11 @@
+{
+  "name": "tool-05-noop-hooks",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "prepare": "git config core.hooksPath hooks",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "security": "npm audit --audit-level=high"
+  }
+}

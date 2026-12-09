@@ -303,7 +303,11 @@ class ImplementBundleTests(unittest.TestCase):
             self.assertTrue((self.bundle / "scripts" / "tools" / name).is_file(), name)
         script_schema = {p.name for p in (self.bundle / "scripts" / "schema").iterdir()}
         self.assertEqual(script_schema, set(bs.IMPLEMENT_SCHEMA_FILES))
-        self.assertEqual(sorted(p.name for p in self.bundle.rglob("*.schema.json")), sorted(bs.IMPLEMENT_SCHEMA_FILES))
+        data_schemas = [name for name in bs.IMPLEMENT_DATA_FILES if name.endswith(".schema.json")]
+        self.assertEqual(
+            sorted(p.name for p in self.bundle.rglob("*.schema.json")),
+            sorted(bs.IMPLEMENT_SCHEMA_FILES + tuple(data_schemas)),
+        )
         source_playbooks = {p.name for p in (bs.IMPLEMENT / "playbooks").glob("*.md")}
         bundle_playbooks = {p.name for p in (self.bundle / "references" / "playbooks").glob("*.md")}
         self.assertEqual(bundle_playbooks, source_playbooks)
@@ -317,6 +321,8 @@ class ImplementBundleTests(unittest.TestCase):
 
     def test_bundle_carries_the_greenfield_templates_the_render_tool_fills(self) -> None:
         self.assertIn("docs/COMMUNICATION_RULES.md", bs.IMPLEMENT_GREENFIELD_FILES)
+        self.assertIn("RELEASE_PROCESS.md", bs.IMPLEMENT_GREENFIELD_FILES)
+        self.assertIn("github/PULL_REQUEST_TEMPLATE.md", bs.IMPLEMENT_GREENFIELD_FILES)
         for name in bs.IMPLEMENT_GREENFIELD_FILES:
             copied = self.bundle / "scripts" / "templates" / f"{name}{bs.TEMPLATE_SUFFIX}"
             # Byte for byte: the template's links are for the target's copy, so the bundle never rewrites them.
@@ -328,6 +334,12 @@ class ImplementBundleTests(unittest.TestCase):
 
     def test_bundle_carries_the_code_licence(self) -> None:
         self.assertEqual((self.bundle / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
+
+    def test_bundle_carries_the_baseline_list_and_its_schema_above_the_tools(self) -> None:
+        self.assertEqual(bs.IMPLEMENT_DATA_FILES, ("baseline.json", "baseline.schema.json"))
+        for name in bs.IMPLEMENT_DATA_FILES:
+            copied = self.bundle / "scripts" / name
+            self.assertEqual(copied.read_bytes(), (bs.IMPLEMENT / name).read_bytes(), name)
 
     def test_the_bundle_carries_the_same_engine_copy_as_the_audit_bundle(self) -> None:
         engine = tree_bytes(self.bundle / "scripts" / "engine" / "audit")
@@ -598,6 +610,7 @@ class ManifestTests(unittest.TestCase):
         shipped |= {f"audit/schema/{n}" for n in audit["schema_files"] + implement["schema_files"]}
         shipped |= {f"implement/playbooks/templates/{n}" for n in implement["template_files"]}
         shipped |= {f"greenfield/templates/{n}" for n in implement["greenfield_template_files"]}
+        shipped |= {f"implement/{n}" for n in implement["data_files"]}
         for bundle in (audit, implement):
             shipped |= {e["source"] for e in bundle["references"]}
         return shipped

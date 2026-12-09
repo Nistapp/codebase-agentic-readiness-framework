@@ -25,6 +25,7 @@ ignore rule would hide is force-added, exactly as the owning pack tests do.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -112,7 +113,23 @@ NEEDS_GIT = frozenset(
         "stack-python-uv-inline-version",
         "stack-ruby-bundler",
         "stack-rust-cargo",
+        "hyg-ok",
     }
+)
+
+#: Fixtures that also need one commit: ``HYG-07`` dates the changelog against ``HEAD`` from git history, so with no
+#: commit it is ``UNKNOWN``. The commit has a fixed identity and date and runs no hook.
+NEEDS_COMMIT = frozenset({"hyg-ok"})
+
+_COMMIT_IDENTITY = (
+    "-c",
+    "user.name=fixture-matrix",
+    "-c",
+    "user.email=fixture-matrix@agentic-readiness.invalid",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "commit.gpgsign=false",
 )
 
 #: Fixtures where an ignore rule hides the tracked defect; the defect is force-added after `add -A`.
@@ -129,11 +146,15 @@ FORCE_ADD: dict[str, str] = {
 #: Fixtures whose verdict depends on machine-local state; run with an isolated HOME and store.
 NEEDS_ISOLATED_ENV = frozenset({"idx-01-no-mcp-config", "idx-02-no-index"})
 
-#: Fixtures that are not part of the check matrix and are exercised by their own structural test.
-#: Currently empty: git cannot store an empty directory, so the empty-repository case is built at
+#: Fixtures that are not part of the check matrix and are exercised by their own dedicated test.
+#: The empty-repository case is not here: git cannot store an empty directory, so it is built at
 #: runtime by ``test_empty_directory_reports_nothing_and_does_not_crash``. Add a name here only
-#: alongside a dedicated test.
-NOT_IN_MATRIX: dict[str, str] = {}
+#: alongside a dedicated test. ``idx-01-user-level-only`` needs a seeded ``HOME``, which this matrix
+#: and the eval generator (always ``--no-user-config``) do not give.
+NOT_IN_MATRIX: dict[str, str] = {
+    "idx-01-user-level-only": "packs/idx/test_idx_pack.py::IdxFixtureTests "
+    "(a user-level config alone is IDX-01 PARTIAL)",
+}
 
 #: Positive fixtures whose union must cover every scoreable check. ``tst-03``/``tst-05`` are not
 #: "ok" fixtures but are the only checked-in fixtures where TST-03/TST-04 pass, so they complete
@@ -148,12 +169,14 @@ GOVERNED_FIXTURES = (
     "base-ok",
     "doc-nav-ok",
     "sec-01-ok",
+    "sec-04-ok-ci-script",
     "exec-ok",
     "governed-minimal",
     "agt-05-ok",
     "con-02-protected",
     "tst-03-skip-markers",
     "tst-05-no-coverage",
+    "hyg-ok",
 )
 
 #: Scoreable checks that cannot PASS without executed Tier-C probes or machine-local state.
@@ -187,6 +210,14 @@ def prepare(name: str) -> Path:
     forced = FORCE_ADD.get(name)
     if forced:
         assert _git(target, "add", "-f", forced).returncode == 0
+    if name in NEEDS_COMMIT:
+        committed = subprocess.run(
+            ["git", *_COMMIT_IDENTITY, "-C", str(target), "commit", "--quiet", "-m", "fixture snapshot"],
+            text=True,
+            capture_output=True,
+            env={**os.environ, "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"},
+        )
+        assert committed.returncode == 0, committed.stderr
     return target
 
 

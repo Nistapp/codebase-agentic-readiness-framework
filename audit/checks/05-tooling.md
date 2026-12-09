@@ -181,8 +181,17 @@ Engine           `TOOL-05`. The presence of `.pre-commit-config.yaml`, `lefthook
                  subfolder, such as husky's own `.husky/_/husky.sh`, is no hook, because git runs only the
                  files straight in the hooks folder. `.husky/*` is wired only when a
                  `prepare`/install script in `package.json` actually invokes `husky`
-                 (`audit.stack.extract_npm_scripts`). Wired is `PASS`; configured-but-unwired is `PARTIAL`;
-                 neither, with a detected ecosystem, is `FAIL`. Distrust a `FAIL` when the project wires
+                 (`audit.stack.extract_npm_scripts`). A wired chain must also run a check. The engine reads
+                 the pre-commit hooks and the lefthook `run`, `script` and `scripts:` entries of a git hook
+                 stage. It also reads the git hook files straight in the `core.hooksPath` folder or a
+                 referenced `.husky/`. A hook counts unless it only prints, sets
+                 a variable, exits, tests a condition, sources husky's helper or reads the branch (the
+                 `TOOL-07` guard). Text in quotes or in a here-document body is data, not a command, also
+                 across lines. pre-commit's `no-commit-to-branch`, its
+                 meta hooks and a `manual`-stage hook are no check. A `lint-staged` call counts only when a
+                 lint-staged file exists or a `package.json` `"lint-staged"` command counts. A wired chain
+                 that runs a check is `PASS`; a wired chain that runs none is `FAIL`; configured-but-unwired
+                 is `PARTIAL`; neither, with a detected ecosystem, is `FAIL`. Distrust a `FAIL` when the project wires
                  hooks through a mechanism the engine's fixed list does not check (a custom `.git/hooks`
                  script committed and symlinked by a setup step) — verify by reading the project's own
                  setup documentation.
@@ -190,22 +199,29 @@ Method           automated
 Look for         The hook-manager config file or `core.hooksPath` setting itself; for `.husky/`, the
                  `package.json` script that would actually invoke it.
 Rubric           PASS: a hook chain is wired (`.pre-commit-config.yaml`, `lefthook.yml`/`.yaml`,
-                 `core.hooksPath`, or a referenced `.husky/`).
+                 `core.hooksPath`, or a referenced `.husky/`), and one of its hooks runs a check, such as a
+                 format or lint step, a secret scan or a commit-message check.
                  PARTIAL: a hook manager's files exist (`.githooks/`, an unreferenced `.husky/`) but nothing
                  wires them in.
-                 FAIL: no hook chain is configured and the repository has a detected ecosystem.
+                 FAIL: a wired chain runs no check: its hooks are empty, or only print, exit or read the
+                 branch. Or no hook chain is configured and the repository has a detected ecosystem.
                  NOT_APPLICABLE: never.
                  UNKNOWN when: no recognised ecosystem and no hook configuration exists, so a hook chain
-                 cannot be ruled out.
+                 cannot be ruled out. Or a wired chain runs no check the engine can read, and part of it
+                 cannot be read: a lefthook `extends` or `remotes`, or a `core.hooksPath` set from a variable.
 Evidence to cite A `file` evidence item citing the wiring file (`.pre-commit-config.yaml`, the
                  `core.hooksPath` entry, or the referencing `package.json` script), or, for `PARTIAL`, the
-                 unwired hook directory found.
+                 unwired hook directory found. A FAIL on a wired chain cites each hook file read.
 Absence proof    A FAIL cites every runner manifest or detected ecosystem signal as the evidence that no
-                 hook-manager file, `core.hooksPath` entry, or referenced `.husky/` was found.
+                 hook-manager file, `core.hooksPath` entry, or referenced `.husky/` was found. On a wired
+                 chain, it cites each hook file read and states that none runs a check.
 Remediation      `add-hooks-and-commit-rules`
 Pitfalls         A `.husky/` directory with files in it is not itself evidence of wiring — husky only runs
                  once `npm install` (or an equivalent) has executed its `prepare` script; a repository that
                  committed the directory but never wired the install step is `PARTIAL`, not `PASS`.
+                 A hook that only guards the branch is no check: `TOOL-07` scores the guard. A custom
+                 script that a hook calls counts as a check without being read; read it by hand before
+                 you accept a `PASS` that rests on it alone.
 
 ## TOOL-06 — Commit convention enforced
 

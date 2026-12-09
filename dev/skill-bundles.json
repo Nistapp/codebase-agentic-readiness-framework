@@ -125,8 +125,14 @@
         "to": "python3 scripts/tools/"
       }
     ],
+    "data_files": [
+      "baseline.json",
+      "baseline.schema.json"
+    ],
     "greenfield_template_files": [
-      "docs/COMMUNICATION_RULES.md"
+      "docs/COMMUNICATION_RULES.md",
+      "RELEASE_PROCESS.md",
+      "github/PULL_REQUEST_TEMPLATE.md"
     ],
     "name": "agentic-readiness-implement",
     "own_tool_files": [

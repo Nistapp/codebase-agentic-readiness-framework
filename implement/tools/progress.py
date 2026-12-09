@@ -32,6 +32,14 @@ atomically; ``--render`` replaces the Markdown too. They enforce the state diagr
 other move with a message of its own. Only the owner skips, defers, unskips, undefers and sets preferences, which the
 caller states with ``--by owner`` (the agent relays what the owner said; the tool cannot see who is typing).
 
+The baseline pass (implement ADR 0009) works the practices of ``baseline.json`` beside the findings. The owner answers
+each practice once, at triage: ``pref set baseline.<key> apply|skip``, where ``<key>`` must be on the list. The answer
+makes a baseline item in the state's ``baseline`` list, with no finding ID: ``queued`` for ``apply``, ``skipped`` with
+the owner's reason for ``skip``. It carries the practice's key, title, playbook, step and verification command, and the
+theme of its playbook. ``set-status baseline.<key> STATUS`` moves it like an item; ``done`` needs the result of its own
+verification command, not a re-audit. ``show`` lists the practices still unanswered, so a resumed run asks only those.
+``baseline.form`` and ``baseline.exception.<what>`` stay ordinary preferences of the add-baselines-and-ratchet playbook.
+
 A lost pass stops the theme (ADR 0005). ``check_regressions.py --workspace`` writes its verdict for a theme to
 ``<label>-regressions-<theme>.json`` in the workspace. While that verdict reads ``lost``, ``set-status <item> done``
 for an item of the theme and ``theme <theme> --status merged`` are refused (exit 1), until the owner accepts that
@@ -80,6 +88,7 @@ from _progress_refs import (
 )
 from _progress_render import WRAP_COLUMNS as WRAP_COLUMNS, render_markdown
 from _progress_state import (
+    BASELINE_STATUSES as BASELINE_STATUSES,
     ITEM_STATUSES as ITEM_STATUSES,
     NEEDS_REASON as NEEDS_REASON,
     RECIPES,
@@ -93,6 +102,7 @@ from _progress_state import (
     encode_state,
     file_sha256,
     find_state as find_state,
+    item_name,
     read_state as read_state,
     refuse_unknown_state_schema as refuse_unknown_state_schema,
     short_sha,
@@ -113,10 +123,13 @@ from _progress_themes import (
     THEMES as THEMES,
 )
 from _progress_transitions import (
+    BASELINE_FILE as BASELINE_FILE,
     LEGAL as LEGAL,
     THEME_ORDER,
     _commit,
+    baseline_items,
     record,
+    unanswered_baseline,
 )
 
 #: The framework release these tools belong to: the state's `framework.release`. release-please rewrites the line.
@@ -127,19 +140,22 @@ FRAMEWORK_ROOT = RECIPES.parent
 
 INFO = _common.ToolInfo(
     name="progress",
-    summary="Create, show and render the implement recipe's per-repository state from a final audit report.",
+    summary="Create, show and render the implement recipe's state from a final audit report, with the baseline items.",
     synopsis=(
         "progress.py init --report REPORT --target REPO [--default-branch BRANCH] [--phase PHASE] [--date YYYY-MM-DD]"
         " [--framework-rev SHA]",
         "progress.py adopt --target REPO --workspace DIR --phase PHASE [--label LABEL] [--date YYYY-MM-DD]",
         "progress.py show --workspace DIR [--label LABEL] [--json]",
         "progress.py render --workspace DIR [--label LABEL]",
-        "progress.py set-status FINDING STATUS --workspace DIR --phase PHASE [--commit SHA] [--verification-command CMD"
+        "progress.py set-status FINDING|baseline.KEY STATUS --workspace DIR --phase PHASE [--commit SHA]"
+        " [--verification-command CMD"
         " --verification-result TEXT] [--debt what=..,count=N[,baseline=FILE]] [--clear-debt] [--reason TEXT]"
         " [--note TEXT] [--by owner|agent] [--date YYYY-MM-DD] [--label LABEL] [--render]",
         "progress.py skip|defer FINDING --reason TEXT --by owner --workspace DIR --phase PHASE [--render]",
         "progress.py unskip|undefer FINDING --by owner --workspace DIR --phase PHASE [--reason TEXT] [--render]",
         "progress.py pref set KEY VALUE --reason TEXT --by owner --workspace DIR --phase PHASE [--render]",
+        "progress.py pref set baseline.KEY apply|skip --reason TEXT --by owner --workspace DIR --phase PHASE"
+        " [--render]",
         "progress.py pref unset KEY --reason TEXT --by owner --workspace DIR --phase PHASE [--render]",
         "progress.py theme THEME --status branch_open|pr_open|merged [--branch B] [--pr N] [--merged-sha SHA]"
         " --workspace DIR --phase PHASE [--render]",
@@ -466,8 +482,27 @@ def run_adopt(args: Any) -> _common.Result:
 # --- show ---------------------------------------------------------------------------------------------
 
 
-# Byte budgets for `show --json`, which together stay under the envelope's item budget.
-SHOW_BUDGETS = {"items": 24 * 1024, "preferences": 8 * 1024, "not_queued": 6 * 1024, "log": 8 * 1024}
+# Byte budgets for `show --json`, which together stay under the envelope's item budget. `baseline` is in a state only
+# once the owner has answered a practice of the baseline list.
+SHOW_BUDGETS = {
+    "items": 24 * 1024,
+    "preferences": 8 * 1024,
+    "not_queued": 6 * 1024,
+    "log": 8 * 1024,
+    "baseline": 6 * 1024,
+}
+
+
+def baseline_summary(state: Mapping[str, Any]) -> dict[str, Any]:
+    """The baseline items by status and the practices of the baseline list the owner has not answered yet."""
+    items = baseline_items(state)
+    counts = {status: sum(item["status"] == status for item in items) for status in BASELINE_STATUSES}
+    return {
+        "items": len(items),
+        "statuses": {status: count for status, count in counts.items() if count},
+        "skipped": [item_name(item) for item in items if item["status"] == "skipped"],
+        "unanswered": unanswered_baseline(state),
+    }
 
 
 def run_show(args: Any) -> _common.Result:
@@ -479,6 +514,11 @@ def run_show(args: Any) -> _common.Result:
         f"progress: {label}: {summary['items']} items ({', '.join(f'{n} {s}' for s, n in counts.items() if n)}), "
         f"{summary['not_queued']} not queued, {summary['preferences']} preferences"
     )
+    baseline = baseline_summary(state)
+    if baseline["items"]:
+        line += f", {baseline['items']} baseline items"
+    if baseline["unanswered"]:
+        line += f", {len(baseline['unanswered'])} baseline practices not answered"
     facts = framework_facts()
     versions = {
         "created": state["framework"],
@@ -486,11 +526,19 @@ def run_show(args: Any) -> _common.Result:
         "tools": {"release": facts["release"], "revision": facts["revision"]},
     }
     if not args.json:
-        brief: dict[str, Any] = {"state": str(path), **summary, "versions": versions, "next": next_step(state)}
+        brief: dict[str, Any] = {
+            "state": str(path),
+            **summary,
+            "baseline": baseline,
+            "versions": versions,
+            "next": next_step(state),
+        }
         return _common.Result(data=brief, summary=line)
     shown = dict(state)
     omitted: dict[str, int] = {}
     for key, budget in SHOW_BUDGETS.items():
+        if key not in state:
+            continue
         entries = list(reversed(state[key])) if key == "log" else state[key]
         kept, left_out = _common.bound_items(entries, limit_bytes=budget)
         shown[key] = list(reversed(kept)) if key == "log" else kept
@@ -610,7 +658,7 @@ def build_parser() -> _common.ToolParser:
         command.add_argument("--render", action="store_true", help="also replace the Markdown view")
 
     set_status = commands.add_parser("set-status", help="move an item to a status the state diagram allows")
-    set_status.add_argument("finding")
+    set_status.add_argument("finding", help="a finding ID, or baseline.KEY for a baseline item")
     set_status.add_argument("status", choices=ITEM_STATUSES)
     set_status.add_argument("--commit", action="append", type=_commit, help="a commit SHA (repeatable)")
     set_status.add_argument("--verification-command", help="the command that verifies the check")
@@ -627,8 +675,8 @@ def build_parser() -> _common.ToolParser:
         write_options(owner)
     pref = commands.add_parser("pref", help="set or unset an owner preference (needs --by owner)")
     pref.add_argument("action", choices=("set", "unset"))
-    pref.add_argument("key")
-    pref.add_argument("value", nargs="?")
+    pref.add_argument("key", help="the key; baseline.KEY answers a practice of the baseline list")
+    pref.add_argument("value", nargs="?", help="the value; apply or skip for baseline.KEY")
     pref.add_argument("--reason", required=True)
     write_options(pref)
     theme = commands.add_parser("theme", help="record a theme's branch, PR and merge")

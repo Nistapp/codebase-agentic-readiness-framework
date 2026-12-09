@@ -1,0 +1,8 @@
+{
+  "name": "doc-02-no-plain-language-or-form",
+  "version": "0.1.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

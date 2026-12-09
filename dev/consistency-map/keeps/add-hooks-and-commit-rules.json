@@ -23,7 +23,7 @@
     "check": "EXEC-08",
     "home": {
       "path": "implement/playbooks/add-hooks-and-commit-rules.md",
-      "quote": "Do not duplicate the secret-scanner version: reuse the CI pin.",
+      "quote": "Do not duplicate the secret-scanner version: reuse the one pin.",
       "section": "implement/playbooks/add-hooks-and-commit-rules.md#playbook-add-hooks-and-commit-rules/do-not-do"
     },
     "move": "add-hooks-and-commit-rules/row-2",
@@ -173,6 +173,49 @@
       "section": "implement/playbooks/add-hooks-and-commit-rules.md#playbook-add-hooks-and-commit-rules/verification"
     },
     "move": "add-hooks-and-commit-rules/row-10",
+    "status": "kept"
+  },
+  {
+    "check": "EXEC-08",
+    "home": {
+      "path": "implement/playbooks/add-hooks-and-commit-rules.md",
+      "quote": "Do not duplicate the secret-scanner version: reuse the one pin.",
+      "section": "implement/playbooks/add-hooks-and-commit-rules.md#playbook-add-hooks-and-commit-rules/do-not-do"
+    },
+    "move": "add-hooks-and-commit-rules/row-11",
+    "status": "kept"
+  },
+  {
+    "check": "SEC-02",
+    "home": {
+      "path": "implement/playbooks/add-hooks-and-commit-rules.md",
+      "quote": "It scans the staged changes only and blocks the commit on a new hit, which guards \"`SEC-02` No key-shaped strings in tracked files\".",
+      "section": "implement/playbooks/add-hooks-and-commit-rules.md#playbook-add-hooks-and-commit-rules/steps/secret-scan"
+    },
+    "move": "add-hooks-and-commit-rules/row-11",
+    "note": "A rubric target: the hook line names no key-shaped string, so SEC-02's verdict cannot fall; the hook stops a new hit before it is committed, and the root .gitleaksignore keeps a baselined hit from blocking.",
+    "status": "kept"
+  },
+  {
+    "check": "TOOL-05",
+    "home": {
+      "path": "implement/playbooks/add-hooks-and-commit-rules.md",
+      "quote": "a clean staged change passes in a few seconds",
+      "section": "implement/playbooks/add-hooks-and-commit-rules.md#playbook-add-hooks-and-commit-rules/verification"
+    },
+    "move": "add-hooks-and-commit-rules/row-11",
+    "note": "The scan is one more command in the hook config row 2 wrote; it keeps the wiring TOOL-05 reads and stays fast (staged changes only).",
+    "status": "kept"
+  },
+  {
+    "check": "SEC-04",
+    "home": {
+      "path": "implement/playbooks/add-hooks-and-commit-rules.md",
+      "quote": "The hook line also passes \"`SEC-04` Secret scanner wired in a hook or CI\".",
+      "section": "implement/playbooks/add-hooks-and-commit-rules.md#playbook-add-hooks-and-commit-rules/steps/secret-scan"
+    },
+    "move": "add-hooks-and-commit-rules/row-11",
+    "note": "A rubric target: SEC-04 passes on a hook line that runs the scanner by name or through lint-staged or a runner target, so the scan line raises its verdict and nothing in the hook config can lower it.",
     "status": "kept"
   }
 ]

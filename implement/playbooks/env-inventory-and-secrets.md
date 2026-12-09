@@ -7,7 +7,8 @@
 
 An agent can list every variable a script, build or application reads without seeing one value: a committed
 example file declares the names (required or optional), no secret-bearing file is tracked without a recorded
-owner decision, and the ignore rules cover every secret shape the audit probes.
+owner decision, and the ignore rules cover every secret shape the audit probes. A repository with no secret
+scanner gets gitleaks by default, pinned, with a baseline file for the hits it already has.
 
 ## Checks resolved
 
@@ -15,8 +16,9 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
 |---|---|---|
 | EXEC-04 | [09-execution-determinism.md](../../audit/checks/09-execution-determinism.md#exec-04--env-var-inventory-complete) | Builds the names-only inventory and commits an example file that declares every variable the code reads |
 | SEC-01 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-01--env-untracked-and-ignored) | Finds tracked `.env`-shaped files and hands each to the owner for a decision; never edits one |
-| SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, never prints a hit |
+| SEC-02 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-02--no-key-shaped-strings-in-tracked-files) | Counts key-shaped lines by path and line number, wires the repository's existing scanner, or a pinned gitleaks with a baseline file when there is none; never prints a hit |
 | SEC-03 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-03--ignore-patterns-cover-secret-shapes) | Adds the missing secret shapes to the ignore file, with a tracked-file check before and after |
+| SEC-04 | [12-security-hygiene.md](../../audit/checks/12-security-hygiene.md#sec-04--secret-scanner-wired-in-a-hook-or-ci) | Sets up the scanner that the hook and CI themes run. Its baseline file alone reads `PARTIAL`; a hook or CI step that runs it reads `PASS` |
 
 ## Preconditions
 
@@ -25,7 +27,8 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
 - A tracked secret-bearing file the owner decided to keep is a recorded exception, not a finding to re-raise.
 - Preferences this playbook reads, when present: `extra.t3` (what the owner already chose for a tracked key
   file), `layout.command_runner` (per-app layout means one example file per app), `ci.edits_authorised`,
-  `scanner.choice` (a dependency scanner is not a secret scanner), `format.mass_reformat`.
+  `scanner.choice` (a dependency scanner is not a secret scanner), `format.mass_reformat`. It also reads
+  `scanner.secrets` (the secret scanner) and `deps.tool_manifest` (where the repository pins its dev tools).
 - No earlier theme is needed. If the command-surface theme
   ([T1 Command surface and quality tools](../SKILL.md#themes)) already named the `security` verb, reuse it in the
   scanner step; do not create a second one.
@@ -34,6 +37,12 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
   names. Do not open a `.env`-like file at all (the audit does not, even to confirm a finding). If a judgment
   needs the value ("is this real?"), ask the owner. Rotation and history rewrite are the owner's job: the
   playbook reports and stops.
+- **The prose files it writes.** The pointers to the example file go in the instruction file, the CI README and a
+  deploy doc, and a doc that names an untracked file gets its path changed (Steps 3 and 9). Each follows the
+  [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes). This playbook adds lines to files
+  other playbooks own, so it [completes them in place](README.md#lines-in-a-file-another-playbook-owns) by default
+  and offers no rewrite (Inputs 5). The example file and the ignore file are not prose: an example file is
+  extended and never loses a name (Step 4), and an ignore file is only appended to (Step 6).
 
 ## Inputs to ask
 
@@ -56,25 +65,53 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
    reason it was flagged, never its content. Ask: untrack, keep as a documented exception, or skip. Only the owner can say
    a tracked local-development file holds throwaway values or must stay for developers' setup. A keep or a skip is
    recorded in the owner's words; a skip is final.
-3. **Scanner.** Detect what the repository already runs (a script that CI calls, a `.gitleaks.toml`, a
-   `.secrets.baseline`, a pre-commit entry). If one exists, use it and add no tool (the tool is the owner's
-   choice). A second scanner config would fail "`EXEC-07` No competing configs for one concern". Only a
-   repository with none gets this table, with a recommendation:
+3. **Scanner.** Detect the secret scanner the repository already runs. Look for a script that CI calls, a
+   pre-commit entry, or a scanner file: `.gitleaks.toml`, `.gitleaksignore` or `.secrets.baseline`. If one
+   exists, use it and add no tool (the tool is the owner's choice). A second scanner config would fail
+   "`EXEC-07` No competing configs for one concern".
+   A repository with none gets gitleaks by default (`scanner.secrets=gitleaks`), the tool this table recommends.
+   Show the table with the default marked. The owner opts out, to trufflehog or to no scanner, by asking for it.
+   Record the owner's words as the reason. With no scanner, "`SEC-02` No key-shaped strings in tracked files"
+   has no guard against a new hit: say so.
 
    | Tool | Last release | Pros | Cons |
    |---|---|---|---|
-   | gitleaks (MIT) | v8.30.1, 2026-03-21; repo active 2026-10 | Single binary; fast; history and working-tree scans; config file; large user base | Pattern based, so entropy-only secrets are missed; false positives need an allowlist |
+   | gitleaks (MIT), the default | v8.30.1, 2026-03-21; repo active 2026-10 | Single binary; fast; history and working-tree scans; config file; large user base | Pattern based, so entropy-only secrets are missed; false positives need an allowlist |
    | trufflehog (AGPL-3.0) | v3.99.7, 2026-10-24 | Verifies some hits against the live service; many detectors | AGPL licence; verification makes network calls with a found credential, which an owner may not want |
 
    Dropped: detect-secrets (v1.5.0, 2024-05-06; no stable release in over two years). A repository that already
    runs it keeps it.
 
    Currency checked 2026-10-30 (GitHub releases API, PyPI). Re-check it when the playbook is applied: it
-   dates. The [tool currency](../tool-choice.md#tool-currency) rule applies. Adding a local scanner step to the
-   command surface belongs to the command-surface and CI themes: note it, do not do it here.
+   dates. The [tool currency](../tool-choice.md#tool-currency) rule applies.
+
+   **Pin gitleaks in one place.** Pin it in the manifest where the repository pins its other dev tools. That
+   place is the `deps.tool_manifest` preference ([`pin-execution-environment`](pin-execution-environment.md)).
+   gitleaks is a Go binary, so the usual place is a `tool` directive in a Go tool module. Use the release the
+   table names, re-checked: `go get -tool github.com/zricethezav/gitleaks/v8@<version>` writes the pin, and
+   `go tool gitleaks` runs it. A repository that runs pre-commit may keep the one pin as the gitleaks hook's
+   `rev:` instead. Never write the version in a hook, a workflow or a `Makefile`. "`EXEC-08` Tool versions
+   visible to dependency automation" reads those files for a literal version. Commit `go.sum` with the pin, for
+   "`EXEC-02` Lockfile committed and consistent". A new Go tool module keeps its own `go` directive: a parent
+   `go.mod` does not reach it for "`EXEC-01` Toolchain pinned / wrapper committed".
+   This theme adds the pin and the baseline file. The hook theme runs gitleaks on staged files and the CI theme
+   on the full tree, both from this pin ([`add-hooks-and-commit-rules`](add-hooks-and-commit-rules.md),
+   [`add-ci-parity`](add-ci-parity.md)).
 4. **Realm, vault or identity-provider exports** that contain a secret field (for example a Keycloak realm
    JSON). These are owner-review only: list the paths and the count of secret-field keys per file; ask nothing
    about values; do not edit or template them.
+5. **The docs that get a pointer or a path** (`file.<path>`). One item per prose file in the batch, as the
+   [rule for the files a playbook writes](../SKILL.md#files-a-playbook-writes) says:
+   - `complete in place`, the default: add one pointer line to the example file where the doc lists variables
+     (Step 9). Keep every owner line.
+   - A path change in a doc that names an untracked file (Step 3): show the line before and after in the item.
+     The owner's yes to untrack the file (Inputs step 2) is the yes for that line. Its old text goes in the
+     item's note.
+
+   No `create`: this playbook writes a pointer only where a doc already lists variables. A rewrite of the whole
+   file is its owning playbook's item ([table](README.md#lines-in-a-file-another-playbook-owns)). Record each
+   answer with `pref set file.<path> <value>`, the owner's words as `--reason` and `--by owner`. With no owner
+   present, `complete in place` runs, no path changes and no answer is recorded.
 
 ## Steps
 
@@ -111,6 +148,7 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
    In a doc that names an untracked file, change only the path. An `AGENTS.md` line that forbids committing secrets
    keeps its prohibition word and its concern word. "`AGT-07` Do-not-do / deny rules present" reads both on one
    line. A fenced command that named the file must still resolve, for "`EXEC-06` Documented commands resolve".
+   Keep each old line's text in the item's note (Inputs 5).
 4. **Write the example file(s)** (Inputs step 1). In a per-app repository write one file per app plus one for
    the script areas (CI, deploy, identity-provider scripts), each with its own false-positive header. Extend an
    existing example file: add the names it lacks, mark a declared name the code never reads `# legacy` (do not
@@ -140,9 +178,25 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
    4. Re-run `git ls-files -ci --exclude-standard`. A path newly listed was tracked and is now matched by a
       rule: hand it to step 3. An ignore rule never untracks a file, which is why a force-added key stays
       tracked until `git rm --cached`.
-7. **SEC-02.** Run the scanner the repository already has (Inputs step 3). Record hit counts by path and line,
-   never the line. A hit is a candidate for the owner, not an edit. Test fixtures with obviously fake tokens
-   are listed as such and recorded in the scanner's allowlist only if the owner agrees. Write each entry with the
+7. **SEC-02.** Run the scanner the repository already has (Inputs step 3). With none, wire gitleaks first, unless
+   the owner opted out:
+   1. Add the pin (Inputs step 3) with its lockfile. Run `go tool gitleaks version`, or the pin's own run, to
+      prove it resolves.
+   2. Scan in the theme's worktree, which holds no ignored file, with the report outside the repository:
+      `go tool gitleaks dir . --redact --no-banner --report-format json --report-path <scratch>/gitleaks.json`.
+      Read only each finding's `File`, `RuleID`, `StartLine` and `Fingerprint`. Never print the report; delete it.
+   3. Write each existing hit's fingerprint into `.gitleaksignore` at the root, one per line, as gitleaks gives
+      it (`<file>:<rule>:<line>`). This is the baseline file: the scan now reports only a new hit. Add no
+      `.gitleaks.toml`: the default rules apply. A second security config can fail "`EXEC-07` No competing
+      configs for one concern".
+   4. Re-run the scan. It must exit 0. List each baselined hit for the owner by path and line, in the state note
+      and the pull request body. A baselined hit is recorded debt on SEC-02, never a judgement that it is fake.
+      A hit the owner calls real is the owner's to rotate. A hit in a tracked secret-bearing file keeps the
+      owner's answer for that file (Inputs step 2). This step never edits or untracks it.
+
+   Record hit counts by path and line, never the line. A hit is a candidate for the owner, not an edit. With a
+   scanner the repository already had, list test fixtures with fake tokens as such. Record them in the
+   scanner's allowlist only if the owner agrees. Write each entry with the
    scanner's own command, for the file and line as they stand at that commit. "`SEC-02` No key-shaped strings in
    tracked files" accepts an allowlisted hit only on its listed line. A later edit above it means a regenerated
    allowlist.
@@ -151,7 +205,8 @@ owner decision, and the ignore rules cover every secret shape the audit probes.
 9. **Docs.** Add the example file(s) to the instruction file's variables paragraph and to the CI README, if either
    documents variables by hand: one pointer, not a second copy. If the instruction file says env files are
    ignored and a tracked one exists, record the contradiction; the AGENTS.md theme fixes it. A deploy doc that
-   names variables by hand gets one pointer line to the example file, not a copy.
+   names variables by hand gets one pointer line to the example file, not a copy. Add each pointer in place
+   (Inputs 5), and keep every owner line, the hand-written variable list included.
 
 ### Gradle and Quarkus
 
@@ -182,20 +237,24 @@ files. Repository variables and secrets are not in the repo: the example file is
 | # | Commit | Checks | Kind |
 |---|---|---|---|
 | 1 | Untrack the files the owner chose to untrack, `git rm --cached` (only with that answer) | `SEC-01` | bulk |
-| 2 | Fix the docs that name an untracked file (only when a doc names one) | `SEC-01` | hand |
+| 2 | Fix the docs that name an untracked file: the path only, its old line in the item's note (only when a doc names one) | `SEC-01` | hand |
 | 3 | Example file(s), names only | `EXEC-04` | hand |
 | 4 | Missing secret shapes, named `!` exceptions and the owner-kept comment in the ignore file | `SEC-03` | config |
 | 5 | Fake-token fixtures in the scanner's allowlist (only when the owner agrees) | `SEC-02` | config |
-| 6 | Pointers to the example file in the instruction file, CI README and deploy doc | `EXEC-04` | hand |
+| 6 | Pointers to the example file in the instruction file, CI README and deploy doc, added in place, every owner line kept | `EXEC-04` | hand |
+| 7 | gitleaks version pin in the tool manifest, with its lockfile (only with no secret scanner and no owner opt-out) | `SEC-02` | config |
+| 8 | Baseline file `.gitleaksignore` with the fingerprint of each existing hit (only after commit 7, when the scan finds a hit) | `SEC-02`, `SEC-04` | config |
 
-A path that [Steps](#generic) step 6.4 newly lists goes back to step 3: its untracking is one more commit like
-commit 1 in the table above, after commit 4.
+Commits 7 and 8 exist only where the repository had no secret scanner. They go after commit 4 and before
+commit 5. A path that [Steps](#generic) step 6.4 newly lists goes back to step 3: its untracking is one more
+commit like commit 1 in the table above, after commit 4.
 
 ## Continue on error
 
 - Key-shaped lines the scanner reports in tracked files: counted by path, recorded as debt on SEC-02, not edited.
-  The existing CI scan stays as the guard against new ones; a repository with no scan gets a report-only step
-  noted for the CI theme.
+  The existing CI scan stays as the guard against new ones. A repository with no scanner gets gitleaks, with
+  these hits in its baseline file ([Steps](#generic) step 7); the hook and CI themes run it as the guard.
+  "`SEC-04` Secret scanner wired in a hook or CI" passes once one of them does.
 - A tracked secret-bearing file the owner keeps: a recorded exception (`skipped` with the owner's words, or the
   item `partial` with `--debt "what=tracked secret-bearing files kept,count=N"` and each path in the note). It
   stays as it is; the check keeps reading FAIL in re-audit and the note says why.
@@ -209,17 +268,19 @@ commit 1 in the table above, after commit 4.
 
 | Check | Command or file | Expected |
 |---|---|---|
-| EXEC-04 | Re-run the audit's EXEC-04, or compare the inventory table with the example file | Every inventory name is declared or on the false-positive list with a reason; no value in the file |
-| SEC-01 | `git ls-files` filtered to `.env`/`.env.*` shapes | None tracked, or each remaining path is a recorded owner exception (the re-audit still reads FAIL; the note says why) |
-| SEC-02 | The repository's scanner | Hit count equals the recorded baseline or lower; no new path |
+| EXEC-04 | Re-run the audit's EXEC-04, or compare the inventory table with the example file; `git diff <base> -- <each doc with a pointer>` | Every inventory name is declared or on the false-positive list with a reason; no value in the file. Each doc's diff only adds its pointer line |
+| SEC-01 | `git ls-files` filtered to `.env`/`.env.*` shapes; `git diff <base> -- <each doc that named the file>` | None tracked, or each remaining path is a recorded owner exception (the re-audit still reads FAIL; the note says why). A doc's diff changes only the path, and the old line is in the item's note |
+| SEC-02 | The repository's scanner; for a wired gitleaks, `go tool gitleaks dir . --redact --no-banner` (or the pin's own run) | Hit count equals the recorded baseline or lower; no new path. A wired gitleaks exits 0 with `.gitleaksignore`, and its version is written in one manifest only |
 | SEC-03 | Re-run the audit's SEC-03; `git ls-files -ci --exclude-standard` | All eleven shapes covered; the ls-files list is empty or each path is a recorded exception |
+| SEC-04 | Re-run the audit's SEC-04 after the hook and CI themes | `PASS`; before them, a wired gitleaks with its baseline file reads `PARTIAL` |
 
 ## Rollback
 
 `git revert` the commits, newest first: the pointers, the allowlist, the ignore rules, the example file, then the
-doc fix and the untracking. Each reverts alone, except the doc fix, which goes with its untracking. Untracking
-only removes the path from the index; `git revert` returns it. Nothing was rotated, so nothing else needs
-undoing.
+doc fix and the untracking. Each reverts alone, except the doc fix, which goes with its untracking. The gitleaks
+baseline file and its pin revert as a pair, the baseline file first, after any hook or CI step that runs it.
+Untracking only removes the path from the index; `git revert` returns it. Nothing was rotated, so nothing else
+needs undoing.
 
 ## Do-not-do
 
@@ -229,8 +290,11 @@ undoing.
 - Do not touch a tracked env file the owner keeps; do not add an ignore rule or `git rm --cached` for it.
 - Do not re-raise a finding the owner rejected or skipped; new observations go to the pull request body.
 - Do not template, edit or "clean" realm or identity-provider exports.
-- Do not install a scanner the owner has not approved.
+- Do not add gitleaks beside a scanner the repository already runs, and add no scanner after the owner opted
+  out. Any scanner other than the default needs the owner's pick.
 - Do not put shell builtins or script-internal names in the example file.
+- Do not rewrite a doc, or delete an owner line in it, to add a pointer; do not replace a hand-written variable
+  list with the pointer.
 - Do not start containers or the local stack by hand to test a change; use the repository's scripts, unless the
   person asks for that exact action ([Hard rules](../SKILL.md#hard-rules)).
 
@@ -247,6 +311,11 @@ python3 implement/tools/progress.py skip F-nnn --workspace <workspace> --phase <
   --reason "<the owner's words>" --by owner
 python3 implement/tools/progress.py pref set layout.env_example <path> --workspace <workspace> --phase <phase> \
   --reason "<the owner's words>" --by owner
+python3 implement/tools/progress.py pref set scanner.secrets <gitleaks|trufflehog|none|the existing tool> \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
+# One answer per doc that gets a pointer (Inputs 5):
+python3 implement/tools/progress.py pref set file.docs.deploy.md complete \
+  --workspace <workspace> --phase <phase> --reason "<the owner's words>" --by owner
 ```
 
 A keystore decision is already a preference (`extra.t3`) when the owner made
