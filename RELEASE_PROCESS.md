@@ -327,9 +327,6 @@ Do not change the files of a published release by hand.
 
 ## Set up the distribution repository (one time, the maintainer)
 
-> **Status:** steps 1 to 3 are done (2026-12-03). Until step 5 is done, the `publish` job of `release.yml` skips with
-> a notice, and the one-line install commands do not work.
-
 The release workflow publishes the skills to the distribution repository `Nistapp/agentic-readiness-skills`. It
 pushes with a token of the release app, `nistapp-release-bot`: the GitHub App whose client ID and private key
 release-please already uses (`RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`). The token lasts one hour and can

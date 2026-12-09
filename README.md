@@ -121,8 +121,7 @@ One audit of a non-critical repository is a safe first step. You need
    npx skills add Nistapp/agentic-readiness-skills@vX.Y.Z --skill '*' -g -a claude-code -y
    ```
 
-   These commands work from the first release that publishes `Nistapp/agentic-readiness-skills`. Until then, clone the
-   latest release (the `main` branch) and start Claude Code in it:
+   Or clone the latest release (the `main` branch) and start Claude Code in it:
 
    ```bash
    git clone --branch main https://github.com/Nistapp/codebase-agentic-readiness-framework.git
