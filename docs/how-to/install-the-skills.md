@@ -25,12 +25,9 @@ want the skills inside another project instead.
 
 ## Install with one command
 
-> **Status:** these commands work from the first release that publishes `Nistapp/agentic-readiness-skills`. Until then,
-> use the [release zips](#install-from-the-release-zips-verified-and-offline).
-
 Each command installs both skills from the distribution repository, `Nistapp/agentic-readiness-skills`. This project's
 release workflow writes that repository at each release, with the same tag. It holds the built skills and their
-manifests, and no unreleased work. Replace `vX.Y.Z` with the tag of a release that published it.
+manifests, and no unreleased work. Replace `vX.Y.Z` with the release tag you want to install.
 
 Each command carries one of two marks, from the harness docs read on 2026-12-02
 ([harness notes](../reference/harness-notes.md#install-commands)):

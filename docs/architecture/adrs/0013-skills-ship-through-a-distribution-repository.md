@@ -62,9 +62,8 @@ flowchart LR
 ```
 
 What exists now: the build of the tree, `build_skills.py --dist`, the publish job and their tests. The distribution
-repository exists with its tag and branch rulesets, and the release app can write to it. The variable
-`DIST_PUBLISH` and the first publish are the maintainer's steps and are not done yet. Until a release publishes the
-tree, no one-command install works.
+repository `Nistapp/agentic-readiness-skills` is live with its tag and branch rulesets, the release app can write to
+it, and `DIST_PUBLISH` is set to `required` so each release publishes the tree.
 
 ## Alternatives Considered
 
