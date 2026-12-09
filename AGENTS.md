@@ -185,7 +185,8 @@ A folder with no files yet is not written yet; the docs page that describes it s
 
 - Never open, print or quote a `.env` file or any other secret store. Fixtures contain `.env` files on purpose;
   treat them as data you may not read.
-- Never push, push tags, open a pull request, or delete anything remote. The maintainer does those.
+- Never push, push tags, open a pull request, merge, publish, start a release workflow, or delete anything remote
+  without explicit permission from the user or developer in this session.
 - Never commit on `dev` or `main`. Start every work branch from `dev` and name it `<type>/<topic>`. A pull request
   targets `dev`; only the maintainer's promotion pull request from `dev` and release-please's release pull request
   target `main` (`RELEASE_PROCESS.md`).
