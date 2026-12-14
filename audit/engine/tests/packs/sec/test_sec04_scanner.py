@@ -23,7 +23,7 @@ import support  # noqa: E402
 from audit.components import detect_components  # noqa: E402
 from audit.probes import ProbeSession  # noqa: E402
 from audit.rules.checks.sec import check_sec04  # noqa: E402
-from audit.rules.checks.sec.sec_04 import _scanner_in  # noqa: E402
+from audit.rules.checks.sec import _scanner_in  # noqa: E402
 from audit.rules.registry import REGISTRY_BY_ID, applicable_checks  # noqa: E402
 from audit.scan import build_inventory  # noqa: E402
 from audit.stack import detect_stack  # noqa: E402

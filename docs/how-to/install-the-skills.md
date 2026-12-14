@@ -207,13 +207,20 @@ provenance. After the download, it needs no network.
 ### Step 1: Download the release files
 
 Open the [releases page](https://github.com/Nistapp/codebase-agentic-readiness-framework/releases) and pick a tag,
-for example `v0.3.0`. Download two files into an empty folder:
+for example `v0.5.2`. Download into an empty folder:
 
-- `agentic-readiness-skills-<tag>.zip`, which holds both skills
-- `SHA256SUMS`
+- For unzipping into a skills folder: `agentic-readiness-skills-<tag>.zip` (holds both skills) and `SHA256SUMS`.
+- For uploading one skill at a time in claude.ai: `agentic-readiness-audit-<tag>.zip`,
+  `agentic-readiness-implement-<tag>.zip` and `SHA256SUMS`.
 
-Releases up to v0.4.2 have two zips instead, one per skill: `agentic-readiness-audit-<tag>.zip` and
-`agentic-readiness-implement-<tag>.zip`. Download both, and treat each one as the steps below treat the one zip.
+### Upload one skill at a time in claude.ai
+
+Claude's web and desktop skill uploader accepts one skill per zip and enforces a 200-file limit per zip.
+
+1. Download `agentic-readiness-audit-<tag>.zip` and `agentic-readiness-implement-<tag>.zip` from the release page.
+2. Verify both with `SHA256SUMS` (Step 2 below).
+3. In Claude's skill settings, upload `agentic-readiness-audit-<tag>.zip` first, then upload
+   `agentic-readiness-implement-<tag>.zip` separately. Do not upload the combined `agentic-readiness-skills-<tag>.zip`.
 
 ### Step 2: Check the files
 

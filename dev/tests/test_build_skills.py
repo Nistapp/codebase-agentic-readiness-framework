@@ -477,10 +477,33 @@ class ArchiveTests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls._tmp.cleanup()
 
-    def test_handler_reports_the_one_archive_under_its_release_name(self) -> None:
+    def test_handler_reports_the_combined_and_per_skill_archives(self) -> None:
         self.assertEqual(Path(self.envelope["data"]["archive"]).name, f"agentic-readiness-skills-{self.TAG}.zip")
-        self.assertEqual([p.name for p in (self.tmp / "first").iterdir()], [f"agentic-readiness-skills-{self.TAG}.zip"])
+        expected = sorted(
+            [
+                f"agentic-readiness-skills-{self.TAG}.zip",
+                *(bs.skill_archive_name(name, self.TAG) for name in self.NAMES),
+            ]
+        )
+        self.assertEqual(sorted(p.name for p in (self.tmp / "first").iterdir()), expected)
+        skill_archives = self.envelope["data"]["skill_archives"]
+        self.assertEqual(
+            {name: Path(path).name for name, path in skill_archives.items()},
+            {name: bs.skill_archive_name(name, self.TAG) for name in self.NAMES},
+        )
         self.assertTrue(all("archive" not in bundle for bundle in self.envelope["data"]["bundles"]))
+
+    def test_each_per_skill_zip_unpacks_one_bundle_and_fits_claudes_200_entry_cap(self) -> None:
+        for name in self.NAMES:
+            zip_path = self.tmp / "first" / bs.skill_archive_name(name, self.TAG)
+            with zipfile.ZipFile(zip_path) as zf:
+                infos = zf.infolist()
+                self.assertEqual({i.filename.split("/")[0] for i in infos}, {name}, name)
+                self.assertLessEqual(len(infos), 200, f"{name}: {len(infos)} zip entries exceed 200")
+                out = self.tmp / f"unpacked-{name}"
+                zf.extractall(out)
+            self.assertEqual([p.name for p in out.iterdir()], [name])
+            self.assertEqual(tree_bytes(out / name), tree_bytes(self.tmp / "skills" / name), name)
 
     def test_the_archive_is_named_after_the_distribution_repository(self) -> None:
         self.assertEqual(bs.ARCHIVE_STEM, bs.DISTRIBUTION["repository"].split("/")[1])

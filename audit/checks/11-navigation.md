@@ -6,7 +6,7 @@
 > [Why These Checks §12](../engine/docs/architecture/user-overview/03-why-these-checks.md#12-navigation-nav)
 > for the consequence behind this family: an agent that cannot see component boundaries, entry points or
 > structural traps either guesses at blast radius or is drawn to the worst places in the codebase. Every
-> check reads the engine's `NAV` pack (`audit/engine/audit/rules/checks/nav/__init__.py`), whose module
+> check reads the engine's `NAV` pack (`audit/engine/audit/rules/checks/nav.py`), whose module
 > docstring names each check's deliberate limits (`NAV-02` reads a fixed, documented entry-point signal
 > set per ecosystem rather than resolving one semantically; `NAV-05`'s "public" is a best-effort static
 > approximation — for Python, module-level functions and classes and the methods of public classes whose

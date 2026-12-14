@@ -279,12 +279,13 @@ After the next promotion, the release pull request uses that version.
    bundles and the distribution tree (`dev/dist/skill-dist/`). It validates both skills inside the tree against the
    Agent Skills specification. The runner has no `claude` command, so the target skips `claude plugin validate`
    with a notice and passes.
-6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This zips both skills into one file,
-   `agentic-readiness-skills-vX.Y.Z.zip`. The zip is byte-reproducible: sorted entries, one fixed timestamp and fixed
-   permissions. Then it writes `SHA256SUMS` for `audit.pyz` and the zip.
-7. It signs build provenance for the two files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
+6. It runs `python3 dev/build_skills.py --archive <folder> --tag vX.Y.Z`. This writes three byte-reproducible zips:
+   the combined `agentic-readiness-skills-vX.Y.Z.zip` plus one per-skill zip each
+   (`agentic-readiness-audit-vX.Y.Z.zip` and `agentic-readiness-implement-vX.Y.Z.zip`). Each zip uses sorted entries,
+   one fixed timestamp and fixed permissions. Then it writes `SHA256SUMS` for `audit.pyz` and the three zips.
+7. It signs build provenance for the four files in `SHA256SUMS` (`actions/attest`, public Sigstore). GitHub stores
    the attestation. The signed bundle is written to `vX.Y.Z.sigstore.json`.
-8. It attaches the four files to the GitHub release. If the tag has no release (a run started by hand), it creates
+8. It attaches the six files to the GitHub release. If the tag has no release (a run started by hand), it creates
    one. Then `dev/release_notes.py` puts a short "Which file do I need?" guide on top of the release notes, above the
    changelog entry. A re-run finds the guide there and changes nothing.
 9. A second job, `publish`, starts after the files are attached. It checks out the tag and builds the distribution
@@ -506,8 +507,9 @@ promotion ([Step 1](#step-1-make-sure-that-dev-is-ready)):
       a merge commit.
 - [ ] The release pull request shows the version you expect, its `CHANGELOG.md` entry reads well, and it is merged
       with a merge commit.
-- [ ] `release.yml` passed; the release lists `audit.pyz`, `agentic-readiness-skills-vX.Y.Z.zip`, `SHA256SUMS` and `vX.Y.Z.sigstore.json`;
-      `sha256sum -c SHA256SUMS` passes on the downloads; and
+- [ ] `release.yml` passed; the release lists `audit.pyz`, `agentic-readiness-skills-vX.Y.Z.zip`,
+      `agentic-readiness-audit-vX.Y.Z.zip`, `agentic-readiness-implement-vX.Y.Z.zip`, `SHA256SUMS` and
+      `vX.Y.Z.sigstore.json`; `sha256sum -c SHA256SUMS` passes on the downloads; and
       `gh attestation verify audit.pyz --repo Nistapp/codebase-agentic-readiness-framework --source-ref refs/tags/vX.Y.Z`
       passes.
 - [ ] The back-merge pull request into `dev` is merged, and its branch is deleted.

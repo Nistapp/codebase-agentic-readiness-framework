@@ -50,17 +50,17 @@ class RepositoryProofTests(unittest.TestCase):
             rp.check_page("page.md", kind, page.read_text(encoding="utf-8").splitlines(), self.tree, out)
         return [f"{stale.line}: {stale.resolved}" for stale in out.stale]
 
-    def test_the_old_nav_module_fails_and_its_package_passes(self) -> None:
+    def test_the_old_nav_package_fails_and_its_module_passes(self) -> None:
         self.assertEqual(
-            self.errors_for("The checks live in `audit/engine/audit/rules/checks/nav.py`.\n"),
-            ["1: audit/engine/audit/rules/checks/nav.py"],
+            self.errors_for("The checks live in `audit/engine/audit/rules/checks/nav/`.\n"),
+            ["1: audit/engine/audit/rules/checks/nav/"],
         )
-        self.assertEqual(self.errors_for("The checks live in `audit/engine/audit/rules/checks/nav/`.\n"), [])
+        self.assertEqual(self.errors_for("The checks live in `audit/engine/audit/rules/checks/nav.py`.\n"), [])
 
     def test_the_engine_relative_form_resolves_under_the_engine(self) -> None:
         self.assertEqual(
-            self.errors_for("See `audit/rules/checks/nav.py` and `audit/rules/checks/nav/`.\n", kind="recipe"),
-            ["1: audit/engine/audit/rules/checks/nav.py"],
+            self.errors_for("See `audit/rules/checks/nav/` and `audit/rules/checks/nav.py`.\n", kind="recipe"),
+            ["1: audit/engine/audit/rules/checks/nav/"],
         )
         self.assertEqual(self.errors_for("`audit/stack.py` and `audit/report/model.py`\n"), [])
 

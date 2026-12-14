@@ -73,13 +73,15 @@ framework path, so no link leaves the bundle.
 Every file is a file copy or a deterministic text rewrite, so two builds from the same source tree are byte-for-byte
 identical.
 
-``--archive DIR --tag TAG`` also zips both bundles into one ``DIR/agentic-readiness-skills-<TAG>.zip`` (for example
-``agentic-readiness-skills-v0.4.0.zip``): the release file that ``.github/workflows/release.yml`` attaches. The zip
-holds each bundle's folder at its root, so it unzips straight into a skills folder. The zip is byte-reproducible too
-(:func:`write_archive`): entries in sorted path order, every timestamp fixed at :data:`ARCHIVE_DATE_TIME`, fixed Unix
-permissions (``0o644`` for a file, ``0o755`` for a folder or an executable file), Deflate at level 9 for every file,
-and no extra field, comment, owner or user ID. So nothing of the build host leaks in: not its file-system order, its
-mtimes, its umask or its user. Two builds of the same commit with the same Python and zlib give the same bytes.
+``--archive DIR --tag TAG`` also writes three byte-reproducible zips in ``DIR``: the combined
+``DIR/agentic-readiness-skills-<TAG>.zip`` (both bundles at its root, for unzipping into a skills folder) and one
+per-skill zip each, ``DIR/agentic-readiness-audit-<TAG>.zip`` and ``DIR/agentic-readiness-implement-<TAG>.zip`` (for
+harnesses such as claude.ai that upload one skill zip at a time). ``.github/workflows/release.yml`` attaches all three.
+Each zip is byte-reproducible (:func:`write_archive`): entries in sorted path order, every timestamp fixed at
+:data:`ARCHIVE_DATE_TIME`, fixed Unix permissions (``0o644`` for a file, ``0o755`` for a folder or an executable file),
+Deflate at level 9 for every file, and no extra field, comment, owner or user ID. So nothing of the build host leaks
+in: not its file-system order, its mtimes, its umask or its user. Two builds of the same commit with the same Python
+and zlib give the same bytes.
 
 ``--dist DIR`` also writes the distribution tree into ``DIR``, after the bundles are built, with or without
 ``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness-skills``. It holds ``README.md``,
@@ -658,8 +660,13 @@ ARCHIVE_STEM = "agentic-readiness-skills"
 
 
 def archive_name(tag: str) -> str:
-    """The release file name of the skills zip: ``agentic-readiness-skills-v0.4.0.zip`` for tag ``v0.4.0``."""
+    """The release file name of the combined skills zip: ``agentic-readiness-skills-v0.4.0.zip`` for tag ``v0.4.0``."""
     return f"{ARCHIVE_STEM}-{tag}.zip"
+
+
+def skill_archive_name(bundle_name: str, tag: str) -> str:
+    """The release file name of one skill's zip: ``agentic-readiness-audit-v0.4.0.zip`` for tag ``v0.4.0``."""
+    return f"{bundle_name}-{tag}.zip"
 
 
 def _archive_info(name: str, mode: int, *, is_dir: bool) -> zipfile.ZipInfo:
@@ -713,7 +720,7 @@ def build_parser() -> _common.ToolParser:
     parser.add_argument(
         "--archive",
         metavar="DIR",
-        help=f"also zip both bundles into DIR/{ARCHIVE_STEM}-<TAG>.zip, byte-reproducibly (needs --tag)",
+        help=(f"also write DIR/{ARCHIVE_STEM}-<TAG>.zip and one zip per skill, byte-reproducibly (needs --tag)"),
     )
     parser.add_argument("--tag", metavar="TAG", help="the release tag in the zip names, for example v0.4.0")
     parser.add_argument(
@@ -742,9 +749,15 @@ def handler(argv: Sequence[str]) -> _common.Result:
     summary = "build_skills: wrote " + "; ".join(f"{b['files']} files to {b['bundle']}" for b in bundles)
     data: dict[str, object] = {"bundle": str(bundle_dir), "files": bundles[0]["files"], "bundles": bundles}
     if args.archive is not None:
-        archive = Path(args.archive).expanduser().resolve() / archive_name(args.tag)
+        archive_dir = Path(args.archive).expanduser().resolve()
+        archive = archive_dir / archive_name(args.tag)
         data["archive"] = str(write_archive((bundle_dir, implement_dir), archive))
-        summary += f"; zipped both into {archive}"
+        skill_archives = {
+            d.name: str(write_archive((d,), archive_dir / skill_archive_name(d.name, args.tag)))
+            for d in (bundle_dir, implement_dir)
+        }
+        data["skill_archives"] = skill_archives
+        summary += f"; zipped both into {archive} and each skill separately"
     if dist_dir is not None:
         files = skill_dist.write_dist(
             dist_dir,
