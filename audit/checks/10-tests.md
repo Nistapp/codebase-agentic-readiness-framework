@@ -4,7 +4,7 @@
 > [Why These Checks §11](../engine/docs/architecture/user-overview/03-why-these-checks.md#11-tests-tst)
 > for the consequence behind this family: verification is the single biggest lever on agent output, so a
 > suite that is absent, unknown, weakened or slow to subset undoes most of what the rest of Phase 1 buys.
-> Every check reads the engine's `TST` pack (`audit/engine/audit/rules/checks/tst/__init__.py`), whose
+> Every check reads the engine's `TST` pack (`audit/engine/audit/rules/checks/tst.py`), whose
 > module docstring names each check's own `UNKNOWN` conditions and its deliberate limits (test-file
 > discovery is the scan's own classification; marker and fast-path/coverage detection are textual pattern
 > matches, not a parse). The `test` verb is read the same way `CMD`/`CI`/`TOOL` read it, through the

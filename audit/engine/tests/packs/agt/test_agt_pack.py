@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import support  # noqa: E402
 from audit.rules.checks.agt import MIN_INSTRUCTION_CHARS, _trivial_reason  # noqa: E402
 from audit.rules.checks.agt import check_agt12 as CHECK_AGT12  # noqa: E402
-from audit.rules.checks.agt.agt_12 import _COMMUNICATION_ELEMENTS  # noqa: E402
+from audit.rules.checks.agt import _COMMUNICATION_ELEMENTS  # noqa: E402
 from audit.rules.checks.agt import check_agt08 as CHECK_AGT08  # noqa: E402
 from audit.rules.checks.agt import instruction_paths  # noqa: E402
 from audit.rules.registry import REGISTRY_BY_ID  # noqa: E402

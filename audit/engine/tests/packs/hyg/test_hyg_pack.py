@@ -27,7 +27,7 @@ import support  # noqa: E402
 
 from audit.evaluate import AuditResult, CheckOutcome  # noqa: E402
 from audit.findings import Severity, Verdict  # noqa: E402
-from audit.rules.checks.hyg.hyg_10 import _licence_pending_line  # noqa: E402
+from audit.rules.checks.hyg import _licence_pending_line  # noqa: E402
 from audit.rules.registry import REGISTRY_BY_ID  # noqa: E402
 
 #: Every engine HYG check; HYG-12 is reserved for a planned release-provenance check.

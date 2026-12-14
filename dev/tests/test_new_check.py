@@ -85,16 +85,6 @@ class Refusals(unittest.TestCase):
     def test_a_title_with_a_pipe_is_bad_input(self) -> None:
         self.assertEqual(self.run_main("--id", STUB_ID, "--title", "a | b")[0], 1)
 
-    def test_a_family_that_is_one_module_is_refused(self) -> None:
-        # The test plants its own one-module family file, so it holds whether or not the real AGT family is split.
-        module = self.root / new_check.CHECKS_PKG / "agt.py"
-        if not module.exists():
-            module.write_text("# placeholder for a one-module family\n", encoding="utf-8")
-            self.addCleanup(module.unlink)
-        code, err = self.run_main("--id", "AGT-14", "--title", "A new check")
-        self.assertEqual(code, 2)
-        self.assertIn("the AGT family is still one module", err)
-
     def test_a_taken_id_is_refused(self) -> None:
         code, err = self.run_main("--id", "SEC-03", "--title", "A new check")
         self.assertEqual(code, 2)
@@ -105,10 +95,10 @@ class Refusals(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("take the next free number in HYG, above 13", err)
 
-    def test_a_family_with_no_engine_package_is_refused(self) -> None:
+    def test_a_family_with_no_engine_module_is_refused(self) -> None:
         code, err = self.run_main("--id", "ZZZ-01", "--title", "A new check")
         self.assertEqual(code, 2)
-        self.assertIn("no engine package", err)
+        self.assertIn("no engine module", err)
 
 
 class ScaffoldInACopy(unittest.TestCase):
@@ -138,7 +128,7 @@ class ScaffoldInACopy(unittest.TestCase):
         self.assertEqual(
             new_check.stubs_left(self.root),
             [
-                "audit/engine/audit/rules/checks/sec/sec_05.py",
+                "audit/engine/audit/rules/checks/sec.py",
                 f"audit/engine/tests/fixtures/{STUB_FIXTURE}/NEW-CHECK-STUB.md",
                 "audit/engine/tests/packs/sec/matrix.py",
                 "audit/checks/12-security-hygiene.md",

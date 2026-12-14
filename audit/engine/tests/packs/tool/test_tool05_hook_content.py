@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import support  # noqa: E402
 
 from audit.rules.checks.tool import check_tool05 as CHECK  # noqa: E402
-from audit.rules.checks.tool.tool_05 import _command, _segments, _shell_checks  # noqa: E402
+from audit.rules.checks.tool import _command, _segments, _shell_checks  # noqa: E402
 from audit.rules.registry import REGISTRY_BY_ID  # noqa: E402
 from audit.scan import build_inventory  # noqa: E402
 from audit.stack import detect_stack  # noqa: E402
