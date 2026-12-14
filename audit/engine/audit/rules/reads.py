@@ -188,7 +188,7 @@ _GO_FIXTURE = (
 def _gathered() -> dict[str, Reads]:
     """The reads of every implemented engine check, in registry order. The agent checks have no code and no entry.
 
-    A check's reads come from its own module's ``reads()``.
+    Each pack module exposes ``READS[check_id]`` returning that check's declaration.
     """
     import importlib
 
@@ -197,7 +197,7 @@ def _gathered() -> dict[str, Reads]:
     table: dict[str, Reads] = {}
     for spec in REGISTRY:
         if spec.impl is not None:
-            table[spec.id] = importlib.import_module(spec.impl.__module__).reads()
+            table[spec.id] = importlib.import_module(spec.impl.__module__).READS[spec.id]()
     return table
 
 

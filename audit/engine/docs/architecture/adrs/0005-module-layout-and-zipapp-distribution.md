@@ -21,14 +21,13 @@ different in kind: a module tree can be packed into one **archive** that runs an
 
 **The package tree is the source of truth; a zipapp is the distributable.**
 
-1. **Package layout**: `audit/` at the repository root, with one module per pipeline stage. Each check family is a
-   package under `audit/rules/checks/`, and the report writers are under `audit/report/`. In a family package, each
-   check has its own module, `<family>/<pack>_NN.py`. That module holds the check's `SPEC` (built with `declare`,
-   `audit/rules/spec.py`).
-   It also holds the implementation, the `reads()` declaration and the helpers only that check uses. Helpers
-   that two or more checks of the family use are in `<family>/_shared.py`. The package's `__init__.py` re-exports
-   those names. It also assembles the family's `SPECS` and `IMPLEMENTATIONS`. The registry joins the families'
-   `SPECS` in the written order of `FAMILIES`. Every family is a package.
+1. **Package layout**: `audit/` at the repository root, with one module per pipeline stage. Each check family is one
+   module under `audit/rules/checks/<family>.py`, and the report writers are under `audit/report/`. Each family module
+   holds its shared helpers, each check's `_SPEC_<PACK>_NN` (built with `declare`, `audit/rules/spec.py`), its
+   implementation and its `_reads_<pack>_NN()` declaration, and exposes `SPECS`, `IMPLEMENTATIONS` and `READS`. The
+   registry joins the families' `SPECS` in the written order of `FAMILIES`. Keeping one plain-text `.py` module per
+   family (30–103 KiB each) keeps each shipped skill bundle well under Claude's 200-file ZIP limit and every file well
+   under Anthropic's 256 KiB per-file plugin directory limit.
 2. **No install step, ever, to run the tool**: `python3 -m audit <target>` works from a fresh clone with no
    virtualenv, no `pip install`, no `PYTHONPATH`. This is why there is no `src/` layout. Nothing outside the
    standard library is imported.

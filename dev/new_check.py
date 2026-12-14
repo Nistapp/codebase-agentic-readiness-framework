@@ -7,8 +7,9 @@
 
 It writes, in this checkout:
 
-- the check module ``audit/engine/audit/rules/checks/<family>/<pack>_NN.py``, with its ``SPEC``, a check function
-  that reports ``UNKNOWN`` and an empty ``reads()``, wired into the family's ``SPECS`` and ``IMPLEMENTATIONS``;
+- the check stub in ``audit/engine/audit/rules/checks/<family>.py``, with its ``_SPEC_<PACK>_NN``, a check function
+  that reports ``UNKNOWN`` and an empty ``_reads_<pack>_NN()``, wired into the family's ``SPECS``, ``IMPLEMENTATIONS``
+  and ``READS``;
 - a fixture folder ``audit/engine/tests/fixtures/<pack>-NN-stub``, a copy of ``governed-minimal``, and its row in the
   family's fixture matrix table (``audit/engine/tests/packs/<family>/matrix.py``), expecting ``FAIL``;
 - a rubric section stub at the end of the family's last file in ``audit/checks/``;
@@ -21,10 +22,8 @@ fails too, since the stub check reports ``UNKNOWN`` where the row expects ``FAIL
 until the requirement and the traceability row exist.
 
 It refuses, and writes nothing, when the ID is malformed or taken, when its number is not above every number its
-family uses (agent-only checks included), when the family has no engine package, and when the family is still one
-module (a ``<family>.py`` file; no family is today): add such a check by hand, as the engine page ``02-check-catalogue.md``
-§ 15 says. It never bumps ``__ruleset_revision__``. Exit 1 for bad input, 2 for a refusal, 0 when the stubs are
-written. Standard library only.
+family uses (agent-only checks included), and when the family has no engine module. It never bumps
+``__ruleset_revision__``. Exit 1 for bad input, 2 for a refusal, 0 when the stubs are written. Standard library only.
 """
 
 from __future__ import annotations
@@ -108,20 +107,12 @@ def _append_item(text: str, opener: str, closer: str, line: str, where: Path) ->
     return text[: end + 1] + line + text[end + 1 :]
 
 
-def _module_text(new: NewCheck) -> str:
-    return f'''# SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 K. C. Ramakrishna
-
-"""{new.check_id}: {new.title}."""
-
-from __future__ import annotations
-
-from audit.evaluate import CheckOutcome
-from audit.findings import Severity, Verdict
-from audit.rules.spec import declare
+def _check_stub_text(new: NewCheck) -> str:
+    spec_name = f"_SPEC_{new.module.upper()}"
+    return f'''# --- {new.module} ---
 
 # {MARKER}: set the tier (A, B or C), the severity and the falsifiable evidence rule (rule=...).
-SPEC = declare("{new.check_id}", "{new.title}", "B", Severity.DEGRADER)
+{spec_name} = declare("{new.check_id}", "{new.title}", "B", Severity.DEGRADER)
 
 
 def {new.function}(*, spec, target, inventory, stack, components, session) -> CheckOutcome:
@@ -138,12 +129,14 @@ def {new.function}(*, spec, target, inventory, stack, components, session) -> Ch
     )
 
 
-def reads():
+def _reads_{new.module}():
     """What this check reads in a target; ``audit/rules/reads.py`` gathers it into ``READS``."""
     from audit.rules.reads import Reads, What
 
     # {MARKER}: declare the places, the text and the binding (02-check-catalogue.md, § 15, step 6).
     return Reads(where=(), what=What("exists"), binding="file", note="{MARKER}: not declared yet")
+
+
 '''
 
 
@@ -192,14 +185,10 @@ def _used_numbers(root: Path, family: str) -> list[int]:
 
 def plan(root: Path, new: NewCheck, today: str) -> dict[Path, str]:
     """Every file to write, with its new text, or :class:`Refused`. Reads only; writes nothing."""
-    package = root / CHECKS_PKG / ENGINE_PACKAGE.get(new.family, new.family.lower())
-    if (root / CHECKS_PKG / f"{new.family.lower()}.py").is_file():
-        raise Refused(
-            f"the {new.family} family is still one module ({CHECKS_PKG / (new.family.lower() + '.py')}); "
-            "add the check by hand (02-check-catalogue.md, § 15) or split the family into a package first"
-        )
-    if not (package / "__init__.py").is_file():
-        raise Refused(f"the {new.family} family has no engine package at {package.relative_to(root)}")
+    pack_name = ENGINE_PACKAGE.get(new.family, new.family.lower())
+    pack_file = root / CHECKS_PKG / f"{pack_name}.py"
+    if not pack_file.is_file():
+        raise Refused(f"the {new.family} family has no engine module at {pack_file.relative_to(root)}")
     used = _used_numbers(root, new.family)
     if not used:
         raise Refused(f"the catalogue has no {new.family} check; a new family needs more than this scaffold")
@@ -210,30 +199,28 @@ def plan(root: Path, new: NewCheck, today: str) -> dict[Path, str]:
     overlay: dict[str, Any] = json.loads((root / OVERLAY).read_text(encoding="utf-8"))
     if new.check_id in overlay["checks"]:
         raise Refused(f"{new.check_id} already has an entry in {OVERLAY}")
-    module = package / f"{new.module}.py"
     fixture = root / FIXTURES / new.fixture
     matrix = root / PACK_TESTS / TEST_PACKAGE.get(new.family, new.family.lower()) / "matrix.py"
-    for path in (module, fixture):
-        if path.exists():
-            raise Refused(f"{path.relative_to(root)} exists")
+    if fixture.exists():
+        raise Refused(f"{fixture.relative_to(root)} exists")
     if not matrix.is_file():
         raise Refused(f"no fixture matrix table at {matrix.relative_to(root)}")
 
-    files: dict[Path, str] = {module: _module_text(new)}
+    files: dict[Path, str] = {}
 
-    init = package / "__init__.py"
-    text = init.read_text(encoding="utf-8")
-    anchor = "from audit.rules.spec import CheckSpec\n"
-    if text.count(anchor) != 1:
-        raise Refused(f"{init.relative_to(root)}: expected one '{anchor.strip()}'")
-    dotted = f"audit.rules.checks.{package.name}"
-    text = text.replace(
-        anchor,
-        f"from {dotted} import {new.module}\nfrom {dotted}.{new.module} import {new.function} as {new.function}\n"
-        + anchor,
+    text = pack_file.read_text(encoding="utf-8")
+    specs_opener = "SPECS: tuple[CheckSpec, ...] = (\n"
+    if text.count(specs_opener) != 1:
+        raise Refused(f"{pack_file.relative_to(root)}: expected one '{specs_opener.strip()}'")
+    if f"def {new.function}(" in text:
+        raise Refused(f"{pack_file.relative_to(root)} already defines {new.function}")
+    spec_name = f"_SPEC_{new.module.upper()}"
+    text = text.replace(specs_opener, _check_stub_text(new) + specs_opener, 1)
+    text = _append_item(text, specs_opener, ")", f"    {spec_name},\n", pack_file)
+    text = _append_item(text, "IMPLEMENTATIONS = {\n", "}", f'    "{new.check_id}": {new.function},\n', pack_file)
+    files[pack_file] = _append_item(
+        text, "READS = {\n", "}", f'    "{new.check_id}": _reads_{new.module},\n', pack_file
     )
-    text = _append_item(text, "SPECS: tuple[CheckSpec, ...] = (\n", ")", f"    {new.module}.SPEC,\n", init)
-    files[init] = _append_item(text, "IMPLEMENTATIONS = {\n", "}", f'    "{new.check_id}": {new.function},\n', init)
 
     row = f'    "{new.fixture}": {{"{new.check_id}": "FAIL"}},  # {MARKER}: the fixture fails exactly this check\n'
     opener = "ROWS: dict[str, dict[str, str]] = {\n"
@@ -296,9 +283,9 @@ def stubs_left(root: Path) -> list[str]:
 
 def todo(new: NewCheck) -> list[str]:
     return [
-        f"Write {new.check_id} in {CHECKS_PKG}/{ENGINE_PACKAGE.get(new.family, new.family.lower())}/{new.module}.py: "
-        "tier, severity and evidence rule in SPEC, "
-        "the check function, and reads().",
+        f"Write {new.check_id} in {CHECKS_PKG}/{ENGINE_PACKAGE.get(new.family, new.family.lower())}.py: "
+        "tier, severity and evidence rule in _SPEC_*, "
+        "the check function, and _reads_*().",
         f"Make {FIXTURES}/{new.fixture} fail exactly {new.check_id}, rename it after its defect, rename its matrix "
         f"row, and delete its {MARKER}.md.",
         f"Fill the {new.check_id} section at the end of the family's file in {RUBRICS}/.",
