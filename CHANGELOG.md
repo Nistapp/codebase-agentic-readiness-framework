@@ -16,17 +16,15 @@ one.
 
 ## [0.5.2](https://github.com/Nistapp/codebase-agentic-readiness-framework/compare/v0.5.1...v0.5.2) (2026-12-14)
 
-
 ### Bug fixes
 
-* **engine:** collapse the 13 check packs into pack-level modules ([b3fe5a1](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b3fe5a1f73a1ab0cd8395a126f8be540203e35b3))
-* **release:** ship per-skill release zips and enforce Claude's 200-file skill cap ([56fd7ea](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/56fd7eacdd2342bc1fe20ac3e96e1038cf38d467))
-* **skills:** collapse check packs into pack-level modules and ship per-skill zips ([65c5917](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/65c5917c66ea8b8def0a4b3c7ae072acffaa9932))
-
+- **engine:** collapse the 13 check packs into pack-level modules ([b3fe5a1](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b3fe5a1f73a1ab0cd8395a126f8be540203e35b3))
+- **release:** ship per-skill release zips and enforce Claude's 200-file skill cap ([56fd7ea](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/56fd7eacdd2342bc1fe20ac3e96e1038cf38d467))
+- **skills:** collapse check packs into pack-level modules and ship per-skill zips ([65c5917](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/65c5917c66ea8b8def0a4b3c7ae072acffaa9932))
 
 ### Build and dev tools
 
-* **dev:** update golang.org/x/net to v0.64.0 in osv tool module ([85220e2](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/85220e297906253979ec2edd6ec2dd27bf7aa1de))
+- **dev:** update golang.org/x/net to v0.64.0 in osv tool module ([85220e2](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/85220e297906253979ec2edd6ec2dd27bf7aa1de))
 
 ## [0.5.1](https://github.com/Nistapp/codebase-agentic-readiness-framework/compare/v0.5.0...v0.5.1) (2026-12-09)
 
