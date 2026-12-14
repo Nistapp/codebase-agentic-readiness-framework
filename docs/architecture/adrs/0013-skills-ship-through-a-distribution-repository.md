@@ -32,7 +32,9 @@ or a plugin cache path. A skill cannot count on its sibling being beside it.
    from the release manifest ([ADR 0008](0008-one-release-version-and-current-schemas-only.md)). The tree is
    byte-reproducible from the tag.
 4. **Each skill stands alone.** The implement skill carries its own copy of the engine, so it runs when installed
-   without the audit skill.
+   without the audit skill. Each engine check pack is one plain-text `.py` module (`audit/rules/checks/<pack>.py`),
+   which keeps every file under Anthropic's 256 KiB per-file plugin directory limit and every skill well under
+   Claude's 200-file ZIP upload limit.
 5. **Names.** The plugin is `agentic-readiness` and the marketplace is `nistapp`, so Claude Code installs
    `agentic-readiness@nistapp`. The skill names stay `agentic-readiness-audit` and `agentic-readiness-implement` in
    every installer and every doc.

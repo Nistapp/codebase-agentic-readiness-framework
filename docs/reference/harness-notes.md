@@ -66,6 +66,9 @@ Neither run had friction:
 
 - The implement skill installs at `.claude/skills/agentic-readiness-implement/`. It carries its own engine copy, so
   it needs no other skill. This was not yet run as an installed skill.
+- **Upload and directory limits:** Claude's skill ZIP uploader accepts one skill per ZIP with at most 200 files, and
+  Anthropic's Claude Plugin Directory enforces at most 512 files per plugin and 256 KiB per non-image/non-font file.
+  Both caps are enforced in [`test_skill_dist.py`](../../dev/tests/skill_dist_tests/test_skill_dist.py).
 
 ## opencode
 

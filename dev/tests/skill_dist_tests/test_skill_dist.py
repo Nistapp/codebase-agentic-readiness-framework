@@ -54,9 +54,12 @@ AGENT_PLUGINS_KEYS = {
 }
 #: A Gemini CLI extension name: letters, digits and dashes only.
 GEMINI_NAME = re.compile(r"[A-Za-z0-9-]+")
-#: Anthropic's directory: at most this many files, each smaller than this many bytes, a README of this many words.
+#: Anthropic's Claude Plugin Directory (claude.ai/directory/manage): at most 512 files per plugin bundle,
+#: each non-image/non-font file under 256 KiB, and a README of at least 40 words.
+#: Claude's skill ZIP uploader enforces at most 200 files per uploaded skill ZIP.
 MAX_FILES = 512
 MAX_FILE_BYTES = 256 * 1024
+MAX_SKILL_FILES = 200
 MIN_README_WORDS = 40
 
 
@@ -342,6 +345,14 @@ class DistTreeTests(unittest.TestCase):
             self.assertLess((self.dist / relative).stat().st_size, MAX_FILE_BYTES, relative)
         words = (self.dist / "README.md").read_text(encoding="utf-8").split()
         self.assertGreaterEqual(len(words), MIN_README_WORDS)
+
+    def test_each_skill_bundle_fits_claudes_zip_file_limit(self) -> None:
+        for bundle in self.bundles:
+            entries = list(bundle.rglob("*"))
+            files = [p for p in entries if p.is_file()]
+            self.assertLessEqual(len(files), MAX_SKILL_FILES, f"{bundle.name}: {len(files)} files")
+            # Count folders + root folder too, so the cap holds even if an uploader counts directory entries.
+            self.assertLessEqual(len(entries) + 1, MAX_SKILL_FILES, f"{bundle.name}: {len(entries) + 1} entries")
 
     def test_a_second_build_agrees_byte_for_byte(self) -> None:
         again = self.tmp / "again"

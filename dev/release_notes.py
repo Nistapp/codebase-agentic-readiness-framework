@@ -36,6 +36,8 @@ def guide(tag: str) -> str:
     source = dist["source_repository"]
     install = f"https://github.com/{source}/blob/{tag}/docs/how-to/install-the-skills.md"
     archive = build_skills.archive_name(tag)
+    audit_archive = build_skills.skill_archive_name(build_skills.BUNDLE_NAME, tag)
+    implement_archive = build_skills.skill_archive_name(build_skills.IMPLEMENT_BUNDLE_NAME, tag)
     return (
         f"{MARKER}\n"
         "## Which file do I need?\n"
@@ -46,7 +48,8 @@ def guide(tag: str) -> str:
         "\n"
         "| You want to | Take |\n"
         "| --- | --- |\n"
-        f"| Install the skills offline, or check them before you install | `{archive}` and `SHA256SUMS` |\n"
+        f"| Upload a skill in claude.ai (one skill at a time) | `{audit_archive}` and `{implement_archive}` |\n"
+        f"| Install both skills offline, or check them before you install | `{archive}` and `SHA256SUMS` |\n"
         "| Run the audit engine on its own, for example in CI | `audit.pyz` |\n"
         "| Check that a download is not damaged | `SHA256SUMS` |\n"
         f"| Check that a file was built by this repository's release workflow | `{tag}.sigstore.json` |\n"

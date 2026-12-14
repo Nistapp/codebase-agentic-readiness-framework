@@ -123,13 +123,12 @@ jobs:
           out="$RUNNER_TEMP/release"
           mkdir -p "$out"
           cp audit/engine/dist/audit.pyz "$out/audit.pyz"
-          # One byte-reproducible zip of both skills: sorted entries, one fixed timestamp, fixed permissions
-          # (dev/build_skills.py).
+          # Byte-reproducible zips: one combined zip of both skills plus one per-skill zip each (dev/build_skills.py).
           python3 dev/build_skills.py --archive "$out" --tag "$TAG"
-          (cd "$out" && sha256sum audit.pyz "agentic-readiness-skills-$TAG.zip" > SHA256SUMS)
+          (cd "$out" && sha256sum audit.pyz "agentic-readiness-skills-$TAG.zip" "agentic-readiness-audit-$TAG.zip" "agentic-readiness-implement-$TAG.zip" > SHA256SUMS)
           cat "$out/SHA256SUMS"
           echo "RELEASE_DIR=$out" >> "$GITHUB_ENV"
-      # One signed SLSA build provenance statement for the two files in SHA256SUMS, stored in the repository's
+      # One signed SLSA build provenance statement for the four files in SHA256SUMS, stored in the repository's
       # attestations. The bundle is attached to the release too, so a user can verify without a GitHub login.
       - name: Sign build provenance
         id: attest

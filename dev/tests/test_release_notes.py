@@ -41,13 +41,24 @@ class GuideTests(unittest.TestCase):
 
     def test_the_guide_names_every_release_file_of_the_tag(self) -> None:
         text = release_notes.guide(TAG)
-        for name in (bs.archive_name(TAG), "audit.pyz", "SHA256SUMS", f"{TAG}.sigstore.json"):
+        for name in (
+            bs.archive_name(TAG),
+            bs.skill_archive_name(bs.BUNDLE_NAME, TAG),
+            bs.skill_archive_name(bs.IMPLEMENT_BUNDLE_NAME, TAG),
+            "audit.pyz",
+            "SHA256SUMS",
+            f"{TAG}.sigstore.json",
+        ):
             with self.subTest(name=name):
                 self.assertIn(f"`{name}`", text)
 
     def test_the_release_workflow_attaches_exactly_the_files_the_guide_names(self) -> None:
         workflow = (REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-        self.assertIn('sha256sum audit.pyz "agentic-readiness-skills-$TAG.zip" > SHA256SUMS', workflow)
+        self.assertIn(
+            'sha256sum audit.pyz "agentic-readiness-skills-$TAG.zip" '
+            '"agentic-readiness-audit-$TAG.zip" "agentic-readiness-implement-$TAG.zip" > SHA256SUMS',
+            workflow,
+        )
         self.assertIn('"$RELEASE_DIR/$TAG.sigstore.json"', workflow)
 
     def test_the_install_command_and_link_come_from_the_metadata(self) -> None:
