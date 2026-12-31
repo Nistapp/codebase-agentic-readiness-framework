@@ -19,6 +19,9 @@ The licence texts are root files: `LICENSE` holds the GFDL 1.3 text, `LICENSE-CO
 `LICENSE-TEMPLATES` holds the MIT-0 text. Each skill
 bundle that `dev/build_skills.py` builds carries a `LICENSE` file with the AGPL text.
 
+The pages in `docs/published-skills/` are GFDL 1.3 here, like the rest of `docs/`. The copyright holder also offers them
+under AGPL-3.0-or-later: that is the licence of the copies in `Nistapp/agentic-readiness-skills`.
+
 SPDX identifiers: `AGPL-3.0-or-later` for code, `MIT-0` for templates, and `GFDL-1.3-only` for documentation,
 schemas and published outputs.
 

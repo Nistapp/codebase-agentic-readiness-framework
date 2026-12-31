@@ -927,7 +927,9 @@ The tree is the content of the distribution repository `Nistapp/agentic-readines
 fills. [`skill_dist.py`](../../dev/skill_dist.py) writes it:
 
 ```text
-README.md                           generated: the source, what each skill does, the install command per harness
+README.md                           the front page: a copy of docs/published-skills/README.md
+docs/<page>.md                      a copy of each other page of docs/published-skills/, at the same path
+docs/install.md                     generated: the source, what each skill does, the install command per harness
 LICENSE                             the bytes of LICENSE-CODE
 .claude-plugin/marketplace.json     a marketplace of one plugin, whose source is "./"
 .claude-plugin/plugin.json          the plugin manifest; version = the release version
@@ -948,6 +950,10 @@ pixels a side, under 2 MiB. So does a plugin name that is not lowercase kebab-ca
 Gemini CLI allows only letters, digits and dashes. Each generated manifest is an adapter in `skill_dist.ADAPTERS`:
 its path in the tree and a function that returns its text. To serve one more harness, add one function and one
 entry.
+
+The pages come from `docs/published-skills/`, which has the layout of the tree. The build stops when the folder holds no
+`README.md`, a file other than `README.md` and `docs/**/*.md`, or a page named `docs/install.md`. It also stops when a
+relative link leads to no published page.
 
 `DIR` is replaced whole, so no stale file survives. An existing `DIR` must be empty or an earlier tree, one that
 holds `.claude-plugin/plugin.json`; any other folder is refused, so a mistyped path cannot wipe other work. Two
