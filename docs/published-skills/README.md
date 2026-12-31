@@ -133,6 +133,11 @@ We dog-fooded this on our other open source projects:
 3. <https://github.com/Digital-Assistant/Digital_Assistant_Client>
 4. This skill itself: <https://github.com/Nistapp/codebase-agentic-readiness-framework>
 
+## Work with us
+
+Nistapp builds and maintains this project in the open, so you can judge our work before you talk to us. If you'd like
+help building or optimising agents, write to <agentic-ready@nistapp.com>.
+
 ## More
 
 | You want to know | Read |
