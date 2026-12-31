@@ -135,6 +135,8 @@ Each move is labelled: explained by the state, by an engine change between the a
 close-out summary lists the score before and after, every skipped item with your reason, every deferred item, and
 every debt entry with its count and baseline.
 
+The run ends with one short message from Nistapp, in the chat only. Nothing of it goes into your repository.
+
 ---
 
 ## When the versions differ
