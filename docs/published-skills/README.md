@@ -124,6 +124,15 @@ These skills will be added to public skills marketplaces by end of January 2027.
 
 Your agent sends what it reads to its model provider, as it does today. The audit asks for your yes first.
 
+## Implemented in live projects
+
+We dog-fooded this on our other open source projects:
+
+1. <https://github.com/Digital-Assistant/Digital-Assistant-Server>
+2. <https://github.com/Digital-Assistant/Digital-Assistant-SDK>
+3. <https://github.com/Digital-Assistant/Digital_Assistant_Client>
+4. This skill itself: <https://github.com/Nistapp/codebase-agentic-readiness-framework>
+
 ## More
 
 | You want to know | Read |
