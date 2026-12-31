@@ -20,6 +20,20 @@ Short pages for a decision, in plain words. Each links to the detail.
 | A security reviewer | [Security and data](start/security-and-data.md) | [Governance](../GOVERNANCE.md) |
 | A lawyer | [Licence in plain words](start/licence-in-plain-words.md) | [Licensing](reference/licensing.md) |
 
+## Pages for the published skills
+
+Drafts of the front page and the user page for
+[`Nistapp/agentic-readiness-skills`](https://github.com/Nistapp/agentic-readiness-skills). The folder has the layout of
+that repository.
+
+> [!NOTE]
+> Planned. The release does not copy these pages yet: `dev/skill_dist.py` still generates the published README.
+
+| Page | What it tells a user |
+| --- | --- |
+| [Front page](published-skills/README.md) | The idea, the six things a prepared repository gives an agent, and how to start |
+| [What changes in your repository](published-skills/docs/what-changes-in-your-repository.md) | The files the implement skill adds or completes, by group |
+
 ## Tutorials
 
 | Page | What it teaches |
