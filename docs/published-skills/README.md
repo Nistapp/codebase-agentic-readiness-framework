@@ -137,7 +137,8 @@ We dog-fooded this on our other open source projects:
 
 | You want to know | Read |
 | --- | --- |
-| Other ways to install, and signed releases | [Install the skills][install] |
+| Other ways to install, for each agent | [Install][install] |
+| How to install a signed release offline | [Install the skills from a release][zips] |
 | What each audit check looks for | [Audit master list][audit-list] |
 | How the method works, step by step | [How it works][how] |
 | What the evidence shows, and what it does not | [The evidence][evidence] |
@@ -145,11 +146,13 @@ We dog-fooded this on our other open source projects:
 
 This repository is generated from the [source repository][source] at each release. Send issues and changes there.
 
-**Licence:** the skills are AGPL-3.0-or-later (see `LICENSE`). Keep them in your own skills folder, and do not
-commit them into a proprietary repository. What they write into your repository takes your repository's own licence.
+**Licence:** the skills and these pages are AGPL-3.0-or-later (see `LICENSE`). Keep the skills in your own skills
+folder, and do not commit them into a proprietary repository. What they write into your repository takes your
+repository's own licence.
 [Licence in plain words][licence]
 
-[install]: https://github.com/Nistapp/codebase-agentic-readiness-framework/blob/main/docs/how-to/install-the-skills.md
+[install]: https://github.com/Nistapp/agentic-readiness-skills/blob/main/docs/install.md
+[zips]: https://github.com/Nistapp/codebase-agentic-readiness-framework/blob/main/docs/how-to/install-the-skills.md
 [audit-list]: https://github.com/Nistapp/codebase-agentic-readiness-framework/blob/main/docs/reference/audit-master.md
 [how]: https://github.com/Nistapp/codebase-agentic-readiness-framework/blob/main/docs/start/how-it-works.md
 [evidence]: https://github.com/Nistapp/codebase-agentic-readiness-framework/blob/main/docs/start/evidence.md

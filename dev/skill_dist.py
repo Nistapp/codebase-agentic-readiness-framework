@@ -5,7 +5,9 @@
 
 `build_skills.py --dist DIR` calls :func:`write_dist`. The tree it writes::
 
-    README.md                           generated: what the skills do and the install command of each harness
+    README.md                           a copy of docs/published-skills/README.md: the front page
+    docs/<page>.md                      a copy of each other page under docs/published-skills/, at the same path
+    docs/install.md                     generated: what the skills do and the install command of each harness
     LICENSE                             the bytes of the repository's LICENSE-CODE
     .claude-plugin/marketplace.json     an adapter (below)
     .claude-plugin/plugin.json          an adapter (below)
@@ -16,9 +18,9 @@
                                         :func:`check_icon`
     skills/<bundle name>/               each bundle, file for file
 
-One data file drives every manifest: each adapter and the README take their values from the ``distribution`` key
+One data file drives every manifest: each adapter and the install page take their values from the ``distribution`` key
 of ``dev/skill-bundles.json`` (``build_skills.load_manifest``) and from the release version. This module holds no
-skill text and no licence text. The README's one line per skill is the first sentence of the ``description`` in
+skill text and no licence text. The install page's one line per skill is the first sentence of the ``description`` in
 the bundle's own ``SKILL.md``.
 
 An adapter is one generated manifest that a harness reads. :data:`ADAPTERS` lists each one as a pair: its path in
@@ -35,6 +37,8 @@ wipe other work.
 from __future__ import annotations
 
 import json
+import posixpath
+import re
 import shutil
 import struct
 from pathlib import Path
@@ -53,6 +57,10 @@ Adapter = Callable[[Metadata, str], str]
 
 #: Where the plugin icon sits in the tree. Claude Code's `icon` and Cursor's `logo` point here.
 ICON_PATH = "assets/icon.png"
+#: Where the generated install page sits in the tree. No page of the source folder may take this path.
+INSTALL_PATH = "docs/install.md"
+#: The target of an inline Markdown link or of a link definition.
+_LINK = re.compile(r"\]\(([^)\s]+)[^)]*\)|^\[[^\]]+\]:\s*(\S+)", re.MULTILINE)
 #: Anthropic's directory takes a square PNG of this many pixels a side, at least and at most, below this size.
 ICON_MIN_SIDE = 512
 ICON_MAX_SIDE = 2048
@@ -167,8 +175,8 @@ def npx_skills_command(repository: str, tag: str, agent: str) -> str:
     return f"npx skills add {repository}@{tag} --skill '*' -g -a {agent} -y"
 
 
-def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, str]]) -> str:
-    """The tree's `README.md`: where it comes from, what each skill does, and the install command of each harness.
+def install_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, str]]) -> str:
+    """The tree's `docs/install.md`: where it comes from, what each skill does, and the install command of each harness.
 
     `skills` holds each skill's name and its one-line summary. A command marked "checked" is shown in the
     harness's own docs; one marked "not yet run" combines documented flags in a way nobody has run yet.
@@ -242,10 +250,11 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
     )
     table = "".join(f"| {harness} | {command} | {status} |\n" for harness, command, status in rows)
     return (
-        f"# {metadata['display_name']}\n"
+        f"# Install {metadata['display_name']}\n"
         "\n"
         f"The release workflow of [{source}]({github_url(source)}) generates this repository. Do not edit it by "
-        "hand: each release replaces it whole. Send a change to the source repository.\n"
+        "hand: each release replaces it whole. Send a change to the source repository. "
+        "The [front page](../README.md) says what the skills are for.\n"
         "\n"
         f"{metadata['description']} This tree is release {tag}.\n"
         "\n"
@@ -286,7 +295,7 @@ def readme_text(metadata: Metadata, version: str, skills: Sequence[tuple[str, st
         "\n"
         "## Licence\n"
         "\n"
-        f"The skills are licensed {metadata['license']} (see `LICENSE`). Install them at user scope or as a "
+        f"The skills are licensed {metadata['license']} (see `../LICENSE`). Install them at user scope or as a "
         "plugin. Do not commit them into a proprietary repository.\n"
     )
 
@@ -344,6 +353,34 @@ def check_dist_dir(dist_dir: Path, bundle_dirs: Sequence[Path]) -> None:
         )
 
 
+def read_pages(pages_dir: Path) -> dict[str, str]:
+    """The text of each page under `pages_dir`, by its path in the tree, which is its path in the folder.
+
+    The folder has the layout of the tree. It holds a `README.md`, and other Markdown files under `docs/` only. A
+    relative link must lead to another page of the folder or to the generated install page, so no published link
+    breaks.
+    """
+    pages: dict[str, str] = {}
+    for path in sorted(p for p in pages_dir.rglob("*") if not p.is_dir()):
+        relative = path.relative_to(pages_dir).as_posix()
+        if path.is_symlink() or path.suffix != ".md" or not (relative == "README.md" or relative.startswith("docs/")):
+            raise _common.ToolError(f"{pages_dir} may hold README.md and docs/**/*.md only, not {relative}")
+        if relative == INSTALL_PATH:
+            raise _common.ToolError(f"{path}: the build generates {INSTALL_PATH}; give the page another name")
+        pages[relative] = path.read_text(encoding="utf-8")
+    if "README.md" not in pages:
+        raise _common.ToolError(f"{pages_dir} holds no README.md, the front page of the distribution repository")
+    for relative, text in pages.items():
+        for inline, definition in _LINK.findall(text):
+            target = (inline or definition).split("#")[0]
+            if not target or "://" in target or target.startswith("mailto:"):
+                continue
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(relative), target))
+            if resolved not in pages and resolved != INSTALL_PATH:
+                raise _common.ToolError(f"{pages_dir / relative}: the link {target} leads to no published page")
+    return pages
+
+
 def _write_generated(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -358,14 +395,17 @@ def write_dist(
     metadata: Metadata,
     license_file: Path,
     icon_file: Path,
+    pages_dir: Path,
 ) -> list[str]:
     """Replace `dist_dir` whole with the distribution tree and return the POSIX path of each file in it, sorted.
 
     Each bundle goes to `skills/<bundle folder name>/`, file for file; `license_file`'s bytes become `LICENSE`, and
-    `icon_file`'s bytes become :data:`ICON_PATH`, after :func:`check_icon`.
+    `icon_file`'s bytes become :data:`ICON_PATH`, after :func:`check_icon`. Each page under `pages_dir` keeps its path,
+    after :func:`read_pages`, and the install page is generated.
     """
     check_dist_dir(dist_dir, bundle_dirs)
     icon = check_icon(icon_file)
+    pages = read_pages(pages_dir)
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
     dist_dir.mkdir(parents=True)
@@ -380,5 +420,7 @@ def write_dist(
     (dist_dir / ICON_PATH).chmod(GENERATED_MODE)
     for relative, adapter in ADAPTERS:
         _write_generated(dist_dir / relative, adapter(metadata, version))
-    _write_generated(dist_dir / "README.md", readme_text(metadata, version, skills))
+    for relative, text in pages.items():
+        _write_generated(dist_dir / relative, text)
+    _write_generated(dist_dir / INSTALL_PATH, install_text(metadata, version, skills))
     return sorted(p.relative_to(dist_dir).as_posix() for p in dist_dir.rglob("*") if p.is_file())

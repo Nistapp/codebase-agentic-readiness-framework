@@ -22,12 +22,10 @@ Short pages for a decision, in plain words. Each links to the detail.
 
 ## Pages for the published skills
 
-Drafts of the front page and the user page for
+Each release copies these pages into
 [`Nistapp/agentic-readiness-skills`](https://github.com/Nistapp/agentic-readiness-skills). The folder has the layout of
-that repository.
-
-> [!NOTE]
-> Planned. The release does not copy these pages yet: `dev/skill_dist.py` still generates the published README.
+that repository. The build adds the install page, `docs/install.md`, there
+([Tools CLI](reference/tools-cli.md#build_skillspy)).
 
 | Page | What it tells a user |
 | --- | --- |
