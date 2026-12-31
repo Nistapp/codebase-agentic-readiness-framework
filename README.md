@@ -162,6 +162,11 @@ checked by hand. Continuous macOS testing is planned
 newer there, for example with Homebrew. Windows is not tested; WSL may work. Where `python3` is not a command, see
 [Run the tools where python3 is missing](docs/how-to/install-the-skills.md#run-the-tools-where-python3-is-missing).
 
+## Work with us
+
+Nistapp builds and maintains this project in the open, so you can judge our work before you talk to us. If you'd like
+help building or optimising agents, write to <agentic-ready@nistapp.com>.
+
 ## Contributing
 
 Start at [`CONTRIBUTING.md`](CONTRIBUTING.md). Agents read [`AGENTS.md`](AGENTS.md). Report a security problem

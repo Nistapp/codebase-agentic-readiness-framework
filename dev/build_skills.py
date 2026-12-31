@@ -84,8 +84,8 @@ in: not its file-system order, its mtimes, its umask or its user. Two builds of 
 and zlib give the same bytes.
 
 ``--dist DIR`` also writes the distribution tree into ``DIR``, after the bundles are built, with or without
-``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness-skills``. It holds ``README.md``,
-``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, the
+``--archive``: the content of the distribution repository ``Nistapp/agentic-readiness-skills``. It holds the pages
+of ``docs/published-skills/`` (``README.md`` and ``docs/``), a generated ``docs/install.md``, ``LICENSE``, the Claude Code manifests ``.claude-plugin/marketplace.json`` and ``.claude-plugin/plugin.json``, the
 Agent Plugins 1.0 ``plugin.json``, the Gemini CLI ``gemini-extension.json``, the Cursor
 ``.cursor-plugin/plugin.json``, and each bundle in ``skills/<bundle name>/``, file for file. ``dev/skill_dist.py``
 writes it (``skill_dist.write_dist``). Every manifest takes its values from the ``distribution`` key of
@@ -123,6 +123,8 @@ IMPLEMENT_TOOLS = IMPLEMENT / "tools"
 IMPLEMENT_TEMPLATES = IMPLEMENT / "playbooks" / "templates"
 GREENFIELD_TEMPLATES = REPO / "greenfield" / "templates"
 LICENSE_CODE = REPO / "LICENSE-CODE"
+#: The pages of the distribution repository, in its layout: `README.md`, and the other pages under `docs/`.
+PUBLISHED_PAGES = REPO / "docs" / "published-skills"
 MANIFEST = REPO / ".release-please-manifest.json"
 
 # `_common` (and `recipe_lint`'s own `_common` import) live in audit/tools/, not beside this script.
@@ -766,6 +768,7 @@ def handler(argv: Sequence[str]) -> _common.Result:
             metadata=DISTRIBUTION,
             license_file=LICENSE_CODE,
             icon_file=REPO / DISTRIBUTION["icon"],
+            pages_dir=PUBLISHED_PAGES,
         )
         data["dist"] = {"path": str(dist_dir), "files": len(files)}
         summary += f"; wrote the distribution tree, {len(files)} files, to {dist_dir}"

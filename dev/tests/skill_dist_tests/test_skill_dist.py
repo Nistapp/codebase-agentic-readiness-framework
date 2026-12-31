@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 K. C. Ramakrishna
 
-"""The distribution tree (`build_skills.py --dist`): its layout, its manifests and its README follow
+"""The distribution tree (`build_skills.py --dist`): its layout, its manifests and its install page follow
 `dev/skill-bundles.json` and the release version, each skill equals its bundle file for file, two builds agree
 byte for byte, and no pointer skill or hidden folder of the source repository reaches it.
 
@@ -36,6 +36,7 @@ TOP_LEVEL = {
     "gemini-extension.json",
     ".cursor-plugin",
     "assets",
+    "docs",
 }
 #: The hidden folders the tree may hold: each holds one harness's manifests.
 MANIFEST_FOLDERS = {".claude-plugin", ".cursor-plugin"}
@@ -89,6 +90,7 @@ def build_dist(root: Path) -> tuple[Path, list[Path], list[str]]:
         metadata=bs.DISTRIBUTION,
         license_file=bs.LICENSE_CODE,
         icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
+        pages_dir=bs.PUBLISHED_PAGES,
     )
     return dist, bundles, files
 
@@ -125,7 +127,13 @@ class DistTreeTests(unittest.TestCase):
         self.assertEqual(self.files, sorted(tree(self.dist)))
         self.assertEqual(
             {relative for relative in self.files if not relative.startswith("skills/")},
-            {"README.md", "LICENSE", skill_dist.ICON_PATH, *(relative for relative, _ in skill_dist.ADAPTERS)},
+            {
+                "LICENSE",
+                skill_dist.ICON_PATH,
+                skill_dist.INSTALL_PATH,
+                *skill_dist.read_pages(bs.PUBLISHED_PAGES),
+                *(relative for relative, _ in skill_dist.ADAPTERS),
+            },
         )
         self.assertEqual([p.name for p in (self.dist / "assets").iterdir()], ["icon.png"])
 
@@ -152,7 +160,9 @@ class DistTreeTests(unittest.TestCase):
         self.assertEqual((self.dist / "LICENSE").read_bytes(), bs.LICENSE_CODE.read_bytes())
 
     def test_generated_files_have_a_fixed_mode(self) -> None:
-        for relative in ("README.md", "LICENSE", skill_dist.ICON_PATH, *(r for r, _ in skill_dist.ADAPTERS)):
+        pages = skill_dist.read_pages(bs.PUBLISHED_PAGES)
+        fixed = ("LICENSE", skill_dist.ICON_PATH, skill_dist.INSTALL_PATH, *pages, *(r for r, _ in skill_dist.ADAPTERS))
+        for relative in fixed:
             self.assertEqual((self.dist / relative).stat().st_mode & 0o777, skill_dist.GENERATED_MODE, relative)
 
     def test_the_marketplace_lists_one_plugin_at_the_root(self) -> None:
@@ -251,9 +261,9 @@ class DistTreeTests(unittest.TestCase):
             text = (self.dist / relative).read_text(encoding="utf-8")
             self.assertEqual(text, json.dumps(json.loads(text), indent=2, sort_keys=True, ensure_ascii=False) + "\n")
 
-    def test_the_readme_names_its_source_each_skill_and_each_install_command(self) -> None:
+    def test_the_install_page_names_its_source_each_skill_and_each_install_command(self) -> None:
         meta = bs.load_manifest()["distribution"]
-        readme = (self.dist / "README.md").read_text(encoding="utf-8")
+        readme = (self.dist / skill_dist.INSTALL_PATH).read_text(encoding="utf-8")
         first = readme.split("\n\n")[1]
         self.assertIn(f"https://github.com/{meta['source_repository']}", first)
         self.assertIn("Do not edit it by hand", first)
@@ -275,9 +285,9 @@ class DistTreeTests(unittest.TestCase):
         self.assertIn(meta["license"], readme)
         self.assertIn("proprietary repository", readme)
 
-    def test_the_readme_lists_each_adapter_harness_with_its_status(self) -> None:
+    def test_the_install_page_lists_each_adapter_harness_with_its_status(self) -> None:
         meta = bs.load_manifest()["distribution"]
-        readme = (self.dist / "README.md").read_text(encoding="utf-8")
+        readme = (self.dist / skill_dist.INSTALL_PATH).read_text(encoding="utf-8")
         rows = {line.split(" | ")[0].removeprefix("| "): line for line in readme.splitlines() if line.startswith("| ")}
         tag = f"v{bs.release_version()}"
         repo, plugin, market = meta["repository"], meta["plugin_name"], meta["marketplace_name"]
@@ -315,12 +325,25 @@ class DistTreeTests(unittest.TestCase):
         self.assertIn("nobody has confirmed that its plugin install works end to end", readme)
         self.assertIn("Cursor and opencode have no confirmed one-line install of their own", readme)
 
-    def test_the_readme_carries_the_skills_sh_badge_and_no_other(self) -> None:
+    def test_the_install_page_carries_the_skills_sh_badge_and_no_other(self) -> None:
         repo = bs.load_manifest()["distribution"]["repository"]
-        readme = (self.dist / "README.md").read_text(encoding="utf-8")
+        readme = (self.dist / skill_dist.INSTALL_PATH).read_text(encoding="utf-8")
         badge = f"[![skills.sh](https://skills.sh/b/{repo})](https://skills.sh/{repo})"
         self.assertIn(f"\n\n{badge}\n\n", readme)
         self.assertEqual(readme.count("[!["), 1)
+
+    def test_each_page_equals_its_source(self) -> None:
+        sources = {p.relative_to(bs.PUBLISHED_PAGES).as_posix() for p in bs.PUBLISHED_PAGES.rglob("*.md")}
+        self.assertIn("README.md", sources)
+        self.assertIn("docs/what-changes-in-your-repository.md", sources)
+        for relative in sources:
+            with self.subTest(page=relative):
+                self.assertEqual((self.dist / relative).read_bytes(), (bs.PUBLISHED_PAGES / relative).read_bytes())
+
+    def test_the_front_page_leads_to_the_generated_install_page(self) -> None:
+        repo = bs.load_manifest()["distribution"]["repository"]
+        front = (self.dist / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"https://github.com/{repo}/blob/main/{skill_dist.INSTALL_PATH}", front)
 
     def test_no_pointer_skill_and_no_hidden_folder_reaches_the_tree(self) -> None:
         for relative in self.files:
@@ -363,6 +386,7 @@ class DistTreeTests(unittest.TestCase):
             metadata=bs.DISTRIBUTION,
             license_file=bs.LICENSE_CODE,
             icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
+            pages_dir=bs.PUBLISHED_PAGES,
         )
         self.assertEqual(tree(again), tree(self.dist))
 
@@ -381,6 +405,7 @@ class DistTreeTests(unittest.TestCase):
             metadata=bs.DISTRIBUTION,
             license_file=bs.LICENSE_CODE,
             icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
+            pages_dir=bs.PUBLISHED_PAGES,
         )
         self.assertEqual(tree(used), tree(self.dist))
 
@@ -392,6 +417,39 @@ class DistTreeTests(unittest.TestCase):
             self.assertNotIn(line.strip(), source)
         for bundle in self.bundles:
             self.assertNotIn(skill_dist.skill_summary(bundle / "SKILL.md"), source)
+
+
+class PageTests(unittest.TestCase):
+    """The build refuses a page folder that would publish a broken or a misplaced page."""
+
+    def _read(self, pages: dict[str, str]) -> dict[str, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            for relative, text in pages.items():
+                path = Path(tmp) / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            return skill_dist.read_pages(Path(tmp))
+
+    def test_links_between_pages_and_to_the_install_page_are_accepted(self) -> None:
+        pages = {
+            "README.md": "[a](docs/a.md#part) [b](https://example.org/x.md) [c](#here) [i][install]\n\n[install]: docs/install.md\n",
+            "docs/a.md": "[up](../README.md) [install](install.md)\n",
+        }
+        self.assertEqual(self._read(pages), pages)
+
+    def test_a_bad_folder_is_refused(self) -> None:
+        cases = {
+            "no front page": ({"docs/a.md": "text\n"}, "holds no README.md"),
+            "a broken inline link": ({"README.md": "[a](docs/gone.md)\n"}, "docs/gone.md"),
+            "a broken link definition": ({"README.md": "[a][b]\n\n[b]: docs/gone.md\n"}, "docs/gone.md"),
+            "a link out of the tree": ({"README.md": "[a](../../AGENTS.md)\n"}, "leads to no published page"),
+            "the generated page": ({"README.md": "x\n", skill_dist.INSTALL_PATH: "x\n"}, "generates"),
+            "a page outside docs/": ({"README.md": "x\n", "skills/a.md": "x\n"}, "not skills/a.md"),
+            "a file that is no page": ({"README.md": "x\n", "docs/a.txt": "x\n"}, "not docs/a.txt"),
+        }
+        for name, (pages, message) in cases.items():
+            with self.subTest(name), self.assertRaisesRegex(_common.ToolError, re.escape(message)):
+                self._read(pages)
 
 
 class AdapterTests(unittest.TestCase):
@@ -457,9 +515,9 @@ class AdapterTests(unittest.TestCase):
         )
         self.assertNotIn("9.8.7", json.dumps(market))
 
-    def test_the_readme_follows_the_metadata_and_the_version(self) -> None:
+    def test_the_install_page_follows_the_metadata_and_the_version(self) -> None:
         meta = self._changed()
-        readme = skill_dist.readme_text(meta, "9.8.7", [("one-skill", "Does one thing.")])
+        readme = skill_dist.install_text(meta, "9.8.7", [("one-skill", "Does one thing.")])
         for key in ("display_name", "description", "license", "plugin_name", "marketplace_name"):
             self.assertIn(meta[key], readme, key)
         self.assertIn("https://github.com/Changed/source", readme)
@@ -512,6 +570,7 @@ class DistDirTests(unittest.TestCase):
                     metadata=bs.DISTRIBUTION,
                     license_file=bs.LICENSE_CODE,
                     icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
+                    pages_dir=bs.PUBLISHED_PAGES,
                 )
             self.assertEqual((folder / "notes.txt").read_text(encoding="utf-8"), "keep me\n")
 
@@ -650,7 +709,13 @@ class IconTests(unittest.TestCase):
         dist = self.tmp / "dist"
         with self.assertRaisesRegex(_common.ToolError, "square"):
             skill_dist.write_dist(
-                dist, [], "1.2.3", metadata=bs.DISTRIBUTION, license_file=bs.LICENSE_CODE, icon_file=self._png(32, 32)
+                dist,
+                [],
+                "1.2.3",
+                metadata=bs.DISTRIBUTION,
+                license_file=bs.LICENSE_CODE,
+                icon_file=self._png(32, 32),
+                pages_dir=bs.PUBLISHED_PAGES,
             )
         self.assertFalse(dist.exists())
 

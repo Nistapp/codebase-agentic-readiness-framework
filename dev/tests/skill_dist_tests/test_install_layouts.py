@@ -129,6 +129,7 @@ def setUpModule() -> None:
         metadata=bs.DISTRIBUTION,
         license_file=bs.LICENSE_CODE,
         icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
+        pages_dir=bs.PUBLISHED_PAGES,
     )
     shutil.copy(EXAMPLE_REPORT, tmp / EXAMPLE_REPORT.name)
 

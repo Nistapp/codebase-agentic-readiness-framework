@@ -242,6 +242,7 @@ class PublishRealTreeTests(unittest.TestCase):
                 metadata=bs.DISTRIBUTION,
                 license_file=bs.LICENSE_CODE,
                 icon_file=bs.REPO / bs.DISTRIBUTION["icon"],
+                pages_dir=bs.PUBLISHED_PAGES,
             )
             remote = tmp / "remote.git"
             run_git(["init", "--quiet", "--bare", str(remote)], cwd=tmp)
