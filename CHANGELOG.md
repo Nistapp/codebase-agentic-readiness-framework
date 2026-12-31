@@ -14,6 +14,29 @@ this file by hand on `dev`: write a clear commit subject instead. How it works:
 Paths in entries before v0.3.0 use the old layout. The v0.3.0 entry has a "Moved" table from each old path to its new
 one.
 
+## [0.5.3](https://github.com/Nistapp/codebase-agentic-readiness-framework/compare/v0.5.2...v0.5.3) (2026-12-31)
+
+
+### Features
+
+* **implement:** end a finished run with a message from Nistapp ([2f794e7](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/2f794e7bcc335352214f7fa1ff4c391465a3df98))
+* **skills:** publish the hand-written pages with the skills ([c8356c0](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/c8356c06c519f31237b4cd7f2ffe0346dbfa7af1))
+* **skills:** publish the pages and add the closing message ([4f6b497](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/4f6b497561ecb63e5e4fcc2e053dd5d82a724191))
+
+
+### Documentation
+
+* **published-skills:** draft the front page and the user page ([6554f27](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/6554f2755f0829455dae9510f5a041ee6db2a776))
+* **published-skills:** draft the front page and the user page ([3babb85](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/3babb85786c9673ef6efa3debf73426c0ca1cb2d))
+* **published-skills:** list the live projects ([102e990](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/102e9905e929a0e8219c56bbacbbbfa1d7c42643))
+* **published-skills:** shorten the work with us section ([6472d67](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/6472d6775118b9e26203f19967a6247bcd4f589e))
+* say how to work with Nistapp on both front pages ([3dfad1a](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/3dfad1a3c148047b27a70478cc22a430aa7c3216))
+
+
+### Build and dev tools
+
+* **dev:** update ws to 8.23.4 for four security advisories ([b21374e](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b21374eddd7ed2a55c22b194d4199a49595cd450))
+
 ## [0.5.2](https://github.com/Nistapp/codebase-agentic-readiness-framework/compare/v0.5.1...v0.5.2) (2026-12-14)
 
 ### Bug fixes
