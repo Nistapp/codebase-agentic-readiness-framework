@@ -4,7 +4,7 @@
 > **Audience:** Users of Claude Code, GitHub Copilot CLI, Codex, Gemini CLI, Cursor, opencode, or an agent that reads
 > `AGENTS.md`
 > **Status:** Live. Only Claude Code and opencode have run an installed bundle, both from the release zips; see
-> [harness notes](../reference/harness-notes.md). No one-command install on this page has been run yet.
+> [harness notes](../reference/harness-notes.md). Of the one-command installs, only Claude Code's has been run.
 
 ---
 
@@ -29,13 +29,14 @@ Each command installs both skills from the distribution repository, `Nistapp/age
 release workflow writes that repository at each release, with the same tag. It holds the built skills and their
 manifests, and no unreleased work. Replace `vX.Y.Z` with the release tag you want to install.
 
-Each command carries one of two marks, from the harness docs read on 2026-12-02
+Each command carries one of three marks. The harness docs were read on 2026-12-02
 ([harness notes](../reference/harness-notes.md#install-commands)):
 
-- **Checked in the docs:** the harness's own docs show this command.
+- **Run:** it installed both skills from release v0.5.3 on 2026-12-31, on Linux with Claude Code 2.1.358.
+- **Checked in the docs:** the harness's own docs show this command, but nobody has run it with these skills.
 - **Inferred, not yet run:** each flag is documented, but nobody has run this combination.
 
-Nobody has run any of these commands with these skills yet.
+Only Claude Code commands carry the mark **Run**. It covers the install, not an audit started from it.
 
 ### Pick a plugin or a user-scope install
 
@@ -52,13 +53,13 @@ someone may commit them by mistake.
 
 ### Claude Code
 
-One step, with Claude Code 2.1.292 or newer (checked in the docs):
+One step, with Claude Code 2.1.292 or newer (run):
 
 ```bash
 claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness-skills
 ```
 
-Two steps, with any version (checked in the docs):
+Two steps, with any version (run):
 
 ```bash
 claude plugin marketplace add Nistapp/agentic-readiness-skills
@@ -72,7 +73,8 @@ In a running session, type the same two steps (checked in the docs):
 /plugin install agentic-readiness@nistapp
 ```
 
-To pin a release, add the marketplace with the tag (checked in the docs; the CLI help does not show it):
+To pin a release, add the marketplace with the tag, then install as in the two steps (run; the CLI help does not
+show it):
 
 ```bash
 claude plugin marketplace add Nistapp/agentic-readiness-skills#vX.Y.Z
