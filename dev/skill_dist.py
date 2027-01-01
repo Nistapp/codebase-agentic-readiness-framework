@@ -115,8 +115,11 @@ def _plugin_fields(metadata: Metadata, version: str) -> dict[str, Any]:
 
 
 def plugin_json(metadata: Metadata, version: str) -> str:
-    """`.claude-plugin/plugin.json`: the plugin manifest of Claude Code and Anthropic's directory, with its icon."""
-    return json_text({**_plugin_fields(metadata, version), "icon": ICON_PATH})
+    """`.claude-plugin/plugin.json`: the plugin manifest of Claude Code and Anthropic's directory.
+
+    It adds `displayName`, the name shown to users, and `icon`, the directory listing's icon.
+    """
+    return json_text({**_plugin_fields(metadata, version), "displayName": metadata["display_name"], "icon": ICON_PATH})
 
 
 #: The schema that an Agent Plugins 1.0 `plugin.json` names in its required `$schema` key.

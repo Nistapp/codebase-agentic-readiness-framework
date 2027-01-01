@@ -190,6 +190,7 @@ class DistTreeTests(unittest.TestCase):
                 "repository": f"https://github.com/{meta['repository']}",
                 "license": meta["license"],
                 "keywords": meta["keywords"],
+                "displayName": meta["display_name"],
                 "icon": "assets/icon.png",
             },
         )
@@ -469,6 +470,7 @@ class AdapterTests(unittest.TestCase):
         meta = self._changed()
         plugin = json.loads(skill_dist.plugin_json(meta, "9.8.7"))
         self.assertEqual(plugin["name"], meta["plugin_name"])
+        self.assertEqual(plugin["displayName"], meta["display_name"])
         self.assertEqual(plugin["version"], "9.8.7")
         self.assertEqual(plugin["description"], meta["description"])
         self.assertEqual(plugin["author"], {"name": meta["owner"]})
@@ -481,6 +483,7 @@ class AdapterTests(unittest.TestCase):
         meta = self._changed()
         shared = json.loads(skill_dist.plugin_json(meta, "9.8.7"))
         self.assertEqual(shared.pop("icon"), skill_dist.ICON_PATH)
+        self.assertEqual(shared.pop("displayName"), meta["display_name"])
         agent = json.loads(skill_dist.agent_plugin_json(meta, "9.8.7"))
         self.assertEqual(agent.pop("$schema"), skill_dist.AGENT_PLUGINS_SCHEMA)
         self.assertEqual(agent, shared)
