@@ -174,7 +174,8 @@ This repository is generated from the [source repository][source] at each releas
 
 **Licence:** the skills and these pages are AGPL-3.0-or-later (see `LICENSE`). Keep the skills in your own skills
 folder, and do not commit them into a proprietary repository. What they write into your repository takes your
-repository's own licence.
+repository's own licence. The logo (`assets/icon.png`) is © Nistapp, all rights reserved, and not covered by the AGPL.
+You may redistribute it unchanged as part of the plugin.
 [Licence in plain words][licence]
 
 [install]: https://github.com/Nistapp/agentic-readiness-skills/blob/main/docs/install.md
