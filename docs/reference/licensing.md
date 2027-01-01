@@ -14,6 +14,7 @@
 | Templates: `greenfield/templates/`. A copy needs no notice, and takes the licence of the repository it lands in | MIT-0 |
 | JSON Schemas (`audit/schema/`) and their documentation | GFDL 1.3 |
 | Example reports and other outputs published in this repository, including `audit/engine/examples/` | GFDL 1.3 |
+| The logo: `dev/distribution/icon.png`, `dev/distribution/icon.svg`, and the published copy `assets/icon.png` in `Nistapp/agentic-readiness-skills` | © Nistapp, all rights reserved; not covered by the AGPL. You may redistribute it unchanged as part of the plugin |
 
 The licence texts are root files: `LICENSE` holds the GFDL 1.3 text, `LICENSE-CODE` holds the AGPL text and
 `LICENSE-TEMPLATES` holds the MIT-0 text. Each skill
