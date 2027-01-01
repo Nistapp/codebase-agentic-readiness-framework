@@ -932,7 +932,7 @@ docs/<page>.md                      a copy of each other page of docs/published-
 docs/install.md                     generated: the source, what each skill does, the install command per harness
 LICENSE                             the bytes of LICENSE-CODE
 .claude-plugin/marketplace.json     a marketplace of one plugin, whose source is "./"
-.claude-plugin/plugin.json          the plugin manifest; version = the release version
+.claude-plugin/plugin.json          the plugin manifest; version = the release version; displayName = display_name
 plugin.json                         the Agent Plugins 1.0 manifest: GitHub Copilot CLI, Codex, Cursor
 gemini-extension.json               the Gemini CLI extension manifest
 .cursor-plugin/plugin.json          the Cursor plugin manifest; its logo is assets/icon.png
