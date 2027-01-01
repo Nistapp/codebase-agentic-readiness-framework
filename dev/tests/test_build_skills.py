@@ -194,6 +194,13 @@ def assert_links_resolve_inside(test: unittest.TestCase, bundle: Path) -> None:
                 test.assertIn(fragment, recipe_lint.heading_slugs(resolved, lines), f"no such heading: {where}")
 
 
+def assert_skill_md_within_budget(test: unittest.TestCase, bundle: Path) -> None:
+    """The built `SKILL.md`, with the lines the build adds, keeps the source's budget. A marketplace linter counts the
+    empty string after the last newline as a line, so this count does too."""
+    count = len((bundle / "SKILL.md").read_text(encoding="utf-8").split("\n"))
+    test.assertLessEqual(count, recipe_lint.LINE_BUDGET, f"{bundle.name}/SKILL.md")
+
+
 class AuditBundleLinkTests(unittest.TestCase):
     _tmp: "tempfile.TemporaryDirectory[str]"
     bundle: Path
@@ -209,6 +216,9 @@ class AuditBundleLinkTests(unittest.TestCase):
 
     def test_every_link_resolves_inside_the_bundle(self) -> None:
         assert_links_resolve_inside(self, self.bundle)
+
+    def test_skill_md_keeps_the_line_budget(self) -> None:
+        assert_skill_md_within_budget(self, self.bundle)
 
     def test_a_link_to_a_file_the_bundle_lacks_becomes_plain_text(self) -> None:
         text = (self.bundle / "SKILL.md").read_text(encoding="utf-8")
@@ -407,6 +417,9 @@ class ImplementBundleTests(unittest.TestCase):
 
     def test_every_link_resolves_inside_the_bundle(self) -> None:
         assert_links_resolve_inside(self, self.bundle)
+
+    def test_skill_md_keeps_the_line_budget(self) -> None:
+        assert_skill_md_within_budget(self, self.bundle)
 
     def test_tools_cli_reference_keeps_only_the_carried_tools(self) -> None:
         text = (self.bundle / "references" / "tools-cli.md").read_text(encoding="utf-8")
