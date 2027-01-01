@@ -943,7 +943,8 @@ skills/agentic-readiness-implement/ the implement bundle, file for file
 
 One data file drives every manifest. The `distribution` key of `skill-bundles.json` holds the plugin metadata once:
 the plugin and marketplace names, the description, the owner, the licence, the homepage, the keywords, the source
-and distribution repositories, and the path of the plugin icon (`dev/distribution/icon.png`). Each generated file
+and distribution repositories, and the path of the plugin icon (`dev/distribution/icon.png`,
+exported from `icon.svg` beside it, which is not shipped). Each generated file
 reads its values there; the version comes from `.release-please-manifest.json`. A missing or wrongly typed value
 stops the build. So does an icon that Anthropic's directory would refuse: it must be a square PNG, 512 to 2048
 pixels a side, under 2 MiB. So does a plugin name that is not lowercase kebab-case: Cursor requires that form, and
