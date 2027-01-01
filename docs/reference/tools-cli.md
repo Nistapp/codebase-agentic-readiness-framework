@@ -932,7 +932,7 @@ docs/<page>.md                      a copy of each other page of docs/published-
 docs/install.md                     generated: the source, what each skill does, the install command per harness
 LICENSE                             the bytes of LICENSE-CODE
 .claude-plugin/marketplace.json     a marketplace of one plugin, whose source is "./"
-.claude-plugin/plugin.json          the plugin manifest; version = the release version
+.claude-plugin/plugin.json          the plugin manifest; version = the release version; displayName = display_name
 plugin.json                         the Agent Plugins 1.0 manifest: GitHub Copilot CLI, Codex, Cursor
 gemini-extension.json               the Gemini CLI extension manifest
 .cursor-plugin/plugin.json          the Cursor plugin manifest; its logo is assets/icon.png
@@ -943,7 +943,8 @@ skills/agentic-readiness-implement/ the implement bundle, file for file
 
 One data file drives every manifest. The `distribution` key of `skill-bundles.json` holds the plugin metadata once:
 the plugin and marketplace names, the description, the owner, the licence, the homepage, the keywords, the source
-and distribution repositories, and the path of the plugin icon (`dev/distribution/icon.png`). Each generated file
+and distribution repositories, and the path of the plugin icon (`dev/distribution/icon.png`,
+exported from `icon.svg` beside it, which is not shipped). Each generated file
 reads its values there; the version comes from `.release-please-manifest.json`. A missing or wrongly typed value
 stops the build. So does an icon that Anthropic's directory would refuse: it must be a square PNG, 512 to 2048
 pixels a side, under 2 MiB. So does a plugin name that is not lowercase kebab-case: Cursor requires that form, and

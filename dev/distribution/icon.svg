@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Agentic Readiness">
+  <rect width="1024" height="1024" fill="#04478B"/>
+  <g transform="translate(64 62) scale(.92)">
+  <path d="M210.9 833.8A399.0 399.0 0 1 1 763.1 261.9L675.8 329.1A336.0 336.0 0 1 0 225.2 821.3Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+  <g><path d="M824.3 323.6A399.0 399.0 0 0 1 813.1 833.8L733.1 764.2A293.0 293.0 0 0 0 760.5 416.7Z" fill="#F65D00" stroke="#F65D00" stroke-width="14" stroke-linejoin="round"/></g>
+  <path d="M475.4 524.5L794.2 278.6A8 8 0 0 1 805.4 289.8L559.5 608.6A60 60 0 1 1 475.4 524.5ZM483 572a29 29 0 1 0 58 0a29 29 0 1 0 -58 0Z" fill="#F65D00" fill-rule="evenodd"/>
+  <path d="M826 576L849 599L892 551" fill="none" stroke="#04478B" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M444 722L386 778L444 834M580 722L638 778L580 834M531 708L493 848" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

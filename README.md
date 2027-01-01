@@ -164,8 +164,7 @@ newer there, for example with Homebrew. Windows is not tested; WSL may work. Whe
 
 ## Work with us
 
-Nistapp builds and maintains this project in the open, so you can judge our work before you talk to us. If you'd like
-help building or optimising agents, write to <agentic-ready@nistapp.com>.
+If you'd like help building or optimising agents, write to <agentic-ready@nistapp.com>.
 
 ## Contributing
 

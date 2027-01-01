@@ -35,7 +35,8 @@ import recipe_lint
 EXAMPLE_REPORT = bs.AUDIT_SCHEMA / "examples" / "example-service.audit-report.20261010T094207Z.json"
 #: Where a tool command in a source page starts; none of them may be left in a bundle.
 SOURCE_TOOL_PREFIXES = ("python3 audit/tools/", "python3 implement/tools/", "python3 audit/tools/")
-LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^)\s]+)\)")
+#: A link's text may wrap over lines, but not over a blank line.
+LINK = re.compile(r"(?<!!)\[(?:[^\]\n]|\n(?![ \t]*\n))*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^\s*(```+|~~~+)")
 
 
@@ -193,6 +194,13 @@ def assert_links_resolve_inside(test: unittest.TestCase, bundle: Path) -> None:
                 test.assertIn(fragment, recipe_lint.heading_slugs(resolved, lines), f"no such heading: {where}")
 
 
+def assert_skill_md_within_budget(test: unittest.TestCase, bundle: Path) -> None:
+    """The built `SKILL.md`, with the lines the build adds, keeps the source's budget. A marketplace linter counts the
+    empty string after the last newline as a line, so this count does too."""
+    count = len((bundle / "SKILL.md").read_text(encoding="utf-8").split("\n"))
+    test.assertLessEqual(count, recipe_lint.LINE_BUDGET, f"{bundle.name}/SKILL.md")
+
+
 class AuditBundleLinkTests(unittest.TestCase):
     _tmp: "tempfile.TemporaryDirectory[str]"
     bundle: Path
@@ -208,6 +216,9 @@ class AuditBundleLinkTests(unittest.TestCase):
 
     def test_every_link_resolves_inside_the_bundle(self) -> None:
         assert_links_resolve_inside(self, self.bundle)
+
+    def test_skill_md_keeps_the_line_budget(self) -> None:
+        assert_skill_md_within_budget(self, self.bundle)
 
     def test_a_link_to_a_file_the_bundle_lacks_becomes_plain_text(self) -> None:
         text = (self.bundle / "SKILL.md").read_text(encoding="utf-8")
@@ -244,15 +255,41 @@ class AuditBundleLinkTests(unittest.TestCase):
 
 
 def links_outside_fences(text: str) -> list[str]:
-    targets: list[str] = []
+    prose: list[str] = []
     fenced = False
     for line in text.splitlines():
         if FENCE.match(line):
             fenced = not fenced
-            continue
-        if not fenced:
-            targets.extend(match.group(1) for match in LINK.finditer(line))
-    return targets
+            prose.append("")  # a fence ends the paragraph, so no link spans it
+        elif not fenced:
+            prose.append(line)
+    return LINK.findall("\n".join(prose))
+
+
+class WrappedLinkTests(unittest.TestCase):
+    """A link whose text wraps over lines is rewritten like any other; one in a fence or over a blank line is not."""
+
+    SOURCE = bs.IMPLEMENT / "SKILL.md"
+
+    def rewrite(self, text: str) -> str:
+        carried = {(bs.IMPLEMENT / "state.md").resolve(): "references/state.md"}
+        return bs.rewrite_text(text, self.SOURCE, "SKILL.md", carried, {"references/state.md": {"item-statuses"}})
+
+    def test_a_wrapped_link_to_a_carried_file_is_rewritten(self) -> None:
+        text = "as the [state\n   contract](state.md#item-statuses) says\n"
+        self.assertEqual(self.rewrite(text), "as the [state\n   contract](references/state.md#item-statuses) says\n")
+
+    def test_a_wrapped_link_to_a_file_not_carried_becomes_plain_text(self) -> None:
+        text = "see [the\nrules](AGENTS.md).\n"
+        self.assertEqual(self.rewrite(text), "see the\nrules (framework: `implement/AGENTS.md`).\n")
+
+    def test_a_fence_and_a_blank_line_end_the_link_text(self) -> None:
+        for text in ("```text\n[a\nb](state.md)\n```\n", "[a\n\nb](state.md)\n", "[a\n```\nx\n```\nb](state.md)\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.rewrite(text), text)
+
+    def test_the_link_check_sees_a_wrapped_link(self) -> None:
+        self.assertEqual(links_outside_fences("[a\nb](x.md)\n```\n[c](y.md)\n```\n[d](z.md)\n"), ["x.md", "z.md"])
 
 
 class ImplementBundleTests(unittest.TestCase):
@@ -380,6 +417,9 @@ class ImplementBundleTests(unittest.TestCase):
 
     def test_every_link_resolves_inside_the_bundle(self) -> None:
         assert_links_resolve_inside(self, self.bundle)
+
+    def test_skill_md_keeps_the_line_budget(self) -> None:
+        assert_skill_md_within_budget(self, self.bundle)
 
     def test_tools_cli_reference_keeps_only_the_carried_tools(self) -> None:
         text = (self.bundle / "references" / "tools-cli.md").read_text(encoding="utf-8")

@@ -8,7 +8,7 @@
 >
 > **Status:** Live for Claude Code and opencode, the two harnesses that were run (S4.1.3, S4.5.3). Codex, Gemini
 > CLI, Cursor and GitHub Copilot CLI are untested. Their rows say only what their docs state. That is not a verified
-> result. No one-command install was run in any harness.
+> result. Of the one-command installs, only Claude Code's was run.
 
 A **harness** is the program that runs an AI coding agent, for example Claude Code or opencode. This page records how
 each harness behaved with the audit skill bundle.
@@ -19,7 +19,7 @@ each harness behaved with the audit skill bundle.
 
 | Harness | What was tested | Headless mode | Notes |
 |---|---|---|---|
-| Claude Code | Skill install from the zip and run, headless `run-claude.sh` driver | `--dangerously-skip-permissions` (`D56`) | No friction found; see below. The distribution tree ran as a plugin from a local folder; the install from the marketplace is untested |
+| Claude Code | Skill install from the zip and run, headless `run-claude.sh` driver | `--dangerously-skip-permissions` (`D56`) | No friction found; see below. The distribution tree ran as a plugin from a local folder. The install from the marketplace works; no audit was run from it |
 | opencode | Skill install from the zip and run (DeepSeek flash) | `opencode run` | One real quirk found; see below. Its docs name no install-from-git command for skills |
 | Codex | Untested | — | `codex exec` is the documented headless entry point. Its docs name a plugin install; unverified here |
 | Gemini CLI | Untested | — | Reads `.agents/skills/`. Its docs name `gemini skills install` and `gemini extensions install`; unverified here |
@@ -61,8 +61,14 @@ Neither run had friction:
 - Friction: an earlier try stopped at Stage 0. The allow rules refused each shell call that began with `cd` or a
   variable. The run passed after the prompt asked for one plain command per call, with absolute paths. So an
   allow rule for an unattended run must cover the form of the commands the agent writes.
-- Limits: the run loads the tree from a local folder. It does not test `claude plugin install` from the
-  marketplace, and it did not run the implement skill.
+- Limits: the run loads the tree from a local folder. It did not run the implement skill.
+
+**The marketplace install (2026-12-31).** Claude Code 2.1.358 on Linux installed release v0.5.3 three ways, each in an
+empty config folder: in one step, in two steps, and in two steps pinned to the tag.
+
+- Each time `claude plugin list` showed `agentic-readiness@nistapp` 0.5.3, user scope, enabled. The plugin folder
+  held both skills.
+- Limits: no session was started from this install, so no audit or implement run used it.
 
 - The implement skill installs at `.claude/skills/agentic-readiness-implement/`. It carries its own engine copy, so
   it needs no other skill. This was not yet run as an installed skill.
@@ -112,13 +118,13 @@ Treat this row as a gap, not as a negative result.
 
 ## Install commands
 
-Each harness's docs were read again on 2026-12-02 for its install commands. No command below was run. The
-commands in full, with the scope flags, are in
+Each harness's docs were read again on 2026-12-02 for its install commands. Only the Claude Code
+commands were run. The commands in full, with the scope flags, are in
 [install the skills](../how-to/install-the-skills.md#install-with-one-command).
 
 | Harness | Docs read | Install command, as the docs state it | Status |
 |---|---|---|---|
-| Claude Code | `code.claude.com/docs/en/plugins` and the CLI help | `claude plugin install` from the marketplace `Nistapp/agentic-readiness-skills`, in one or two steps | Untested. The tree ran from a local folder with `--plugin-dir` ([Claude Code](#claude-code)) |
+| Claude Code | `code.claude.com/docs/en/plugins` and the CLI help | `claude plugin install` from the marketplace `Nistapp/agentic-readiness-skills`, in one or two steps | Installed on 2026-12-31 from v0.5.3; no audit was run from it ([Claude Code](#claude-code)) |
 | GitHub CLI (any harness) | `cli.github.com/manual` | `gh skill install` with `--agent` and `--scope user`; public preview | Untested |
 | `npx skills` (any harness) | `github.com/vercel-labs/skills` | `npx skills add` with `-a` and `-g` | Untested |
 | GitHub Copilot CLI | `docs.github.com` | `copilot plugin install`, or a marketplace add and then an install | Untested |

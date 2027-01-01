@@ -18,6 +18,7 @@ coding agent closes the report's findings in that repository.
 | --- | --- | --- |
 | The tools: the audit and fix scripts, the audit engine and their tests | AGPL-3.0-or-later | On the engineer's machine. Not in your repository |
 | Documentation, the written instructions for the agent, the schemas and the example reports that this project publishes | GFDL-1.3-only | In this project's repository |
+| The logo | © Nistapp, all rights reserved; not covered by the AGPL. You may redistribute it unchanged as part of the plugin | In the plugin, beside the tools. Not in your repository |
 | Text and code that a fix run generates or copies into your repository | Your repository's own licence | In your repository |
 | Reports that you produce on your own repositories | None from this project. They are yours | In the output folder that you name |
 

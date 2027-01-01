@@ -454,7 +454,8 @@ IMPLEMENT_SKILL_BUNDLE_NAME = f"name: {IMPLEMENT_BUNDLE_NAME}\n"
 COMMAND_REWRITES = _rewrites(_IMPLEMENT, "implement")
 
 _FENCE = re.compile(r"^\s*(```+|~~~+)")
-_LINK = re.compile(r"(?<!!)\[([^\]\n]*)\]\(([^)\s]+)\)")
+#: A Markdown link. Its text may wrap over lines, as Markdown allows, but not over a blank line.
+_LINK = re.compile(r"(?<!!)\[((?:[^\]\n]|\n(?![ \t]*\n))*)\]\(([^)\s]+)\)")
 _EXTERNAL = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:|^mailto:")
 _LEVEL2 = re.compile(r"^## (.+?)\s*$")
 
@@ -559,13 +560,23 @@ def rewrite_text(
     for old, new in commands:
         text = text.replace(old, new)
     out: list[str] = []
+    prose: list[str] = []  # the lines since the last fence, rewritten together: a link's text may wrap over lines
+
+    def flush() -> None:
+        out.append(_LINK.sub(lambda match: _rewrite_link(match, source, dest, carried, slugs), "".join(prose)))
+        prose.clear()
+
     fenced = False
     for line in text.splitlines(keepends=True):
-        if _FENCE.match(line):
+        fence = _FENCE.match(line) is not None
+        if fence or fenced:
+            flush()
+            out.append(line)
+        else:
+            prose.append(line)
+        if fence:
             fenced = not fenced
-        if not fenced:
-            line = _LINK.sub(lambda match: _rewrite_link(match, source, dest, carried, slugs), line)
-        out.append(line)
+    flush()
     return "".join(out)
 
 
