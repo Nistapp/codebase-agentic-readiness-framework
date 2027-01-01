@@ -16,29 +16,26 @@ one.
 
 ## [0.5.4](https://github.com/Nistapp/codebase-agentic-readiness-framework/compare/v0.5.3...v0.5.4) (2027-01-01)
 
-
 ### Features
 
-* **skills:** show a display name in the Claude plugin manifest ([872855f](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/872855f6e96855d5d707c3c875d39275ceff9602))
-* **skills:** use the final logo as the plugin icon ([c0ee536](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/c0ee5366ac434b45a6c87e8f2ce814e98313f1f3))
-* **skills:** use the final logo as the plugin icon ([a544056](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/a54405677c0416687deb11773cff9ffabb003e64))
-
+- **skills:** show a display name in the Claude plugin manifest ([872855f](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/872855f6e96855d5d707c3c875d39275ceff9602))
+- **skills:** use the final logo as the plugin icon ([c0ee536](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/c0ee5366ac434b45a6c87e8f2ce814e98313f1f3))
+- **skills:** use the final logo as the plugin icon ([a544056](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/a54405677c0416687deb11773cff9ffabb003e64))
 
 ### Bug fixes
 
-* **implement:** keep the published skill within 500 lines ([2483a4b](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/2483a4ba06c7b8e7be7078ec1bab9dac5eb952d3))
-* **skills:** repair wrapped links and keep the implement skill within 500 lines ([b11ee5b](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b11ee5b22fca595aaf2d1a8a928ae380fe03b627))
-* **skills:** rewrite links whose text wraps over lines ([b9d2662](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b9d2662a80810f610f596d006ca323e9ae734441))
-
+- **implement:** keep the published skill within 500 lines ([2483a4b](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/2483a4ba06c7b8e7be7078ec1bab9dac5eb952d3))
+- **skills:** repair wrapped links and keep the implement skill within 500 lines ([b11ee5b](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b11ee5b22fca595aaf2d1a8a928ae380fe03b627))
+- **skills:** rewrite links whose text wraps over lines ([b9d2662](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/b9d2662a80810f610f596d006ca323e9ae734441))
 
 ### Documentation
 
-* correct the install page and shorten work with us ([7b225b6](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/7b225b64dc962227e51ea665a92db5587e807c14))
-* **install:** record that the Claude Code install works ([dae0d18](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/dae0d18667aaddee4e4ae63467c0955c7a116468))
-* **licence:** record that the logo is not under the AGPL ([ef156c6](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/ef156c67b1beebc593ed8b5131046ce97883f106))
-* shorten the work with us section in the README ([9d2f297](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/9d2f29746f6577414205bf739bc104a5209cc74c))
-* **skills:** add the Claude Code install and say what the skills run ([e882517](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/e8825175cf19de6de6a956b19af8dc800a535b0c))
-* **skills:** prepare the published skills for plugin directories ([da56bc0](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/da56bc0524ad6dda5cd4f80f8484b2b37fdf714b))
+- correct the install page and shorten work with us ([7b225b6](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/7b225b64dc962227e51ea665a92db5587e807c14))
+- **install:** record that the Claude Code install works ([dae0d18](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/dae0d18667aaddee4e4ae63467c0955c7a116468))
+- **licence:** record that the logo is not under the AGPL ([ef156c6](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/ef156c67b1beebc593ed8b5131046ce97883f106))
+- shorten the work with us section in the README ([9d2f297](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/9d2f29746f6577414205bf739bc104a5209cc74c))
+- **skills:** add the Claude Code install and say what the skills run ([e882517](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/e8825175cf19de6de6a956b19af8dc800a535b0c))
+- **skills:** prepare the published skills for plugin directories ([da56bc0](https://github.com/Nistapp/codebase-agentic-readiness-framework/commit/da56bc0524ad6dda5cd4f80f8484b2b37fdf714b))
 
 ## [0.5.3](https://github.com/Nistapp/codebase-agentic-readiness-framework/compare/v0.5.2...v0.5.3) (2026-12-31)
 
