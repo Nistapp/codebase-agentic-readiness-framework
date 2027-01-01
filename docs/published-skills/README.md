@@ -82,8 +82,15 @@ flowchart LR
 
 ## Install
 
-The skills work with any coding agent that supports agent skills. They are not in the agents' public marketplaces yet, so
-you copy them from this repository. You need git and Python 3.11 or newer.
+The skills work with any coding agent that supports agent skills. You need git and Python 3.11 or newer.
+
+**Claude Code 2.1.292 or newer:** run this command, then go to step 3.
+
+```bash
+claude plugin install agentic-readiness --marketplace Nistapp/agentic-readiness-skills
+```
+
+**Any other agent, or an older Claude Code:** copy the skills from this repository.
 
 1. Get the skills:
 
@@ -97,7 +104,7 @@ you copy them from this repository. You need git and Python 3.11 or newer.
    mkdir -p ~/.agents/skills && cp -R agentic-readiness-skills/skills/. ~/.agents/skills/
    ```
 
-   For Claude Code:
+   For an older Claude Code:
 
    ```bash
    mkdir -p ~/.claude/skills && cp -R agentic-readiness-skills/skills/. ~/.claude/skills/
@@ -108,12 +115,12 @@ you copy them from this repository. You need git and Python 3.11 or newer.
 
 If your agent has no skills folder, ask it to read `skills/agentic-readiness-audit/SKILL.md` in the clone and follow it.
 
-To update, run `git pull` in the clone, delete the two `agentic-readiness-*` folders from your skills folder, and copy
-them again.
+To update the Claude Code plugin, run `claude plugin update agentic-readiness@nistapp`. To update a copy, run `git pull`
+in the clone, delete the two `agentic-readiness-*` folders from your skills folder, and copy them again.
 
 Full runs are tested on Claude Code on Linux, with one audit on opencode. Other agents are not tested yet.
 
-These skills will be added to public skills marketplaces by end of January 2027.
+We plan to list these skills in the public marketplaces of coding agents by end of January 2027.
 
 ## Use
 
@@ -123,6 +130,21 @@ These skills will be added to public skills marketplaces by end of January 2027.
    /path/to/output/report.json"**. Use the name of your own report file.
 
 Your agent sends what it reads to its model provider, as it does today. The audit asks for your yes first.
+
+## What the skills run, send and fetch
+
+The skills are instructions for your agent, plus Python scripts that run on your machine. The scripts make no network
+calls. Nistapp receives nothing: no code, no reports, no usage data. Your agent can use the network, as this table shows.
+
+| | Audit | Implement |
+| --- | --- | --- |
+| **Runs** | The scripts. Your own check commands, such as tests, only if you name them at the start | The scripts, and your project's own build, test and check commands |
+| **Installs** | Nothing | Your project's own dependencies, once you approve an area's change list. A new tool or dependency only if you approve it |
+| **Sends** | Nothing beyond what your agent sends to its model provider | The same. It pushes a branch and opens a pull request only if you allow it at the start |
+| **Fetches** | Your Git host's branch rules, only if you say yes | Your branches and pull request status from your Git host, release and vendor pages, and the packages it installs |
+
+Your project's own commands can use the network too. These limits on the agent are instructions that it follows, not a
+sandbox, so keep your agent's permission prompts on.
 
 ## Implemented in live projects
 
